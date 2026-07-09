@@ -159,7 +159,13 @@ const getColumnsForType = (type) => {
   if (type === "ipd") {
     return [
       { header: "IPD ID", get: (r) => r?.id ?? r?.ipd_id ?? r?.ipd_number ?? "" },
+      { header: "SR No", get: (r) => r?.sr_no ?? "" },
       { header: "Date", get: date },
+      { header: "Admission Date & Time", get: (r) => {
+        if (!r?.datetime_admission) return "";
+        const d = new Date(r.datetime_admission);
+        return Number.isNaN(d.getTime()) ? r.datetime_admission : `${d.toLocaleDateString("en-IN")} ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+      }},
       { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
       { header: "Mobile", get: (r) => {
         const val = r?.mobile_no ?? r?.mobile ?? "";
@@ -167,10 +173,13 @@ const getColumnsForType = (type) => {
       }},
       { header: "Age", get: (r) => r?.age ?? "" },
       { header: "Gender", get: (r) => r?.gender ?? "" },
+      { header: "Address", get: (r) => r?.address ?? "" },
       { header: "Doctor", get: doctorName },
+      { header: "Referred By", get: (r) => r?.referred_by ?? r?.admitted_by ?? "" },
       { header: "Bed", get: (r) => r?.bed_data?.bed_no ?? r?.bed_no ?? r?.bed?.bed_no ?? "" },
       { header: "Total Amount", get: (r) => r?.total_amount ?? r?.amount ?? "" },
       { header: "Status", get: (r) => r?.status ?? r?.admission_status ?? "" },
+      { header: "Discharge Status", get: (r) => r?.is_discharge ? "Discharged" : "Active" },
     ];
   }
 
