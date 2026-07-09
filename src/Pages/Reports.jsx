@@ -176,9 +176,9 @@ const getColumnsForType = (type) => {
       { header: "Address", get: (r) => r?.address ?? "" },
       { header: "Doctor", get: doctorName },
       { header: "Referred By", get: (r) => r?.referred_by ?? r?.admitted_by ?? "" },
-      { header: "Bed", get: (r) => r?.bed_data?.bed_no ?? r?.bed_no ?? r?.bed?.bed_no ?? "" },
-      { header: "Total Amount", get: (r) => r?.total_amount ?? r?.amount ?? "" },
-      { header: "Status", get: (r) => r?.status ?? r?.admission_status ?? "" },
+      { header: "Bed", get: (r) => r?.bed_data?.bed_number ?? r?.bed_data?.bed_no ?? r?.bed_no ?? r?.bed?.bed_no ?? "" },
+      { header: "Total Amount", get: (r) => r?.payment_details?.total_amount ?? r?.total_amount ?? r?.amount ?? "" },
+      { header: "Status", get: (r) => r?.payment_details?.status ?? r?.status ?? r?.admission_status ?? "" },
       { header: "Discharge Status", get: (r) => r?.is_discharge ? "Discharged" : "Active" },
     ];
   }
