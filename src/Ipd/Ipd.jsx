@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { Eye, Pencil, Trash2, ChevronLeft, ChevronRight, FileText, Activity, Bed, Stethoscope, Receipt, CreditCard, TrendingUp, FileCheck } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { getIpds, getIpdss, getIpdById, checkDischargeExists, updateIpd } from "../services/ipd.services";
 import { getDischarge, updateDischarge } from "../services/certificates.services";
 
@@ -10,6 +10,7 @@ const extractId = (item) => item?.id || item?._id;
 
 export default function Ipd() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   /* ------------------ State ------------------ */
   const [ipds, setIpds] = useState([]);
@@ -25,7 +26,7 @@ export default function Ipd() {
   const [toDate, setToDate] = useState("");
 
   // Tabs
-  const [activeTab, setActiveTab] = useState("active"); // 'active' or 'discharged'
+  const [activeTab, setActiveTab] = useState(location.state?.activeTab || "active"); // 'active' or 'discharged'
 
 
   // pagination
@@ -270,12 +271,20 @@ export default function Ipd() {
         onClick: () => activeTab === "active" ? handleDischargeCheck(ipd) : navigate(`/discharge-ipd/view/${extractId(ipd)}`)
       },
       {
-        label: "Undischarge",
+        label: activeTab === "active" ? "Discharge" : "Undischarge",
         icon: FileText,
-        color: "bg-orange-600 hover:bg-orange-700",
-        onClick: () => {
+        color: activeTab === "active" ? "bg-orange-600 hover:bg-orange-700" : "bg-purple-600 hover:bg-purple-700",
+        onClick: async () => {
           if (activeTab === "discharged") {
-            alert("This patient is already discharged.");
+            if (window.confirm("Are you sure you want to undischarge this patient?")) {
+              try {
+                await updateIpd(targetIpdId, { is_discharge: 0 });
+                setActiveTab("active");
+              } catch (error) {
+                console.error("Error undischarging patient:", error);
+                alert("Failed to undischarge patient. Please try again.");
+              }
+            }
           } else {
             navigate(`/ipd-discharge/${targetIpdId}`);
           }

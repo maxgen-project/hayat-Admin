@@ -50,7 +50,18 @@ const AddServiceModal = ({
       const filtered = hospitalServices.filter(service =>
         service.name.toLowerCase().includes(formData.service_name.toLowerCase())
       );
-      setFilteredServices(filtered);
+      
+      const uniqueServices = [];
+      const seenNames = new Set();
+      filtered.forEach(service => {
+        const lowerName = service.name.toLowerCase();
+        if (!seenNames.has(lowerName)) {
+          seenNames.add(lowerName);
+          uniqueServices.push(service);
+        }
+      });
+      
+      setFilteredServices(uniqueServices);
     } else {
       setFilteredServices([]);
     }

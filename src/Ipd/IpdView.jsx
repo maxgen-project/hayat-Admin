@@ -65,150 +65,125 @@ export default function ViewIpd() {
 
   /* ---------------- UI ---------------- */
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
-      <div className="max-w-4xl mx-auto bg-white rounded-xl shadow p-5 space-y-5">
-
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => navigate("/ipd")}
-              className="p-1 rounded hover:bg-gray-200"
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <h2 className="text-lg font-semibold">IPD Details</h2>
-          </div>
-          <button
-            onClick={() => navigate(`/ipd-update/${ipd.id || ipd._id}`)}
-            className="px-3 py-1 text-xs bg-indigo-600 text-white rounded"
-          >
-            Edit
-          </button>
-        </div>
-
-        {/* Patient Info */}
-        <Section title="Patient Info">
-          <Grid>
-            <Item label="SR No" value={ipd.sr_no} />
-            <Item label="Name" value={ipd.patient_name} />
-            <Item label="Age" value={ipd.age && `${ipd.age} yrs`} />
-            <Item label="Gender" value={ipd.gender} />
-            <Item label="Mobile" value={ipd.mobile} />
-            <Item label="Address" value={ipd.address} full />
-          </Grid>
-        </Section>
-
-        {/* Medical Info */}
-        <Section title="Medical Info">
-          <Grid>
-            <Item
-              label="Doctor"
-              value={ipd.doctor_data?.doctor_name}
-              sub={ipd.doctor_data?.specialization_id?.specialization_name}
-            />
-            <Item
-              label="Bed"
-              value={`${ipd.bed_data?.name || ""} ${
-                ipd.bed_data?.bed_number ? `- ${ipd.bed_data.bed_number}` : ""
-              }`}
-            />
-            <Item label="Referred By" value={ipd.referred_by} />
-          </Grid>
-        </Section>
-
-        {/* Admission */}
-        <Section title="Admission">
-          <Grid>
-            <Item label="Date" value={formatDate(ipd.date)} />
-            <Item
-              label="Admission Time"
-              value={formatDateTime(ipd.datetime_admission)}
-            />
-            <Item
-              label="Admitted By"
-              value={ipd.admitted_by || ipd.referred_by}
-              full
-            />
-          </Grid>
-        </Section>
-
-        {/* Past History */}
-        {ipd.past_historys?.length > 0 && (
-          <Section title="Past History">
-            <div className="flex flex-wrap gap-1">
-              {ipd.past_historys.map((h, i) => (
-                <span
-                  key={i}
-                  className="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs rounded-full"
-                >
-                  {h.past_history_data?.name}
-                  {h.duration && ` (${h.duration})`}
-                </span>
-              ))}
+    <div className="min-h-screen bg-gray-50/50">
+      {/* CONSOLIDATED HEADER - Single Bar Design */}
+      <div className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+        <div className="max-w-6xl mx-auto flex items-center p-3 justify-between gap-4">
+          
+          {/* 1. Left: Patient Details Block */}
+          <div className="flex items-center flex-shrink-0">
+            <div>
+              <h1 className="text-[16px] font-bold text-gray-800 leading-tight uppercase">
+                {ipd.patient_name || 'Unknown'} ({ipd.age || '-'} Y, {ipd.gender || '-'})
+              </h1>
+              <div className="text-[12px] font-semibold text-gray-500 mt-0.5">
+                {ipd.id || ipd.sr_no} <span className="mx-1 text-gray-300">|</span> {ipd.bed_data?.bed_number || '-'} <span className="mx-1 text-gray-300">|</span> {ipd.mobile || '-'}
+              </div>
             </div>
-          </Section>
-        )}
+          </div>
 
-        {/* Complaints */}
-        {ipd.daily_chief_complaints?.length > 0 && (
-          <Section title="Complaints">
-            <ul className="text-xs text-gray-700 space-y-0.5">
+          {/* 2. Middle: Visit Information Block */}
+          <div className="flex items-center flex-grow justify-center border-l border-r border-gray-100 px-6 h-12 hidden md:flex">
+            <div className="flex flex-col items-center">
+              <div>
+                <h2 className="text-[15px] font-bold text-gray-800 leading-tight">
+                  Admission Date
+                </h2>
+                <div className="text-[12px] font-semibold text-gray-500 mt-0.5">
+                  {formatDate(ipd.date)} {formatDateTime(ipd.datetime_admission)} <span className="mx-1 text-gray-300">|</span> {ipd.admitted_by || ipd.referred_by || '-'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Right: Doctor & Actions */}
+          <div className="flex items-center gap-6 flex-shrink-0">
+            {/* Doctor Info */}
+            {ipd.doctor_data?.doctor_name && (
+              <div className="hidden lg:flex flex-col items-end">
+                <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider leading-none mb-1">Assigned Doctor</span>
+                <span className="text-blue-600 font-bold text-[13px] leading-none">
+                  {ipd.doctor_data.doctor_name.toLowerCase().startsWith('dr') ? ipd.doctor_data.doctor_name : `Dr ${ipd.doctor_data.doctor_name}`}
+                </span>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => navigate(`/ipd-update/${ipd.id || ipd._id}`)}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-lg font-bold text-[11px] transition-all uppercase shadow-sm active:scale-95"
+              >
+                Edit
+              </button>
+              <button
+                onClick={() => navigate("/ipd")}
+                className="bg-white hover:bg-gray-50 border border-gray-300 px-4 py-1.5 rounded-lg text-gray-600 font-bold text-[11px] transition-all uppercase shadow-sm active:scale-95 flex items-center gap-1.5"
+              >
+                <ArrowLeft size={13} />
+                Back
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 divide-y divide-gray-100">
+          
+          {/* Complaints */}
+          {ipd.daily_chief_complaints?.length > 0 && (
+            <HorizontalRow label="Chief Complaints">
               {ipd.daily_chief_complaints.map((c, i) => (
-                <li key={i}>
-                  • {c.complaints_data?.name}
-                  {c.duration && (
-                    <span className="text-gray-500"> – {c.duration}</span>
-                  )}
-                </li>
+                <DataPill key={i} value={`${c.complaints_data?.name}${c.duration ? ` - ${c.duration}` : ''}`} />
               ))}
-            </ul>
-          </Section>
-        )}
+            </HorizontalRow>
+          )}
 
-        {/* general examination */}
-        {ipd.general_examination?.length > 0 && (
-          <Section title="General Examination">
-            <ul className="text-xs text-gray-700 space-y-0.5">
+          {/* Vitals */}
+          {ipd.general_examination?.length > 0 && (
+            <HorizontalRow label="Vitals">
               {ipd.general_examination.map((c, i) => (
-                  <>
-                    <li className="font-medium">BP:  {c.BP || "-"} </li>
-                    <li className="font-medium">RR:  {c.RR || "-"}</li>
-                    <li className="font-medium">SPO2:  {c.SPO2 || "-"} </li>
-                    <li className="font-medium">Pulse:  {c.pulse || "-"} </li>
-                    <li className="font-medium">Sugar:  {c.sugar || "-"} </li>
-                    <li className="font-medium">Temperature:  {c.temperature || "-"} </li>
-                  </>
-              ))}
-            </ul>
-          </Section>
-        )}
-
-        {/* Treatment */}
-        {ipd.daily_given_treatment?.length > 0 && (
-          <Section title="Daily Treatment">
-            <div className="space-y-2">
-              {ipd.daily_given_treatment.map((d, i) => (
-                <div key={i} className="bg-gray-50 p-2 rounded">
-                  <p className="text-[11px] text-gray-500 mb-1">
-                    {formatDateTime(d.datetime)}
-                  </p>
-                  <ul className="text-xs space-y-0.5">
-                    {d.given_treatment.map((m, idx) => (
-                      <li key={idx}>
-                        • {m.medicine_data?.medicine_name}
-                        {m.dosage && (
-                          <span className="text-gray-500"> ({m.dosage})</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+                <div key={i} className="flex flex-wrap gap-2">
+                  {c.BP && <DataPill label="BP" value={c.BP} />}
+                  {c.RR && <DataPill label="RR" value={c.RR} />}
+                  {c.SPO2 && <DataPill label="SpO2" value={c.SPO2} />}
+                  {c.pulse && <DataPill label="PR" value={c.pulse} />}
+                  {c.sugar && <DataPill label="Sugar" value={c.sugar} />}
+                  {c.temperature && <DataPill label="Temp" value={c.temperature} />}
                 </div>
               ))}
-            </div>
-          </Section>
-        )}
+            </HorizontalRow>
+          )}
 
+          {/* Examination */}
+          {/* Note: IPD data model doesn't explicitly have RS, CVS, CNS mapped out like OPD but if there are other systemic exams, they'd go here. Skipping Examination section if data isn't directly available or using an empty array for now since they didn't specify where 'examination' comes from in IPD. */}
+
+          {/* Past History */}
+          {ipd.past_historys?.length > 0 && (
+            <HorizontalRow label="Past History">
+              {ipd.past_historys.map((h, i) => (
+                <DataPill key={i} value={`${h.past_history_data?.name}${h.duration ? ` (${h.duration})` : ''}`} />
+              ))}
+            </HorizontalRow>
+          )}
+
+          {/* Daily Treatment */}
+          {ipd.daily_given_treatment?.length > 0 && (
+            <HorizontalRow label="Treatment">
+              {ipd.daily_given_treatment.map((d, i) => (
+                <div key={i} className="flex flex-col gap-2 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="text-[11px] font-bold text-gray-500">{formatDateTime(d.datetime)}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {d.given_treatment.map((m, idx) => (
+                      <DataPill key={idx} label={m.medicine_data?.medicine_name} value={m.dosage} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </HorizontalRow>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -216,23 +191,20 @@ export default function ViewIpd() {
 
 /* ---------------- Reusable Components ---------------- */
 
-const Section = ({ title, children }) => (
-  <div>
-    <h3 className="text-xl font-semibold text-gray-700 mb-1">{title}</h3>
-    {children}
+const HorizontalRow = ({ label, children }) => (
+  <div className="flex flex-col md:flex-row items-start md:items-center py-4 gap-4 first:pt-0 last:pb-0">
+    <div className="w-48 flex-shrink-0">
+      <h3 className="text-[15px] font-bold text-gray-800">{label}</h3>
+    </div>
+    <div className="flex-1 flex flex-wrap gap-2">
+      {children}
+    </div>
   </div>
 );
 
-const Grid = ({ children }) => (
-  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">{children}</div>
-);
-
-const Item = ({ label, value, sub, full }) => (
-  <div className={full ? "md:col-span-2" : ""}>
-    <p className="text-[11px] text-gray-500">{label}</p>
-    <p className="text-sm font-medium text-gray-800">
-      {value || "-"}
-    </p>
-    {sub && <p className="text-[11px] text-gray-500">{sub}</p>}
+const DataPill = ({ label, value }) => (
+  <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-full shadow-sm text-sm">
+    {label && <span className="font-bold text-gray-500">{label}</span>}
+    {value && <span className="font-bold text-blue-600">{value}</span>}
   </div>
 );

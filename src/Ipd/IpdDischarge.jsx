@@ -231,7 +231,7 @@ const DischargePatient = () => {
       
       // Optional: Navigate back or to patient list after delay
       setTimeout(() => {
-        navigate('/ipd'); // Adjust the route as needed
+        navigate('/ipd', { state: { activeTab: 'discharged' } }); // Adjust the route as needed
       }, 2000);
       
     } catch (error) {
