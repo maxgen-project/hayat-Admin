@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Trash2, ChevronLeft, ChevronRight, X, Pencil, ArrowLeft, Printer, Eye } from "lucide-react";
-import { getFC, updateFC, createFC, getFCById, getFCComplaints, getFCPastHistory, getFCPersonalHO, deleteCertificate } from "../services/certificates.services";
+import { getFC, updateFC, createFC, getFCById, getFCComplaints, getFCPastHistory, getFCPersonalHO } from "../services/certificates.services";
 import { useNavigate } from "react-router-dom";
 import { handleFitnessPrint } from "../utils/fitnessPrint";
+import { toast } from "react-toastify";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
@@ -488,9 +489,20 @@ export default function Staff() {
       icon: Trash2,
       color: "bg-red-600 hover:bg-red-700",
       onClick: async () => {
+        const id = extractId(fcItem);
+        if (!id) {
+          toast.error("Invalid certificate ID");
+          return;
+        }
         if (window.confirm('Are you sure you want to delete this certificate?')) {
-          await deleteCertificate('fitness_certificate', extractId(fcItem));
-          fetchFC();
+          try {
+            await updateFC(id, { is_delete: true });
+            setFc(prev => prev.filter(item => extractId(item) !== id));
+            toast.success("Certificate deleted successfully");
+          } catch (error) {
+            console.error("Error deleting certificate:", error);
+            toast.error("Failed to delete certificate");
+          }
         }
       }
     },

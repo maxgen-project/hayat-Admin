@@ -169,6 +169,11 @@ export const updateFC = async (id, payload) => {
   return response.data;
 };
 
+export const deleteFC = async (id) => {
+  await api.delete(`fc/${id}/`);
+  return true;
+};
+
 export const getFCComplaints = async() =>{
   let allResults = [];
   let page = 1;

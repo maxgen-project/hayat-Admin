@@ -73,7 +73,10 @@ const DailyRoundForm = ({ ipdId, onCancel, onSubmitSuccess }) => {
       datetime: formData.datetime,
       special_notes: formData.special_notes,
       daily_chief_complaints: dailyChiefComplaints,
-      daily_examination: dailyExamination,
+      daily_examination: dailyExamination.map(exam => ({
+        ...exam,
+        date_time: formData.datetime
+      })),
       daily_given_treatment: dailyGivenTreatment
     };
 
