@@ -88,7 +88,7 @@ const DailyExamination = ({ dailyExamination, setDailyExamination }) => {
                     />
                   </div>
                   
-                  <div className="flex items-center gap-2">
+                  {/* <div className="flex items-center gap-2">
                     <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider min-w-[80px]">Date & Time</label>
                     <input
                       type="datetime-local"
@@ -96,7 +96,7 @@ const DailyExamination = ({ dailyExamination, setDailyExamination }) => {
                       onChange={(e) => handleExaminationChange(index, 'date_time', e.target.value)}
                       className="border border-gray-300 rounded-lg px-2.5 py-1 w-full text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                     />
-                  </div>
+                  </div> */}
                   
                   <div className="flex items-center justify-end">
                     {dailyExamination.length > 1 && (
