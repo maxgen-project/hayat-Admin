@@ -45,11 +45,11 @@ const EditOpdVisit = () => {
       // Some APIs return status: 'success', others return the object directly.
       if (response && (response.status === 'success' || response.id || response.opd_data || response.data)) {
         alert('Visit updated successfully!');
-        navigate(`/opd-prescription/${initialData.opd_data}?print=true`);
+        navigate(`/opd-prescription/${initialData.opd_data}?visit_id=${id}&print=true`);
       } else {
         // Fallback for unexpected response structures
         alert('Visit updated!');
-        navigate(`/opd-prescription/${initialData.opd_data}?print=true`);
+        navigate(`/opd-prescription/${initialData.opd_data}?visit_id=${id}&print=true`);
       }
     } catch (error) {
       console.error('Error updating visit:', error);

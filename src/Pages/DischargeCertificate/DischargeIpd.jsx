@@ -42,7 +42,8 @@ export default function DischargeIpd() {
   /* ------------------ Actions ------------------ */
 
   const handleDelete = async (item) => {
-    if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) return;
+    const name = item.patient_name ? `Are you sure you want to delete ${item.patient_name}?` : item.sr_no ? `Are you sure you want to delete SR No ${item.sr_no}?` : 'Are you sure you want to delete this certificate?';
+    if (!window.confirm(name)) return;
     try {
       await updateDischarge(extractId(item), { is_delete: true });
       fetchDischargeIpd();

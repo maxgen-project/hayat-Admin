@@ -139,22 +139,33 @@ const getColumnsForType = (type) => {
   const date = (r) => formatDateForCsv(detectDateValue(r));
 
   if (type === "opd") {
-    return [
-      { header: "OPD ID", get: (r) => r?.id ?? r?.opd_id ?? r?.opd_number ?? "" },
-      { header: "Date", get: date },
-      { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
-      { header: "Mobile", get: (r) => {
-        const val = r?.mobile_no ?? r?.mobile ?? r?.phone ?? "";
-        return val ? `\t${val}` : ""; // Prefix with tab to force Excel to treat as text
-      }},
-      { header: "Age", get: (r) => r?.age ?? "" },
-      { header: "Gender", get: (r) => r?.gender ?? "" },
-      { header: "Doctor", get: doctorName },
-      { header: "Total Amount", get: (r) => r?.total_amount ?? r?.amount ?? r?.fees ?? "" },
-      { header: "Payment Mode", get: (r) => r?.payment_mode ?? r?.payment_method ?? "" },
-      { header: "Status", get: (r) => r?.status ?? r?.visit_status ?? "" },
-    ];
-  }
+  return [
+    { header: "OPD ID", get: (r) => r?.id ?? r?.opd_id ?? r?.opd_number ?? "" },
+    { header: "Date", get: date },
+    { header: "SR Number", get: (r) => r?.sr_no ?? "" },
+    { header: "Address", get: (r) => r?.address ?? "" },
+    { header: "Time", get: (r) => {
+      const d = detectDateValue(r);
+      if (!d) return "";
+      const t = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      return `\t${t}`;
+    }},
+    { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
+    { header: "Mobile", get: (r) => {
+      const val = r?.mobile_no ?? r?.mobile ?? r?.phone ?? "";
+      return val ? `\t${val}` : ""; // Prefix with tab to force Excel to treat as text
+    }},
+    { header: "Age", get: (r) => r?.age ?? "" },
+    { header: "Gender", get: (r) => r?.gender ?? "" },
+    { header: "Doctor", get: doctorName },
+    { header: "Total Amount", get: (r) => r?.total_amount ?? r?.amount ?? r?.fees ?? "" },
+    { header: "Payment Mode", get: (r) => r?.payment_mode ?? r?.payment_method ?? "" },
+    { header: "Status", get: (r) => r?.status ?? r?.visit_status ?? "" },
+  ];
+}
+
+      
+
 
   if (type === "ipd") {
     return [

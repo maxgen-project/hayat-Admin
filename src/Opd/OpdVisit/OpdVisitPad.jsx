@@ -1,48 +1,65 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { opdVisitById, deleteOpdVisit } from '../../services/opd.services';
-import { CalendarDays, Trash2, Edit, Clock, Activity, FileText, Pill, Stethoscope, AlertCircle, ClipboardList, History, ChevronRight as ChevronRightIcon, } from 'lucide-react';
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { opdVisitById, opdVisitByVisitId, deleteOpdVisit } from '../../services/opd.services';
+import { CalendarDays, Trash2, Edit, Clock, Activity, FileText, Pill, Stethoscope, AlertCircle, ClipboardList, History, ChevronRight as ChevronRightIcon, Printer } from 'lucide-react';
 
 const VisitPad = ({ opdId }) => {
-  const [allVisits, setAllVisits] = useState([]);
-  const [selectedVisit, setSelectedVisit] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  let navigate = useNavigate();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    fetchVisitData();
-  }, [opdId]);
-
-  const fetchVisitData = async () => {
-    try {
-      setLoading(true);
+  const { data: allVisits, isLoading, error, refetch: refetchVisits } = useQuery({
+    queryKey: ['opdVisitsList', opdId],
+    queryFn: async () => {
       const response = await opdVisitById(opdId);
-
       if (response.status === 'success' && response.data && response.data.length > 0) {
-        const sortedVisits = response.data.sort((a, b) =>
+        return response.data.sort((a, b) =>
           new Date(b.datetime || b.created_at) - new Date(a.datetime || a.created_at)
         );
-        setAllVisits(sortedVisits);
-        setSelectedVisit(sortedVisits[0]);
-        setSelectedIndex(0);
-      } else {
-        setAllVisits([]);
-        setSelectedVisit(null);
       }
-      setError(null);
-    } catch (err) {
-      setError('Failed to load visit data');
-      console.error(err);
-    } finally {
-      setLoading(false);
+      return [];
     }
-  };
+  });
+
+  const selectedVisitId = allVisits?.[selectedIndex]?.id;
+
+  const { data: selectedVisit, isFetching: isVisitFetching } = useQuery({
+    queryKey: ['opdVisit', selectedVisitId],
+    queryFn: async ({ signal }) => {
+      const res = await opdVisitByVisitId(selectedVisitId, { signal });
+      return res.data || res;
+    },
+    enabled: !!selectedVisitId,
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
+  });
 
   const handleSelectVisit = (index) => {
-    setSelectedVisit(allVisits[index]);
     setSelectedIndex(index);
+    // Prefetch previous/next visits in the background
+    if (allVisits) {
+      if (index > 0) {
+        const prevId = allVisits[index - 1].id;
+        queryClient.prefetchQuery({
+          queryKey: ['opdVisit', prevId],
+          queryFn: async ({ signal }) => {
+            const res = await opdVisitByVisitId(prevId, { signal });
+            return res.data || res;
+          }
+        });
+      }
+      if (index < allVisits.length - 1) {
+        const nextId = allVisits[index + 1].id;
+        queryClient.prefetchQuery({
+          queryKey: ['opdVisit', nextId],
+          queryFn: async ({ signal }) => {
+            const res = await opdVisitByVisitId(nextId, { signal });
+            return res.data || res;
+          }
+        });
+      }
+    }
   };
 
   const formatTime = (dateTime) => {
@@ -80,16 +97,8 @@ const VisitPad = ({ opdId }) => {
 
     try {
       await deleteOpdVisit(visitId);
-
-      const updatedVisits = allVisits.filter(v => v.id !== visitId);
-      setAllVisits(updatedVisits);
-
-      if (updatedVisits.length > 0) {
-        setSelectedVisit(updatedVisits[0]);
-        setSelectedIndex(0);
-      } else {
-        setSelectedVisit(null);
-      }
+      refetchVisits();
+      setSelectedIndex(0);
     } catch (err) {
       alert("Failed to delete visit");
       console.error(err);
@@ -97,7 +106,7 @@ const VisitPad = ({ opdId }) => {
   };
 
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[300px]">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -110,10 +119,10 @@ const VisitPad = ({ opdId }) => {
       <div className="bg-red-50 border border-red-200 text-red-800 rounded p-3">
         <div className="flex items-center text-sm">
           <AlertCircle className="w-4 h-4 mr-2" />
-          {error}
+          Failed to load visit data
         </div>
         <button
-          onClick={fetchVisitData}
+          onClick={() => refetchVisits()}
           className="mt-2 text-xs bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded"
         >
           Retry
@@ -162,7 +171,14 @@ const VisitPad = ({ opdId }) => {
 
       {/* Compact Visit Details Grid */}
       {selectedVisit && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="relative">
+          {/* Overlay loader when changing visits */}
+          {isVisitFetching && (
+            <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-lg">
+              <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-200 border-t-blue-600"></div>
+            </div>
+          )}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Left Column */}
           <div className="space-y-4">
 
@@ -172,6 +188,10 @@ const VisitPad = ({ opdId }) => {
               icon={Clock}
               actions={
                 <div className="flex gap-2">
+                  <Printer
+                    className="w-4 h-4 text-green-500 cursor-pointer hover:text-green-700"
+                    onClick={() => navigate(`/opd-prescription/${selectedVisit.opd_data}?visit_id=${selectedVisit.id}&print=true`)}
+                  />
                   <Edit
                     className="w-4 h-4 text-gray-500 cursor-pointer hover:text-blue-600"
                     onClick={() => navigate(`/edit-opd-visit/${selectedVisit.id}`)}
@@ -383,6 +403,7 @@ const VisitPad = ({ opdId }) => {
               </CompactCard>
             )}
           </div>
+        </div>
         </div>
       )}
     </div>

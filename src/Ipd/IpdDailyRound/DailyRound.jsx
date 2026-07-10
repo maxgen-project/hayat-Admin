@@ -110,11 +110,11 @@ const DailyRoundManagement = () => {
                   
                   return (
                     <tr key={round.id || index} className="hover:bg-blue-50/50 transition-colors group">
-                      <td className="px-4 py-4 text-sm text-gray-500 font-medium text-center">
+                      <td className="px-4 py-4 test-md text-gray-500 font-medium text-center">
                         {index + 1}
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap">
-                        <div className="text-sm font-semibold text-gray-900">
+                        <div className="test-md  text-gray-900">
                           {round.datetime?.split("T")[0]}
                         </div>
                         <div className="text-xs text-gray-500 font-medium">
@@ -122,10 +122,10 @@ const DailyRoundManagement = () => {
                         </div>
                       </td>
                       <td className="px-4 py-4">
-                        <div className="text-sm font-bold text-blue-700">
+                        <div className="text-black-900 text-md italic">
                           {round.staff_data?.staff_name || 'N/A'}
                         </div>
-                        <div className="text-xs text-gray-500 uppercase font-semibold tracking-tight">
+                        <div className="text-md text-gray-500 uppercase font-semibold tracking-tight">
                           {round.staff_data?.department || '-'}
                         </div>
                       </td>
@@ -135,7 +135,7 @@ const DailyRoundManagement = () => {
                             <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-100 uppercase">
                               {c?.complaints_data?.name || 'CMP'} {c.duration && `(${c.duration})`}
                             </span>
-                          )) : <span className="text-gray-400 text-xs italic">No complaints</span>}
+                          )) : <span className="text-md font-bold text-blue-700">No complaints</span>}
                         </div>
                       </td>
                       <td className="px-4 py-4">
@@ -159,7 +159,7 @@ const DailyRoundManagement = () => {
                             </div>
                           )}
                           {!vitals.BP && !vitals.PR && !vitals.SPO2 && (
-                            <span className="text-gray-400 text-xs italic">No vitals rec.</span>
+                            <span className="test-md font-bold text-blue-700">No vitals rec.</span>
                           )}
                         </div>
                       </td>
@@ -183,11 +183,11 @@ const DailyRoundManagement = () => {
                                 </div>
                               )}
                             </>
-                          ) : <span className="text-gray-400 text-xs italic">No treatment</span>}
+                          ) : <span className="test-md font-bold text-blue-700">No treatment</span>}
                         </div>
                       </td>
                       <td className="px-4 py-4 max-w-xs">
-                        <p className="text-xs text-amber-800 font-medium line-clamp-2 italic leading-relaxed">
+                        <p className="text-md text-amber-800 font-medium line-clamp-2 italic leading-relaxed">
                           {round.special_notes || '-'}
                         </p>
                       </td>

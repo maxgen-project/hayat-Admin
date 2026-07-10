@@ -413,8 +413,8 @@ export const opdVisitById = async (id) => {
   }
 };
 
-export const opdVisitByVisitId = async (id) => {
-  const response = await api.get(`/opd_visit/${id}/`);
+export const opdVisitByVisitId = async (id, config = {}) => {
+  const response = await api.get(`/opd_visit/${id}/`, config);
   return response.data;
 }
 

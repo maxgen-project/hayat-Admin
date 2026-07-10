@@ -37,12 +37,12 @@ const AddOpdVisit = () => {
       setPatientName(data?.patient_name || "");
       
       // Extract data for pre-filling
-      setPrefillData({
+      setPrefillData(prev => ({
         opd_data: parseInt(opdId),
-        diagnosis_detail: data.diagnosis_detail || [],
-        past_history: data.past_history || [],
-        given_medicine: data.given_medicine || [],
-      });
+        diagnosis_detail: (prev && prev.diagnosis_detail && prev.diagnosis_detail.length) ? prev.diagnosis_detail : (data.diagnosis_detail || []),
+        past_history: (prev && prev.past_history && prev.past_history.length) ? prev.past_history : (data.past_history || []),
+        given_medicine: (prev && prev.given_medicine && prev.given_medicine.length) ? prev.given_medicine : (data.given_medicine || []),
+      }));
     } catch (error) {
       console.error('Error fetching patient info:', error);
     } finally {
@@ -71,7 +71,8 @@ const AddOpdVisit = () => {
       console.log('Server response:', res);
       alert('Visit created successfully!');
       // Navigate to prescription page with print flag
-      navigate(`/opd-prescription/${opdId}?print=true`);
+      const visitId = res.data?.id || res.id || res.visit_id || res.opd_visit_id || '';
+      navigate(`/opd-prescription/${opdId}?visit_id=${visitId}&print=true`);
     } catch (error) {
       console.error('Error:', error);
       alert('Failed to create visit');

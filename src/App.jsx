@@ -1,10 +1,20 @@
 // src/App.jsx
 import AppRouter from "./Router/Router";
 import { ToastContainer } from "react-toastify";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      staleTime: 5 * 60 * 1000,
+    },
+  },
+});
 
 function App() {
   return (
-    <>
+    <QueryClientProvider client={queryClient}>
       <AppRouter />
       <ToastContainer
         position="top-right"
@@ -16,7 +26,7 @@ function App() {
         draggable
         pauseOnHover
       />
-    </>
+    </QueryClientProvider>
   );
 }
 

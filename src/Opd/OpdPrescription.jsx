@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
-import { getOpdById } from "../services/opd.services";
+import { getOpdById, opdVisitById, opdVisitByVisitId } from "../services/opd.services";
 
 const OpdPrescription = () => {
   const { id } = useParams();
@@ -10,11 +10,61 @@ const OpdPrescription = () => {
 
   const { search } = useLocation();
   const printParam = new URLSearchParams(search).get("print");
+  const visitIdParam = new URLSearchParams(search).get("visit_id");
 
   useEffect(() => {
-    getOpdById(id).then((res) => {
-      setOpd(res.data);
-    });
+    const fetchData = async () => {
+      try {
+        // 1. Fetch OPD record for patient info (name, age, gender, address, mobile)
+        const opdRes = await getOpdById(id);
+        const opdData = opdRes.data || opdRes;
+
+        // 2. Fetch specific visit if visit_id is provided, else fallback to latest visit
+        let visitData = null;
+        try {
+          if (visitIdParam) {
+            const specificVisit = await opdVisitByVisitId(visitIdParam);
+            visitData = specificVisit.data || specificVisit;
+          } else {
+            const visitRes = await opdVisitById(id);
+            if (visitRes && visitRes.data && visitRes.data.length > 0) {
+              // Sort by datetime descending → pick the latest visit
+              const sortedVisits = [...visitRes.data].sort((a, b) =>
+                new Date(b.datetime || b.created_at) - new Date(a.datetime || a.created_at)
+              );
+              visitData = sortedVisits[0];
+            }
+          }
+        } catch (visitErr) {
+          console.warn('Could not fetch visit data, using OPD record only:', visitErr);
+        }
+
+        // 3. Merge: patient info from OPD + medical data from latest visit
+        setOpd({
+          // Patient info from OPD record
+          id: opdData.id,
+          patient_name: opdData.patient_name,
+          age: opdData.age,
+          gender: opdData.gender,
+          address: opdData.address,
+          mobile_no: opdData.mobile_no,
+          date: opdData.date,
+          time: opdData.time,
+          // Medical data: prefer visit data, fallback to OPD record
+          chief_complaints: visitData?.chief_complaints || opdData.chief_complaints || [],
+          vitals: visitData?.vitals || opdData.vitals || {},
+          examination: visitData?.examination || opdData.examination || {},
+          past_history: visitData?.past_history || opdData.past_history || [],
+          diagnosis_detail: visitData?.diagnosis_detail || opdData.diagnosis_detail || [],
+          given_medicine: visitData?.given_medicine || opdData.given_medicine || [],
+          adviced: visitData?.adviced || opdData.adviced || [],
+        });
+      } catch (err) {
+        console.error('Error fetching prescription data:', err);
+      }
+    };
+
+    fetchData();
   }, [id]);
 
   // Auto-print if print parameter is true

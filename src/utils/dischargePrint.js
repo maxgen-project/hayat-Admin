@@ -96,6 +96,32 @@ const formatDosage = (dosage) => {
   return dosage;
 };
 
+const formatNextVisit = (nextVisitStr, dischargeDateStr) => {
+  if (!nextVisitStr) return null;
+  const nvDate = new Date(nextVisitStr);
+  if (isNaN(nvDate.getTime())) return nextVisitStr; // fallback if it's plain text
+  
+  const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const dayName = daysOfWeek[nvDate.getDay()];
+  const formattedDate = `${String(nvDate.getDate()).padStart(2, '0')}-${String(nvDate.getMonth() + 1).padStart(2, '0')}-${nvDate.getFullYear()}, ${dayName}`;
+  
+  const baseDate = dischargeDateStr ? new Date(dischargeDateStr) : new Date();
+  // Strip time for accurate day difference
+  baseDate.setHours(0, 0, 0, 0);
+  const targetDate = new Date(nvDate);
+  targetDate.setHours(0, 0, 0, 0);
+  
+  const diffTime = targetDate.getTime() - baseDate.getTime();
+  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+  
+  if (diffDays > 0) {
+    return `${formattedDate} (After ${diffDays} Days)`;
+  } else if (diffDays === 0) {
+    return `${formattedDate} (Today)`;
+  }
+  return formattedDate;
+};
+
 const generatePrintContent = (d) => {
   const diagnosisStr = (d.diagnosis || []).map(x => x.diagnosis_name || x.name).join(", ").toUpperCase();
   const clinicalNotesStr = (d.clinical_notes || []).map(x => x.opinion_name || x.name).join(", ").toUpperCase();
@@ -107,6 +133,10 @@ const generatePrintContent = (d) => {
         .map(([k, v]) => `${k.toUpperCase()} ${v.toUpperCase()}`)
         .join(" ")
     : "N/A";
+
+  const advicedStr = (d.adviced || []).map(a => (a.opinion_details_data?.opinion_name || a.opinion_name || "").toUpperCase()).filter(Boolean).join(", ");
+  const noteStr = (d.Note || []).map(n => (n.opinion_details_data?.opinion_name || n.opinion_name || "").toUpperCase()).filter(Boolean).join(", ");
+  const nextVisitFormatted = formatNextVisit(d.next_visit, d.datetime_discharge);
 
   return `
     <!DOCTYPE html>
@@ -187,6 +217,7 @@ const generatePrintContent = (d) => {
             </div>
           </div>
 
+          ${(d.Rx && d.Rx.length > 0) ? `
           <div class="text-bold text-uppercase" style="margin-bottom: 10px">RX ON DISCHARGE</div>
           <table class="main-table">
             <thead>
@@ -199,7 +230,7 @@ const generatePrintContent = (d) => {
               </tr>
             </thead>
             <tbody>
-              ${(d.Rx || []).length > 0 ? (d.Rx || []).map((r, i) => `
+              ${(d.Rx || []).map((r, i) => `
                 <tr>
                   <td class="text-center">${i + 1}</td>
                   <td class="text-bold">${(r.medicine_data?.medicine_name || r.medicine_name || "").toUpperCase()}<br/><small style="font-weight: 400">${formatDosage(r.doses || r.dosage)}</small></td>
@@ -207,17 +238,24 @@ const generatePrintContent = (d) => {
                   <td>${(r.doses || r.dosage || "STAT").toUpperCase()}</td>
                   <td class="text-center">${r.quantity || "1"}</td>
                 </tr>
-              `).join("") : "<tr><td colspan='5' class='text-center'>No prescriptions listed</td></tr>"}
+              `).join("")}
             </tbody>
           </table>
+          ` : ""}
 
+          ${advicedStr ? `
           <div class="section-title">ADVICE:</div>
-          <div class="text-uppercase" style="padding-left: 5px">${(d.adviced || []).map(a => (a.opinion_details_data?.opinion_name || a.opinion_name || "").toUpperCase()).filter(Boolean).join(", ") || "N/A"}</div>
+          <div class="text-uppercase" style="padding-left: 5px">${advicedStr}</div>
+          ` : ""}
           
-          <div class="section-title">NEXT VISIT: <span style="font-weight: 500">${(d.next_visit || "").toUpperCase() || "NOT MENTIONED"}</span></div>
+          ${nextVisitFormatted ? `
+          <div class="section-title">NEXT VISIT: <span style="font-weight: 500">${nextVisitFormatted.toUpperCase()}</span></div>
+          ` : ""}
           
+          ${noteStr ? `
           <div class="section-title">NOTE:</div>
-          <div class="text-uppercase" style="padding-left: 5px">${(d.Note || []).map(n => (n.opinion_details_data?.opinion_name || n.opinion_name || "").toUpperCase()).filter(Boolean).join(", ") || "N/A"}</div>
+          <div class="text-uppercase" style="padding-left: 5px">${noteStr}</div>
+          ` : ""}
         </div>
       </body>
     </html>
