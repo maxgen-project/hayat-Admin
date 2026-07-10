@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { getIpdDailyRoundById } from '../../services/ipd.services';
 import DailyRoundForm from './DailyRoundForm';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import DailyRoundDetail from './DailyRoundDetail';
 
 const DailyRoundManagement = () => {
   const [dailyRounds, setDailyRounds] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
-  let {id} = useParams()
+  let {id} = useParams();
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchDailyRounds();
@@ -47,7 +48,18 @@ const DailyRoundManagement = () => {
       {/* Header */}
       <div className="bg-white rounded-2xl shadow p-6 mb-4">
         <div className="flex justify-between items-center mb-2">
-          <h2 className="text-2xl font-bold text-gray-800">Daily Rounds</h2>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate('/ipd')}
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors flex items-center justify-center"
+              title="Back to IPD List"
+            >
+              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+            </button>
+            <h2 className="text-2xl font-bold text-gray-800">Daily Rounds</h2>
+          </div>
           {!showForm && (
             <button
               onClick={handleAddClick}

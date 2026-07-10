@@ -98,7 +98,19 @@ const DailyRoundForm = ({ ipdId, onCancel, onSubmitSuccess }) => {
   return (
     <div className="space-y-6">
       <div className="border-b border-gray-200 pb-4">
-        <h3 className="text-base font-semibold text-gray-800 mb-4">New Daily Round</h3>
+        <div className="flex items-center gap-3 mb-4">
+          <button
+            onClick={onCancel}
+            type="button"
+            className="p-1 hover:bg-gray-100 rounded-full transition-colors flex items-center justify-center"
+            title="Back to Round List"
+          >
+            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+          </button>
+          <h3 className="text-base font-semibold text-gray-800 m-0">New Daily Round</h3>
+        </div>
         
         <div className="space-y-4">
           <div className="flex items-center gap-4">
