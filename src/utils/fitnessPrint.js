@@ -91,7 +91,7 @@ const generatePrintContent = (data) => {
             </colgroup>
             <tbody>
               <tr class="bg-highlight">
-                <td colspan="4" class="text-header uppercase italic font-bold">Fitness Certificate</td>
+                <td colspan="4" class="text-header uppercase font-bold">Fitness Certificate</td>
               </tr>
               <tr>
                 <td colspan="3" class="font-bold uppercase">Referring Doctor/Hospital: ${data.referrer?.toUpperCase() || "N/A"}</td>
