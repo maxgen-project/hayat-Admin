@@ -114,7 +114,7 @@ const DailyRoundManagement = () => {
                         {index + 1}
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap">
-                        <div className="test-md  text-gray-900">
+                        <div className="text-xs text-gray-500 font-medium">
                           {round.datetime?.split("T")[0]}
                         </div>
                         <div className="text-xs text-gray-500 font-medium">
@@ -122,17 +122,17 @@ const DailyRoundManagement = () => {
                         </div>
                       </td>
                       <td className="px-4 py-4">
-                        <div className="text-black-900 text-md italic">
+                        <div className="text-xs text-gray-500 font-medium text-black-900 italic">
                           {round.staff_data?.staff_name || 'N/A'}
                         </div>
-                        <div className="text-md text-gray-500 uppercase font-semibold tracking-tight">
+                        <div className="text-xs text-gray-500 uppercase font-semibold tracking-tight">
                           {round.staff_data?.department || '-'}
                         </div>
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex flex-wrap gap-1.5">
                           {complaints.length > 0 ? complaints.map((c, i) => (
-                            <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-100 uppercase">
+                            <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-md text-[15px] font-bold bg-rose-50 text-rose-700 border border-rose-100 uppercase">
                               {c?.complaints_data?.name || 'CMP'} {c.duration && `(${c.duration})`}
                             </span>
                           )) : <span className="text-md font-bold text-blue-700">No complaints</span>}
@@ -142,19 +142,19 @@ const DailyRoundManagement = () => {
                         <div className="grid grid-cols-1 gap-1">
                           {vitals.BP && (
                             <div className="flex items-center justify-between gap-2 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-100">
-                              <span className="text-[10px] font-bold text-emerald-700 uppercase">BP</span>
+                              <span className="text-[15px] font-bold text-emerald-700 uppercase">BP</span>
                               <span className="text-xs font-bold text-emerald-800">{vitals.BP}</span>
                             </div>
                           )}
                           {vitals.PR && (
                             <div className="flex items-center justify-between gap-2 px-2 py-0.5 rounded bg-blue-50 border border-blue-100">
-                              <span className="text-[10px] font-bold text-blue-700 uppercase">PR</span>
+                              <span className="text-[15px] font-bold text-blue-700 uppercase">PR</span>
                               <span className="text-xs font-bold text-blue-800">{vitals.PR}</span>
                             </div>
                           )}
                           {vitals.SPO2 && (
                             <div className="flex items-center justify-between gap-2 px-2 py-0.5 rounded bg-purple-50 border border-purple-100">
-                              <span className="text-[10px] font-bold text-purple-700 uppercase">SpO₂</span>
+                              <span className="text-[15px] font-bold text-purple-700 uppercase">SpO₂</span>
                               <span className="text-xs font-bold text-purple-800">{vitals.SPO2}%</span>
                             </div>
                           )}
@@ -169,16 +169,16 @@ const DailyRoundManagement = () => {
                             <>
                               {treatments.slice(0, 3).map((t, i) => (
                                 <div key={i} className="flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-gray-50 border border-gray-100">
-                                  <span className="text-[11px] font-semibold text-gray-700 truncate max-w-[100px]">
+                                  <span className="text-[15px] font-semibold text-gray-700 truncate max-w-[100px]">
                                     {t.medicine_data?.medicine_name || t.medicine_name || 'Med'}
                                   </span>
-                                  <span className="text-[10px] font-bold bg-white px-1.5 py-0.5 rounded border text-blue-600 whitespace-nowrap">
+                                  <span className="text-[15px] font-bold bg-white px-1.5 py-0.5 rounded border text-blue-600 whitespace-nowrap">
                                     {t.dosage}
                                   </span>
                                 </div>
                               ))}
                               {treatments.length > 3 && (
-                                <div className="text-[10px] text-gray-500 font-bold ml-1">
+                                <div className="text-[15px] text-gray-500 font-bold ml-1">
                                   +{treatments.length - 3} more
                                 </div>
                               )}
