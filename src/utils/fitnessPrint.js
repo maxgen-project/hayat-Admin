@@ -106,15 +106,15 @@ const generatePrintContent = (data) => {
                 <td colspan="4" class="text-header">FITNESS CERTIFICATE</td>
               </tr>
               <tr>
-                <td colspan="3" class="font-bold">REFERRING DOCTOR/HOSPITAL: <span class="font-bold">${data.referrer || ""}</span></td>
+                <td colspan="3" class="font-bold">REFERRING DOCTOR/HOSPITAL: <span class="font-bold">${(data.referrer || "").toLowerCase()}</span></td>
                 <td class="font-bold">Date: <span class="font-bold">${data.date || ""}</span></td>
               </tr>
               <tr>
-                <td colspan="3" class="font-bold">PATIENT'S NAME: <span class="font-bold">${data.patient_name || ""}</span></td>
+                <td colspan="3" class="font-bold">PATIENT'S NAME: <span class="font-bold">${(data.patient_name || "").toLowerCase()}</span></td>
                 <td class="font-bold">Age/ Sex: <span class="font-bold">${ageSex}</span></td>
               </tr>
               <tr>
-                <td colspan="3" class="font-bold">Address: <span class="font-bold">${data.address || ""}</span></td>
+                <td colspan="3" class="font-bold">Address: <span class="font-bold">${(data.address || "").toLowerCase()}</span></td>
                 <td class="font-bold">Mobile: <span class="font-bold">${data.mobile_no || ""}</span></td>
               </tr>
               <tr class="bg-highlight">

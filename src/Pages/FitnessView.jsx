@@ -213,19 +213,19 @@ const FitnessView = () => {
 
             {/* Referrer & Date */}
             <tr>
-              <td colSpan="3" className="font-bold uppercase">Referring Doctor/Hospital: {data.referrer?.toUpperCase() || "N/A"}</td>
+              <td colSpan="3" className="font-bold uppercase">Referring Doctor/Hospital: {data.referrer?.toLowerCase() || "N/A"}</td>
               <td className="font-bold">Date: {data.date || "N/A"}</td>
             </tr>
 
             {/* Patient Name & Age/Sex */}
             <tr>
-              <td colSpan="3" className="font-bold uppercase">Patient's Name: {data.patient_name?.toUpperCase() || "N/A"}</td>
+              <td colSpan="3" className="font-bold">Patient's Name: {data.patient_name?.toLowerCase() || "N/A"}</td>
               <td className="font-bold">Age/ Sex: {data.age || "N/A"} / {data.gender || "N/A"}</td>
             </tr>
 
             {/* Address & Mobile */}
             <tr>
-              <td colSpan="3" className="font-bold">Address: {data.address?.toUpperCase() || "N/A"}</td>
+              <td colSpan="3" className="font-bold">Address: {data.address?.toLowerCase() || "N/A"}</td>
               <td className="font-bold uppercase">Mobile: {data.mobile_no || "N/A"}</td>
             </tr>
 

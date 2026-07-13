@@ -127,10 +127,10 @@ const DailyRoundManagement = () => {
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap">
                         <div className="text-xs text-gray-500 font-medium">
-                          {round.datetime?.split("T")[0]}
+                          {vitals.date_time ? vitals.date_time.split("T")[0] : (round.datetime?.split("T")[0] ?? "")}
                         </div>
                         <div className="text-xs text-gray-500 font-medium">
-                          {round.datetime?.split("T")[1]?.slice(0, 5)}
+                          {vitals.date_time ? vitals.date_time.split("T")[1]?.slice(0, 5) : (round.datetime?.split("T")[1]?.slice(0, 5) ?? "")}
                         </div>
                       </td>
                       <td className="px-4 py-4">

@@ -18,12 +18,12 @@ const DailyRoundDetail = ({ round }) => {
             <div className="flex items-center gap-2 text-gray-600">
               <span className="flex items-center gap-1">
                 <Calendar size={14} />
-                {round.datetime?.split("T")[0]}
+                {vitals.date_time ? vitals.date_time.split("T")[0] : (round.datetime?.split("T")[0] ?? "")}
               </span>
               <span className="text-gray-300">•</span>
               <span className="flex items-center gap-1">
                 <Clock size={14} />
-                {round.datetime?.split("T")[1]?.slice(0, 5)}
+                {vitals.date_time ? vitals.date_time.split("T")[1]?.slice(0, 5) : (round.datetime?.split("T")[1]?.slice(0, 5) ?? "")}
               </span>
             </div>
           </div>

@@ -42,6 +42,7 @@ const HospitalServiceBilling = () => {
       // Extract patient data from response
       if (response.data) {
         setPatientData({
+          sr_no: response.data.sr_no || 'N/A',
           patient_name: response.data.patient_name || 'Not Available',
           mobile: response.data.mobile || 'Not Available',
           address: response.data.address || 'Not Available',

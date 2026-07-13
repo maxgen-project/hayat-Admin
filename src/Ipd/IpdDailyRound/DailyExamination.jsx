@@ -89,7 +89,7 @@ const DailyExamination = ({ dailyExamination, setDailyExamination }) => {
                   </div>
                   
                   {/* <div className="flex items-center gap-2">
-                    <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider min-w-[80px]">Date & Time</label>
+                    <label className="text-[11px] font-bold uppercase tracking-wider min-w-[80px]">Date & Time</label>
                     <input
                       type="datetime-local"
                       value={exam.date_time}

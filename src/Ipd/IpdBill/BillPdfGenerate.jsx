@@ -94,7 +94,7 @@ const PDFGenerator = ({
               <th>Mobile</th>
               <td>${patientInfo.mobile || 'Not Available'}</td>
               <th>Bill No</th>
-              <td>HMS-${ipdId}-${new Date().getFullYear()}</td>
+              <td>${patientInfo.sr_no || ''}</td>
             </tr>
             <tr>
               <th>Address</th>
@@ -138,10 +138,7 @@ const PDFGenerator = ({
                 <td colspan="4" class="font-bold text-left uppercase">NET TOTAL:</td>
                 <td class="text-right font-bold">${Number(billingData.gross_total || 0).toFixed(2)}</td>
               </tr>
-              <tr class="bg-light-gray">
-                <td colspan="4" class="font-bold text-left uppercase">DISCOUNT:</td>
-                <td class="text-right font-bold">${Number(billingData.discount_total || 0).toFixed(2)}</td>
-              </tr>
+                ${Number(billingData.discount_total || 0) > 0 ? '<tr class="bg-light-gray"><td colspan="4" class="font-bold text-left uppercase">DISCOUNT:</td><td class="text-right font-bold">' + Number(billingData.discount_total || 0).toFixed(2) + '</td></tr>' : ''}
               <tr class="bg-light-gray">
                 <td colspan="4" class="font-bold text-left uppercase">ADVANCED PAID:</td>
                 <td class="text-right font-bold">${Number(billingData.advanced_paid || 0).toFixed(2)}</td>
