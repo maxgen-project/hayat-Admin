@@ -1,101 +1,116 @@
 // src/Router/Router.jsx
+import { lazy, Suspense } from "react";
 import { Navigate, createBrowserRouter, RouterProvider } from "react-router-dom";
 import Layout from "../components/Layout";
 import RequireAuth from "../components/RequireAuth";
 import { getAuth } from "../services/auth.services";
 
 /* ===================== AUTH ===================== */
-import Login from "../Pages/Login";
+const Login = lazy(() => import("../Pages/Login"));
 
 /* ===================== DASHBOARD ===================== */
-import Dashboard from "../Pages/Dashboard";
+const Dashboard = lazy(() => import("../Pages/Dashboard"));
 
 /* ===================== DOCTOR ===================== */
-import Doctor from "../Pages/Doctor";
-import DoctorView from "../Pages/DoctorView.jsx";
+const Doctor = lazy(() => import("../Pages/Doctor"));
+const DoctorView = lazy(() => import("../Pages/DoctorView.jsx"));
 
 /* ===================== STAFF ===================== */
-import Staff from "../Staff/staff.jsx";
-import StaffForm from "../Staff/AddUpdateStaffForm.jsx";
-import StaffView from "../Staff/StaffDetail.jsx";
-import StaffSalaryDetail from "../Staff/StaffSalaryDetail.jsx";
+const Staff = lazy(() => import("../Staff/staff.jsx"));
+const StaffForm = lazy(() => import("../Staff/AddUpdateStaffForm.jsx"));
+const StaffView = lazy(() => import("../Staff/StaffDetail.jsx"));
+const StaffSalaryDetail = lazy(() => import("../Staff/StaffSalaryDetail.jsx"));
 
 /* ===================== STAFF TRANSACTIONS ===================== */
-import StaffTransactions from "../StaffTransaction/staffTransaction.jsx";
-import StaffTransactionDetail from "../StaffTransaction/staffTransactionDetail.jsx";
+const StaffTransactions = lazy(() => import("../StaffTransaction/staffTransaction.jsx"));
+const StaffTransactionDetail = lazy(() => import("../StaffTransaction/staffTransactionDetail.jsx"));
 
 /* ===================== BED ===================== */
-import Bed from "../Pages/Bed";
+const Bed = lazy(() => import("../Pages/Bed"));
 
 /* ===================== SERVICE / MEDICINE ===================== */
-import Service from "../Pages/Service";
-import Medicine from "../Pages/Medicine";
+const Service = lazy(() => import("../Pages/Service"));
+const Medicine = lazy(() => import("../Pages/Medicine"));
 
 /* ===================== CERTIFICATES / REPORTS ===================== */
-import Home from "../Pages/Home";
-import Reports from "../Pages/Reports";
-import Certificates from "../Pages/Certificates";
+const Home = lazy(() => import("../Pages/Home"));
+const Reports = lazy(() => import("../Pages/Reports"));
+const Certificates = lazy(() => import("../Pages/Certificates"));
 
 /* ===================== LAB ===================== */
-import Lab from "../Pages/Lab";
+const Lab = lazy(() => import("../Pages/Lab"));
 
 /* ===================== OPD ===================== */
-import Opd from "../Opd/Opd";
-import AddOpd from "../Opd/AddOpd.jsx";
-import OpdVisit from "../Opd/OpdVisit/OpdVisit.jsx";
-import AddVisit from "../Opd/OpdVisit/AddVisit.jsx";
-import EditVisit from "../Opd/OpdVisit/EditVisit.jsx";
-import OpdPrescription from "../Opd/OpdPrescription.jsx";
-import OpdUpdate from "../Opd/OpdUpdate";
+const Opd = lazy(() => import("../Opd/Opd"));
+const AddOpd = lazy(() => import("../Opd/AddOpd.jsx"));
+const OpdVisit = lazy(() => import("../Opd/OpdVisit/OpdVisit.jsx"));
+const AddVisit = lazy(() => import("../Opd/OpdVisit/AddVisit.jsx"));
+const EditVisit = lazy(() => import("../Opd/OpdVisit/EditVisit.jsx"));
+const OpdPrescription = lazy(() => import("../Opd/OpdPrescription.jsx"));
+const OpdUpdate = lazy(() => import("../Opd/OpdUpdate"));
 
 /* ===================== IPD ===================== */
-import Ipd from "../Ipd/Ipd.jsx";
-import AddIpd from "../Ipd/IpdAdd.jsx";
-import ViewIpd from "../Ipd/IpdView";
-import IpdUpdate from "../Ipd/IpdUpdate";
-import InvestigationChartTable from "../Ipd/IpdInvestigation.jsx";
-import BPSugarChartTable from "../Ipd/IpdSugarChart.jsx";
-import BedSwitchSection from "../Ipd/IpdSwitchBed.jsx";
-import DischargePatient from "../Ipd/IpdDischarge.jsx";
-import TreatmentChartTable from "../Ipd/IpdTreatmentChart.jsx";
-import PaymentManagement from "../Ipd/IpdPayment/PaymentManagement";
-import HospitalServiceBilling from "../Ipd/IpdBill/HospitalServiceBilling";
-import DailyRound from "../Ipd/IpdDailyRound/DailyRound.jsx";
+const Ipd = lazy(() => import("../Ipd/Ipd.jsx"));
+const AddIpd = lazy(() => import("../Ipd/IpdAdd.jsx"));
+const ViewIpd = lazy(() => import("../Ipd/IpdView"));
+const IpdUpdate = lazy(() => import("../Ipd/IpdUpdate"));
+const InvestigationChartTable = lazy(() => import("../Ipd/IpdInvestigation.jsx"));
+const BPSugarChartTable = lazy(() => import("../Ipd/IpdSugarChart.jsx"));
+const BedSwitchSection = lazy(() => import("../Ipd/IpdSwitchBed.jsx"));
+const DischargePatient = lazy(() => import("../Ipd/IpdDischarge.jsx"));
+const TreatmentChartTable = lazy(() => import("../Ipd/IpdTreatmentChart.jsx"));
+const PaymentManagement = lazy(() => import("../Ipd/IpdPayment/PaymentManagement"));
+const HospitalServiceBilling = lazy(() => import("../Ipd/IpdBill/HospitalServiceBilling"));
+const DailyRound = lazy(() => import("../Ipd/IpdDailyRound/DailyRound.jsx"));
 
 /* ===================== OTHER PAGES ===================== */
-import Scalp from "../Pages/Scalp.jsx";
-import Expenses from "../Pages/Expenses.jsx";
-import Fc from "../Pages/Fiteness_certificate.jsx";
-import FitnessView from "../Pages/FitnessView.jsx";
-import DischargeCertificate from "../Pages/DischargeCertificate/DischargeForm.jsx";
-import BirthCertificate from "../Pages/Birth_certificate.jsx";
-import BirthView from "../Pages/BirthView.jsx";
-import DeathManagement from "../Pages/Death_certificate.jsx";
-import DeathView from "../Pages/DeathView.jsx";
-import ExpenditureManagement from "../Pages/Expenditure.jsx";
-import ExpenditureView from "../Pages/ExpenditureView.jsx";
-import ReferManagement from "../Pages/Refer_cetificate.jsx";
-import ReferView from "../Pages/ReferView.jsx";
-import MedicalManagement from "../Pages/Medical_certificate.jsx";
-import MedicalView from "../Pages/MedicalView.jsx";
-import DischargeIpd from "../Pages/DischargeCertificate/DischargeIpd.jsx"
-import DischargeIpdView from "../Pages/DischargeCertificate/DischargeIpdView.jsx";
+const Scalp = lazy(() => import("../Pages/Scalp.jsx"));
+const Expenses = lazy(() => import("../Pages/Expenses.jsx"));
+const Fc = lazy(() => import("../Pages/Fiteness_certificate.jsx"));
+const FitnessView = lazy(() => import("../Pages/FitnessView.jsx"));
+const DischargeCertificate = lazy(() => import("../Pages/DischargeCertificate/DischargeForm.jsx"));
+const BirthCertificate = lazy(() => import("../Pages/Birth_certificate.jsx"));
+const BirthView = lazy(() => import("../Pages/BirthView.jsx"));
+const DeathManagement = lazy(() => import("../Pages/Death_certificate.jsx"));
+const DeathView = lazy(() => import("../Pages/DeathView.jsx"));
+const ExpenditureManagement = lazy(() => import("../Pages/Expenditure.jsx"));
+const ExpenditureView = lazy(() => import("../Pages/ExpenditureView.jsx"));
+const ReferManagement = lazy(() => import("../Pages/Refer_cetificate.jsx"));
+const ReferView = lazy(() => import("../Pages/ReferView.jsx"));
+const MedicalManagement = lazy(() => import("../Pages/Medical_certificate.jsx"));
+const MedicalView = lazy(() => import("../Pages/MedicalView.jsx"));
+const DischargeIpd = lazy(() => import("../Pages/DischargeCertificate/DischargeIpd.jsx"));
+const DischargeIpdView = lazy(() => import("../Pages/DischargeCertificate/DischargeIpdView.jsx"));
+
 /* ===================== ROLES ===================== */
-import Roles from "../Pages/Roles.jsx";
+const Roles = lazy(() => import("../Pages/Roles.jsx"));
+
 /* ===================== SETTINGS ===================== */
-import Settings from "../Pages/Setting";
+const Settings = lazy(() => import("../Pages/Setting"));
+
+/* ===================== SUSPENSE FALLBACK ===================== */
+const PageLoader = () => (
+  <div className="flex items-center justify-center min-h-[60vh]">
+    <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+  </div>
+);
+
+// Wraps a route element in Suspense so its lazy chunk shows a spinner
+// while loading instead of a blank screen. Every lazy page goes through
+// this before being used as a route `element`.
+const withSuspense = (element) => <Suspense fallback={<PageLoader />}>{element}</Suspense>;
 
 /* ===================== ROLE GUARD ===================== */
 const RoleRoute = ({ allow, children }) => {
   const auth = getAuth();
   if (!auth) return <Navigate to="/login" replace />;
-  
+
   const role = auth?.type || localStorage.getItem("role");
-  
+
   if (!allow.includes(role)) {
     return <Navigate to="/dashboard" replace />;
   }
-  
+
   return children;
 };
 
@@ -110,7 +125,7 @@ const roleAccess = {
     ],
     exactRoutes: ['/lab'] // Add any specific routes that should be accessible
   },
-  
+
   // Accountant role - home, opd, ipd, settings
   accountant: {
     allowedRoutes: [
@@ -137,7 +152,7 @@ const roleAccess = {
       '/ipd-discharge-certificate/:ipdId'
     ]
   },
-  
+
   // Subadmin role - home, opd, ipd, lab, settings
   subadmin: {
     allowedRoutes: [
@@ -171,7 +186,7 @@ const roleAccess = {
       '/lab'
     ]
   },
-  
+
   // Superadmin - all routes
   superadmin: {
     allowedRoutes: 'all' // Special flag for superadmin
@@ -182,20 +197,20 @@ const roleAccess = {
 const ProtectedRoute = ({ children, path }) => {
   const auth = getAuth();
   if (!auth) return <Navigate to="/login" replace />;
-  
+
   const role = auth?.type || localStorage.getItem("role");
-  
+
   // Superadmin has access to everything
   if (role === 'superadmin') return children;
-  
+
   // Check if role exists in roleAccess
   if (!roleAccess[role]) {
     return <Navigate to="/dashboard" replace />;
   }
-  
+
   // If role has allowedRoutes = 'all', grant access
   if (roleAccess[role].allowedRoutes === 'all') return children;
-  
+
   // Check if the current path is allowed
   const isAllowed = roleAccess[role].exactRoutes?.some(route => {
     // Convert route pattern to regex (simple implementation)
@@ -203,16 +218,16 @@ const ProtectedRoute = ({ children, path }) => {
     const regex = new RegExp(`^${pattern}$`);
     return regex.test(path);
   });
-  
+
   if (isAllowed) return children;
-  
+
   // Redirect to dashboard if not allowed
   return <Navigate to="/dashboard" replace />;
 };
 
 /* ===================== ROUTER ===================== */
 const router = createBrowserRouter([
-  { path: "/login", element: <Login /> },
+  { path: "/login", element: withSuspense(<Login />) },
 
   {
     path: "/",
@@ -223,13 +238,13 @@ const router = createBrowserRouter([
     ),
     children: [
       // Dashboard - accessible to all authenticated users
-      { index: true, element: <Dashboard /> },
-      { path: "dashboard", element: <Dashboard /> },
+      { index: true, element: withSuspense(<Dashboard />) },
+      { path: "dashboard", element: withSuspense(<Dashboard />) },
 
       /* SUPERADMIN ONLY ROUTES */
       {
         path: "doctor",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <Doctor />
           </RoleRoute>
@@ -237,7 +252,7 @@ const router = createBrowserRouter([
       },
       {
         path: "doctor-view/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","subadmin","accountant"]}>
             <DoctorView />
           </RoleRoute>
@@ -245,7 +260,7 @@ const router = createBrowserRouter([
       },
       {
         path: "staff",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <Staff />
           </RoleRoute>
@@ -253,7 +268,7 @@ const router = createBrowserRouter([
       },
       {
         path: "add-staff",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <StaffForm />
           </RoleRoute>
@@ -261,7 +276,7 @@ const router = createBrowserRouter([
       },
       {
         path: "edit-staff/:staffId",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <StaffForm />
           </RoleRoute>
@@ -269,7 +284,7 @@ const router = createBrowserRouter([
       },
       {
         path: "view-staff/:staffId",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <StaffView />
           </RoleRoute>
@@ -277,7 +292,7 @@ const router = createBrowserRouter([
       },
       {
         path: "staff-salary-detail/:staffId",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <StaffSalaryDetail />
           </RoleRoute>
@@ -285,7 +300,7 @@ const router = createBrowserRouter([
       },
       {
         path: "staff-transactions",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <StaffTransactions />
           </RoleRoute>
@@ -293,7 +308,7 @@ const router = createBrowserRouter([
       },
       {
         path: "staff-transactions-detail/:staffId",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <StaffTransactionDetail />
           </RoleRoute>
@@ -301,7 +316,7 @@ const router = createBrowserRouter([
       },
       {
         path: "bed",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <Bed />
           </RoleRoute>
@@ -309,7 +324,7 @@ const router = createBrowserRouter([
       },
       {
         path: "service",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <Service />
           </RoleRoute>
@@ -317,7 +332,7 @@ const router = createBrowserRouter([
       },
       {
         path: "medicine",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <Medicine />
           </RoleRoute>
@@ -325,7 +340,7 @@ const router = createBrowserRouter([
       },
       {
         path: "discharge-ipd",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <DischargeIpd />
           </RoleRoute>
@@ -333,7 +348,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/discharge-ipd/view/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <DischargeIpdView />
           </RoleRoute>
@@ -341,7 +356,7 @@ const router = createBrowserRouter([
       },
       {
         path: "home",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <Home />
           </RoleRoute>
@@ -349,7 +364,7 @@ const router = createBrowserRouter([
       },
       {
         path: "expenses",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <Expenses />
           </RoleRoute>
@@ -357,7 +372,7 @@ const router = createBrowserRouter([
       },
       {
         path: "certificates",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <Certificates />
           </RoleRoute>
@@ -365,7 +380,7 @@ const router = createBrowserRouter([
       },
       {
         path: "reports",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <Reports />
           </RoleRoute>
@@ -373,7 +388,7 @@ const router = createBrowserRouter([
       },
       {
         path: "scalp",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","subadmin","accountant"]}>
             <Scalp />
           </RoleRoute>
@@ -381,7 +396,7 @@ const router = createBrowserRouter([
       },
       {
         path: "fitness-certificate",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","subadmin","accountant"]}>
             <Fc />
           </RoleRoute>
@@ -389,7 +404,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/fitness-view/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","subadmin","accountant"]}>
             <FitnessView />
           </RoleRoute>
@@ -397,7 +412,7 @@ const router = createBrowserRouter([
       },
       {
         path: "discharge/new",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <DischargeCertificate />
           </RoleRoute>
@@ -405,7 +420,7 @@ const router = createBrowserRouter([
       },
       {
         path: "discharge/ipd/:ipdId",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <DischargeCertificate />
           </RoleRoute>
@@ -413,7 +428,7 @@ const router = createBrowserRouter([
       },
       {
         path: "discharge/edit/:dischargeId",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <DischargeCertificate />
           </RoleRoute>
@@ -421,7 +436,7 @@ const router = createBrowserRouter([
       },
       {
         path: "birth-certificate",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <BirthCertificate />
           </RoleRoute>
@@ -429,7 +444,7 @@ const router = createBrowserRouter([
       },
       {
         path: "birth-view/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <BirthView />
           </RoleRoute>
@@ -437,7 +452,7 @@ const router = createBrowserRouter([
       },
       {
         path: "death-certificate",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <DeathManagement />
           </RoleRoute>
@@ -445,7 +460,7 @@ const router = createBrowserRouter([
       },
       {
         path: "death-view/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <DeathView />
           </RoleRoute>
@@ -453,7 +468,7 @@ const router = createBrowserRouter([
       },
       {
         path: "expenditure",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <ExpenditureManagement />
           </RoleRoute>
@@ -461,7 +476,7 @@ const router = createBrowserRouter([
       },
       {
         path: "expenditure-view/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <ExpenditureView />
           </RoleRoute>
@@ -469,7 +484,7 @@ const router = createBrowserRouter([
       },
       {
         path: "refer",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <ReferManagement />
           </RoleRoute>
@@ -477,7 +492,7 @@ const router = createBrowserRouter([
       },
       {
         path: "refer-view/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <ReferView />
           </RoleRoute>
@@ -485,7 +500,7 @@ const router = createBrowserRouter([
       },
       {
         path: "medical-certificate",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <MedicalManagement />
           </RoleRoute>
@@ -493,7 +508,7 @@ const router = createBrowserRouter([
       },
       {
         path: "medical-view/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
             <MedicalView />
           </RoleRoute>
@@ -503,7 +518,7 @@ const router = createBrowserRouter([
       /* LAB ROUTES - Accessible to lab, subadmin, superadmin */
       {
         path: "lab",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["lab", "subadmin", "superadmin"]}>
             <Lab />
           </RoleRoute>
@@ -513,7 +528,7 @@ const router = createBrowserRouter([
       /* OPD ROUTES - Accessible to accountant, subadmin, superadmin */
       {
         path: "opd",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <Opd />
           </RoleRoute>
@@ -521,7 +536,7 @@ const router = createBrowserRouter([
       },
       {
         path: "add-opd",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <AddOpd />
           </RoleRoute>
@@ -529,7 +544,7 @@ const router = createBrowserRouter([
       },
       {
         path: "opd-visit/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <OpdVisit />
           </RoleRoute>
@@ -537,7 +552,7 @@ const router = createBrowserRouter([
       },
       {
         path: "add-opd-visit/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <AddVisit />
           </RoleRoute>
@@ -545,7 +560,7 @@ const router = createBrowserRouter([
       },
       {
         path: "edit-opd-visit/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <EditVisit />
           </RoleRoute>
@@ -553,7 +568,7 @@ const router = createBrowserRouter([
       },
       {
         path: "opd-update/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <OpdUpdate />
           </RoleRoute>
@@ -561,7 +576,7 @@ const router = createBrowserRouter([
       },
       {
         path: "opd-prescription/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <OpdPrescription />
           </RoleRoute>
@@ -571,7 +586,7 @@ const router = createBrowserRouter([
       /* IPD ROUTES - Accessible to accountant, subadmin, superadmin */
       {
         path: "ipd",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <Ipd />
           </RoleRoute>
@@ -579,7 +594,7 @@ const router = createBrowserRouter([
       },
       {
         path: "add-ipd",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <AddIpd />
           </RoleRoute>
@@ -587,7 +602,7 @@ const router = createBrowserRouter([
       },
       {
         path: "view-ipd/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <ViewIpd />
           </RoleRoute>
@@ -595,7 +610,7 @@ const router = createBrowserRouter([
       },
       {
         path: "ipd-update/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <IpdUpdate />
           </RoleRoute>
@@ -603,7 +618,7 @@ const router = createBrowserRouter([
       },
       {
         path: "investigation/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
             <InvestigationChartTable />
           </RoleRoute>
@@ -611,7 +626,7 @@ const router = createBrowserRouter([
       },
       {
         path: "ipd-bp-chart/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
             <BPSugarChartTable />
           </RoleRoute>
@@ -619,7 +634,7 @@ const router = createBrowserRouter([
       },
       {
         path: "ipd-bed-switch/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
             <BedSwitchSection />
           </RoleRoute>
@@ -627,7 +642,7 @@ const router = createBrowserRouter([
       },
       {
         path: "ipd-discharge/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
             <DischargePatient />
           </RoleRoute>
@@ -635,7 +650,7 @@ const router = createBrowserRouter([
       },
       {
         path: "ipd-treatment-chart/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
             <TreatmentChartTable />
           </RoleRoute>
@@ -643,7 +658,7 @@ const router = createBrowserRouter([
       },
       {
         path: "ipd-payment/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <PaymentManagement />
           </RoleRoute>
@@ -651,7 +666,7 @@ const router = createBrowserRouter([
       },
       {
         path: "ipd-bill/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <HospitalServiceBilling />
           </RoleRoute>
@@ -659,7 +674,7 @@ const router = createBrowserRouter([
       },
       {
         path: "ipd-daily-round/:id",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <DailyRound />
           </RoleRoute>
@@ -669,7 +684,7 @@ const router = createBrowserRouter([
       /* SETTINGS - Accessible to accountant, subadmin, superadmin */
       {
         path: "settings",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin","lab"]}>
             <Settings />
           </RoleRoute>
@@ -679,7 +694,7 @@ const router = createBrowserRouter([
       /* ROLES - Accessible only to superadmin */
       {
         path: "roles",
-        element: (
+        element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <Roles />
           </RoleRoute>

@@ -158,12 +158,12 @@ export default function Bed() {
       color: "bg-blue-600 hover:bg-blue-700",
       onClick: () => handleUpdate(fcItem)
     },
-    {
-      label: "Delete",
-      icon: Trash2,
-      color: "bg-green-600 hover:bg-green-700",
-      onClick: () => handleDelete(extractId(fcItem)) // Delete Bed item
-    },
+    // {
+    //   label: "Delete",
+    //   icon: Trash2,
+    //   color: "bg-green-600 hover:bg-green-700",
+    //   onClick: () => handleDelete(extractId(fcItem)) // Delete Bed item
+    // },
   ];
 
   return (
@@ -179,7 +179,7 @@ export default function Bed() {
         </button>
         <div className="flex justify-between items-center">
           <h1 className="text-4xl font-bold text-gray-800">Bed Management</h1>
-          <button
+          {/* <button
             onClick={() => {
               resetForm();
               setEditingId(null);
@@ -188,7 +188,7 @@ export default function Bed() {
             className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-xl font-medium hover:from-purple-700 hover:to-indigo-700 transition-all shadow-lg"
           >
             + Add Bed
-          </button>
+          </button> */}
         </div>
 
         {/* Add/Edit Modal */}

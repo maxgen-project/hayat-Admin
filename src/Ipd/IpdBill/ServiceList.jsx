@@ -21,7 +21,7 @@ const ServiceList = ({
       </div>
     );
   }
-
+console.log(services ,'dhadkan')
   return (
     <div className="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200">
       <div className="px-6 py-5 border-b border-slate-200 bg-slate-50">

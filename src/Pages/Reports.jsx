@@ -167,7 +167,35 @@ const getColumnsForType = (type) => {
       
 
 
-  if (type === "ipd") {
+ if (type === "ipd") {
+    const billServicesText = (r) => {
+      const services = r?.hospital_service_data?.services;
+      if (!Array.isArray(services) || services.length === 0) return "";
+      return services
+        .map((s) => {
+          const name = s?.hospital_service_data?.name || "";
+          const fees = s?.fees ?? "";
+          const qty = s?.quantity ?? "";
+          const total = s?.total ?? "";
+          return `${name} (Fees:${fees} x Qty:${qty} = ${total})`;
+        })
+        .join(" | ");
+    };
+
+    const paymentHistoryText = (r) => {
+      const history = r?.hospital_service_data?.payment_history;
+      if (!Array.isArray(history) || history.length === 0) return "";
+      return history
+        .map((p) => {
+          const type = p?.type || "";
+          const amount = p?.amount ?? "";
+          const mode = p?.payment_mode || "";
+          const time = p?.timestamp || "";
+          return `${type}: ${amount}${mode ? ` (${mode})` : ""}${time ? ` @${time}` : ""}`;
+        })
+        .join(" | ");
+    };
+
     return [
       { header: "IPD ID", get: (r) => r?.id ?? r?.ipd_id ?? r?.ipd_number ?? "" },
       { header: "SR No", get: (r) => r?.sr_no ?? "" },
@@ -180,7 +208,7 @@ const getColumnsForType = (type) => {
       { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
       { header: "Mobile", get: (r) => {
         const val = r?.mobile_no ?? r?.mobile ?? "";
-        return val ? `\t${val}` : ""; // Prefix with tab to force Excel to treat as text
+        return val ? `\t${val}` : "";
       }},
       { header: "Age", get: (r) => r?.age ?? "" },
       { header: "Gender", get: (r) => r?.gender ?? "" },
@@ -188,8 +216,29 @@ const getColumnsForType = (type) => {
       { header: "Doctor", get: doctorName },
       { header: "Referred By", get: (r) => r?.referred_by ?? r?.admitted_by ?? "" },
       { header: "Bed", get: (r) => r?.bed_data?.bed_number ?? r?.bed_data?.bed_no ?? r?.bed_no ?? r?.bed?.bed_no ?? "" },
-      { header: "Total Amount", get: (r) => r?.payment_details?.total_amount ?? r?.total_amount ?? r?.amount ?? "" },
-      { header: "Status", get: (r) => r?.payment_details?.status ?? r?.status ?? r?.admission_status ?? "" },
+
+      // ---- hospital_service_data (bill) fields ----
+      { header: "Bill Type", get: (r) => r?.hospital_service_data?.bill_type ?? "" },
+      { header: "Services Detail", get: billServicesText },
+      { header: "Gross Total", get: (r) => r?.hospital_service_data?.gross_total ?? "" },
+      { header: "Discount Total", get: (r) => r?.hospital_service_data?.discount_total ?? "" },
+      { header: "Net Total", get: (r) => r?.hospital_service_data?.net_total ?? "" },
+      { header: "Advance Paid", get: (r) => r?.hospital_service_data?.advanced_paid ?? "" },
+      { header: "Total Paid", get: (r) => r?.hospital_service_data?.total_paid ?? "" },
+      { header: "Total Due", get: (r) => r?.hospital_service_data?.total_due ?? "" },
+      { header: "Balance", get: (r) => r?.hospital_service_data?.balance ?? "" },
+      { header: "Is Settled", get: (r) => {
+        const hsd = r?.hospital_service_data;
+        if (!hsd || typeof hsd !== "object") return "";
+        return hsd.is_settled ? "Yes" : "No";
+      }},
+      { header: "Is Receive", get: (r) => {
+        const hsd = r?.hospital_service_data;
+        if (!hsd || typeof hsd !== "object") return "";
+        return hsd.is_receive ? "Yes" : "No";
+      }},
+      { header: "Payment History", get: paymentHistoryText },
+
       { header: "Discharge Status", get: (r) => r?.is_discharge ? "Discharged" : "Active" },
     ];
   }
@@ -306,6 +355,8 @@ export default function Reports() {
 
       // Log first record structure for debugging
       if (dataArray.length > 0) {
+        JSON.stringify(dataArray.find(r => r.payment_details && r.payment_details.length > 0)?.payment_details, null, 2)
+        
         console.log(`Sample ${type} record:`, dataArray[0]);
         console.log(`Doctor field in sample:`, dataArray[0].doctor_id, dataArray[0].doctor);
       }

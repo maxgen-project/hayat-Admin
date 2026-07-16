@@ -33,6 +33,10 @@ const HospitalServiceBilling = () => {
     }
   }, [id]);
 
+  useEffect(()=>{
+    console.log("Billing Data Updated:", billingData);
+  },[billingData])
+
   const fetchBillingData = async () => {
     setFetchLoading(true);
     try {
@@ -157,71 +161,82 @@ const HospitalServiceBilling = () => {
     }
   };
 
-  const handleAddService = async (serviceData) => {
-    setLoading(true);
-    try {
-      let serviceToAdd = serviceData;
-      
-      // If it's a new service (no ID), create it first
-      if (!serviceData.hospital_service_data && serviceData.service_name) {
-        const newService = await createNewService({
-          name: serviceData.service_name
-        });
-        
-        serviceToAdd = {
-          ...serviceData,
-          hospital_service_data: {
-            id: newService.id,
-            name: newService.name
-          }
-        };
-        delete serviceToAdd.service_name;
-      }
-      
-      const updatedServices = editServiceIndex !== null
-        ? billingData.services.map((service, index) => 
-            index === editServiceIndex ? serviceToAdd : service
-          )
-        : [...(billingData.services || []), serviceToAdd];
-      
-      // Calculate new totals
-      const { grossTotal, netTotal, totalDue } = calculateTotals(
-        updatedServices,
-        billingData.discount_total,
-        billingData.advanced_paid
-      );
-      
-      const updatedBillingData = {
-        ...billingData,
-        gross_total: grossTotal,
-        net_total: netTotal,
-        total_due: totalDue,
-        balance: totalDue,
-        services: updatedServices
+const handleAddService = async (serviceData) => {
+  setLoading(true);
+  try {
+    let serviceToAdd = serviceData;
+
+    // If it's a new service (no ID), create it first
+    if (!serviceData.hospital_service_data && serviceData.service_name) {
+      const newService = await createNewService({
+        name: serviceData.service_name
+      });
+
+      serviceToAdd = {
+        ...serviceData,
+        hospital_service_data: { id: newService.id, name: newService.name } // display ke liye poora object
       };
-      
-      // Update via API
-      const payload = {
-        hospital_service_data: updatedBillingData
-      };
-      
-      const response = await updateIpd(id, payload);
-      console.log('Service update response:', response);
-      
-      setBillingData(updatedBillingData);
-      setShowAddServiceModal(false);
-      setEditServiceIndex(null);
-      setEditServiceData(null);
-      
-      alert(editServiceIndex !== null ? 'Service updated successfully!' : 'Service added successfully!');
-      
-    } catch (error) {
-      console.error('Error adding/updating service:', error);
-      alert('Failed to add/update service');
-    } finally {
-      setLoading(false);
+      delete serviceToAdd.service_name;
     }
-  };
+    // Existing/selected service ka case yahan hi handle ho jayega —
+    // uska hospital_service_data already {id, name} object hota hai, use waisa hi rehne do
+
+    const updatedServices = editServiceIndex !== null
+      ? billingData.services.map((service, index) =>
+          index === editServiceIndex ? serviceToAdd : service
+        )
+      : [...(billingData.services || []), serviceToAdd];
+
+    // ---- pura array normalize karo (id-only) sirf payload ke liye ----
+    const normalizedServices = updatedServices.map((service) => ({
+      ...service,
+      hospital_service_data:
+        service.hospital_service_data && typeof service.hospital_service_data === "object"
+          ? service.hospital_service_data.id
+          : service.hospital_service_data
+    }));
+
+    // Calculate new totals
+    const { grossTotal, netTotal, totalDue } = calculateTotals(
+      normalizedServices,
+      billingData.discount_total,
+      billingData.advanced_paid
+    );
+
+    const updatedBillingData = {
+      ...billingData,
+      gross_total: grossTotal,
+      net_total: netTotal,
+      total_due: totalDue,
+      balance: totalDue,
+      services: updatedServices // display ke liye poora object wala array
+    };
+
+    // Update via API — payload me normalized (id-only) services jayenge
+    const payload = {
+      hospital_service_data: {
+        ...updatedBillingData,
+        services: normalizedServices // payload ke liye id-only array
+      }
+    };
+
+    const response = await updateIpd(id, payload);
+    console.log('Service update response:', response);
+
+    setBillingData(updatedBillingData); // poora object wala data set (name ke saath)
+    setShowAddServiceModal(false);
+    setEditServiceIndex(null);
+    setEditServiceData(null);
+
+    alert(editServiceIndex !== null ? 'Service updated successfully!' : 'Service added successfully!');
+
+  } catch (error) {
+    console.error('Error adding/updating service:', error);
+    alert('Failed to add/update service');
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleEditService = (index, service) => {
     setEditServiceIndex(index);
@@ -330,7 +345,7 @@ const HospitalServiceBilling = () => {
           loading={loading}
         />
       </div>
-
+            
       {/* Billing Summary */}
       {billingData && (
         <BillingSummary

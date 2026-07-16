@@ -1,16 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getDashboardAnalytics } from "../services/dashboard.services";
 import { getAuth } from "../services/auth.services";
-import { getDoctorsCount } from "../services/doctor.services";
-import { getBedsCount } from "../services/bed.services";
-import { getOpdsCount } from "../services/opd.services";
-import { getIpdsCount } from "../services/ipd.services";
-import { getMedicinesCount } from "../services/medicine.services";
-import { getStaffCount } from "../services/staff.services";
-import { getLabFormsCount } from "../services/labform.services";
-import { getStaffTransactionsCount } from "../services/staffTransactions.services";
-import { getServicesCount } from "../services/service.services";
-
 export default function Dashboard() {
   const navigate = useNavigate();
   const auth = getAuth();
@@ -33,35 +24,32 @@ export default function Dashboard() {
   });
 
   useEffect(()=>{
-    async function fetchCounts() {
-      try {
-        const doctorsCount = await getDoctorsCount();
-        const bedsCount = await getBedsCount();
-        const opdCount = await getOpdsCount();
-        const ipdCount = await getIpdsCount();
-        const medicinesCount = await getMedicinesCount();
-        const staffCount = await getStaffCount();
-        const labsCount = await getLabFormsCount();
-        const staffTransactionsCount = await getStaffTransactionsCount();
-        const servicesCount = await getServicesCount();
-        setCounts(prev => ({
-          ...prev,
-          doctors: doctorsCount,
-          beds: bedsCount,
-          opd: opdCount,
-          ipd: ipdCount,
-          medicines: medicinesCount,
-          staff: staffCount,
-          labs: labsCount,
-          staffTransactions: staffTransactionsCount,
-          services: servicesCount,
-        }));
-      } catch (error) {
-        console.error("Error fetching counts:", error);
-      }
-    }
+   async function fetchCounts() {
+  try {
+    setLoading(true);
+
+    const data = await getDashboardAnalytics();
+
+    setCounts({
+      doctors: data.doctors,
+      staff: data.staff,
+      labs: data.lab_forms,
+      services: data.services,
+      medicines: data.medicines,
+      beds: data.beds,
+      staffTransactions: data.staff_transactions,
+      certificates: data.certificates,
+      opd: data.opd,
+      ipd: data.ipd,
+    });
+  } catch (error) {
+    console.error("Error fetching dashboard analytics:", error);
+  } finally {
+    setLoading(false);
+  }
+}
     fetchCounts();
-  })
+  },[])
 
 
   // 🔐 Redirect if not logged in

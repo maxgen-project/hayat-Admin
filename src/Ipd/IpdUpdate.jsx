@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { Printer, X, Check } from "lucide-react";
+import {useEffect} from "react";
 import IpdInfoUpdate from "./IpdInfo";
 import IpdPastHistoryUpdate from "./IpdPastHsitoryUpdate";
 import SystemeticExaminationUpdate from "./IpdSystemeticExamination";
@@ -11,6 +12,11 @@ import IpdTreatmentUpdate from "./IpdTreatment";
 import IpdFooterSummary from "./IpdFooterSummary";
 
 export default function IpdUpdate() {
+
+
+  useEffect(()=>{
+console.log("IpdUpdate mounted");
+  },[])
   const { id } = useParams();
   const navigate = useNavigate();
 

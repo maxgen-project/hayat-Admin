@@ -137,10 +137,10 @@ export default function DischargeIpd() {
                         <Edit size={14} />
                         Update
                       </button>
-                      <button onClick={() => handleDelete(item)} className="bg-red-600 text-white p-2 rounded-lg flex items-center gap-1">
+                      {/* <button onClick={() => handleDelete(item)} className="bg-red-600 text-white p-2 rounded-lg flex items-center gap-1">
                         <Trash2 size={14} />
                         Delete
-                      </button>
+                      </button> */}
                     </td>
                   </tr>
                 ))}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Pencil, Trash2, ChevronLeft, ChevronRight, Printer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getOpds, getOpdById, updateOpd } from "../services/opd.services";
@@ -14,7 +14,26 @@ const getTodayDateString = () => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
+// HTML <input type="date"> gives yyyy-mm-dd. Backend expects dd-mm-yyyy.
+const toBackendDate = (isoDate) => {
+  if (!isoDate) return "";
+  const [yyyy, mm, dd] = isoDate.split("-");
+  return `${dd}-${mm}-${yyyy}`;
+};
 
+/* ------------------------------------------------------------------
+ * CONFIRMED backend params (verified against live responses):
+ *   - page, page_size
+ *   - start_date, end_date  → format dd-mm-yyyy
+ *   - patient_name          → partial match on patient name
+ *   - mobile_number         → exact match on mobile number
+ *   - search                → matches sr_no (Serial Number)
+ * ------------------------------------------------------------------ */
+const SEARCH_PARAM_MAP = {
+  patient_name: "patient_name",
+  mobile_number: "mobile_number",
+  hid: "search", // matches sr_no, not opd.id — see chat note
+};
 
 export default function Opd() {
   const navigate = useNavigate();
@@ -27,12 +46,6 @@ export default function Opd() {
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
-  // All filtered records cached for client-side pagination
-  const allFilteredRef = useRef([]);
-  // Cache for raw records from API for the current search
-  const [allRawRecords, setAllRawRecords] = useState([]);
-  const lastSearchKeyRef = useRef("");
-
   // search & filter
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -40,208 +53,93 @@ export default function Opd() {
   const [fromDate, setFromDate] = useState(getTodayDateString());
   const [toDate, setToDate] = useState(getTodayDateString());
 
-  // pagination
   const itemsPerPage = 10;
-  const API_PAGE_SIZE = 100;
-  const [isFullyLoaded, setIsFullyLoaded] = useState(false);
-  const [isBackgroundLoading, setIsBackgroundLoading] = useState(false);
 
-  // Debounce search
+  // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 500);
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Collection Summary
+  // Collection Summary — comes straight from the API response.
+  // NOTE: backend's `summary` object returns grand_total / cash_total /
+  // upi_total / today_total / monthly_total — there is no aggregate
+  // "remaining" field. Since we only fetch the current page, "Remaining"
+  // below reflects just the visible page's records, not the whole
+  // filtered set. Ask backend to add a remaining_total to `summary`
+  // if you need this accurate across all pages/dates.
   const [apiSummary, setApiSummary] = useState({ grandTotal: 0, cash: 0, upi: 0, remaining: 0 });
 
-  // ── Helper: apply client-side date + search filter ──────────────────────
-  const applyFilters = (records) => {
-    let filtered = records;
+  /* ------------------------------------------------------------------
+   * Build query params for a single-page request.
+   * ------------------------------------------------------------------ */
+  const buildParams = useCallback((page) => {
+    const params = { page, page_size: itemsPerPage };
 
-    // Filter out deleted
-    filtered = filtered.filter(opd => !opd.is_delete);
-
-    // Date filter - only applied if NOT searching
-    if (fromDate && toDate && !debouncedSearch.trim()) {
-      filtered = filtered.filter(opd => {
-        // date field looks like "2026-05-12 15:58:30" or "2026-05-12T15:58:30"
-        const d = (opd.date || opd.datetime || '').substring(0, 10);
-        return d >= fromDate && d <= toDate;
-      });
-    }
-
-    // Search filter (backup – API may already filter by search)
     if (debouncedSearch.trim()) {
-      const q = debouncedSearch.trim().toLowerCase();
-      filtered = filtered.filter(opd => {
-        if (searchType === 'patient_name') return (opd.patient_name || '').toLowerCase().includes(q);
-        if (searchType === 'mobile_number') return (opd.mobile_no || '').includes(q);
-        if (searchType === 'hid') return String(opd.id || '').includes(q);
-        return true;
-      });
+      const field = SEARCH_PARAM_MAP[searchType];
+      params[field] = debouncedSearch.trim();
+      // Search overrides date range, matching original UX.
+    } else if (fromDate && toDate) {
+      params.start_date = toBackendDate(fromDate);
+      params.end_date = toBackendDate(toDate);
     }
 
-    return filtered;
-  };
+    return params;
+  }, [debouncedSearch, searchType, fromDate, toDate]);
 
-  // ── Fetch Initial/Recent Data ───────────────────────────────────────────
-  const fetchOpds = useCallback(async () => {
-    // If everything is already in memory, we don't need the API anymore!
-    if (isFullyLoaded) return;
-
-    // We only fetch based on dates to keep the initial load fast.
-    // SEARCH is handled locally for 100% accuracy since backend search is inconsistent.
-    const currentSearchKey = `${fromDate}-${toDate}`;
-    
-    // If dates haven't changed and we already have raw records, skip API calls
-    if (lastSearchKeyRef.current === currentSearchKey && allRawRecords.length > 0) {
-      return;
-    }
-
+  /* ------------------------------------------------------------------
+   * Fetch exactly ONE page from the server. This is the ONLY place
+   * that calls the API for the table — no loops, no background
+   * "fetch everything". One click = one request.
+   * ------------------------------------------------------------------ */
+  const fetchPage = useCallback(async (page) => {
     setLoading(true);
     setError(null);
     try {
-      // Step 1: fetch page 1
-      const firstRes = await getOpds({
-        page: 1,
-        page_size: API_PAGE_SIZE
+      const res = await getOpds(buildParams(page));
+      const data = res.data;
+      const records = (data.data || []).filter((o) => !o.is_delete);
+      const count = data.count || 0;
+      const summary = data.summary || {};
+
+      setOpds(records);
+      setTotalCount(count);
+      setTotalPages(Math.max(1, Math.ceil(count / itemsPerPage)));
+
+      const pageRemaining = records
+        .filter((o) => !o.is_received || o.is_received === 0)
+        .reduce((s, o) => s + parseFloat(o.total_amount || 0), 0);
+
+      setApiSummary({
+        grandTotal: summary.grand_total ?? 0,
+        cash: summary.cash_total ?? 0,
+        upi: summary.upi_total ?? 0,
+        remaining: pageRemaining,
       });
-      const firstData = firstRes.data;
-      const serverCount = firstData.count || 0;
-      const serverPages = Math.ceil(serverCount / API_PAGE_SIZE);
-      let allRecords = [...(firstData.data || [])];
-
-      // Early exit check for page 1
-      if (fromDate && allRecords.length > 0) {
-        const lastRec = allRecords[allRecords.length - 1];
-        const lastD = (lastRec.date || lastRec.datetime || '').substring(0, 10);
-        if (lastD < fromDate) {
-          lastSearchKeyRef.current = currentSearchKey;
-          setAllRawRecords(allRecords);
-          return;
-        }
-      }
-
-      // Step 2: fetch remaining pages in parallel batches of 20
-      const BATCH = 20;
-      for (let p = 2; p <= serverPages; p += BATCH) {
-        const batchNums = Array.from(
-          { length: Math.min(BATCH, serverPages - p + 1) },
-          (_, i) => p + i
-        );
-        const batchRes = await Promise.all(
-          batchNums.map(n => getOpds({ 
-            page: n, 
-            page_size: API_PAGE_SIZE
-          }))
-        );
-        
-        let batchRecords = [];
-        batchRes.forEach(r => { batchRecords = [...batchRecords, ...(r.data.data || [])]; });
-        allRecords = [...allRecords, ...batchRecords];
-
-        // Early exit check for the batch
-        if (fromDate && batchRecords.length > 0) {
-          const lastRec = batchRecords[batchRecords.length - 1];
-          const lastD = (lastRec.date || lastRec.datetime || '').substring(0, 10);
-          if (lastD < fromDate) {
-            break;
-          }
-        }
-      }
-
-      // Step 3: update raw records cache and current search key
-      lastSearchKeyRef.current = currentSearchKey;
-      setAllRawRecords(allRecords);
-
     } catch (err) {
       console.error(err);
       setError("Failed to fetch OPD records");
+      setOpds([]);
+      setTotalCount(0);
+      setTotalPages(0);
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fromDate, toDate, isFullyLoaded]);
+  }, [buildParams]);
 
-  // ── Background Full Load ────────────────────────────────────────────────
+  // Refetch page 1 whenever filters change (search, search type, dates)
   useEffect(() => {
-    const loadEverythingInBackground = async () => {
-      if (isFullyLoaded) return;
-      setIsBackgroundLoading(true);
-      try {
-        const firstRes = await getOpds({ page: 1, page_size: API_PAGE_SIZE });
-        const count = firstRes.data.count || 0;
-        const totalPages = Math.ceil(count / API_PAGE_SIZE);
-        let fullData = [...(firstRes.data.data || [])];
-        
-        // Initial update
-        setAllRawRecords([...fullData]);
-
-        const BATCH = 20;
-        for (let p = 2; p <= totalPages; p += BATCH) {
-          const batchNums = Array.from({ length: Math.min(BATCH, totalPages - p + 1) }, (_, i) => p + i);
-          const results = await Promise.all(batchNums.map(n => getOpds({ page: n, page_size: API_PAGE_SIZE })));
-          results.forEach(r => { fullData = [...fullData, ...(r.data.data || [])]; });
-          
-          // Incremental update so search works as we load
-          setAllRawRecords([...fullData]);
-        }
-        
-        setIsFullyLoaded(true);
-        console.log("Database fully loaded in background:", fullData.length, "records.");
-      } catch (err) {
-        console.error("Background loading failed:", err);
-      } finally {
-        setIsBackgroundLoading(false);
-        setIsFullyLoaded(true); // Stop loader even on failure
-      }
-    };
-    
-    const timer = setTimeout(loadEverythingInBackground, 2000);
-    return () => clearTimeout(timer);
-  }, [isFullyLoaded]);
-
-  // ── Local Filtering & UI Update ──────────────────────────────────────────
-  useEffect(() => {
-    // Only filter if we have data or we just finished a fetch that might have returned empty
-    if (allRawRecords.length === 0 && !loading) {
-        // If it's truly empty (no records found), reset UI
-        setOpds([]);
-        setTotalCount(0);
-        setTotalPages(0);
-        setApiSummary({ grandTotal: 0, cash: 0, upi: 0, remaining: 0 });
-        return;
-    }
-
-    // Apply client-side filter by date (and search as backup)
-    const filtered = applyFilters(allRawRecords);
-    allFilteredRef.current = filtered;
-
-    // Calculate summary from filtered data
-    const grandTotal = filtered.reduce((s, o) => s + parseFloat(o.total_amount || 0), 0);
-    const cash      = filtered.filter(o => o.payment_mode === 'cash').reduce((s, o) => s + parseFloat(o.total_amount || 0), 0);
-    const upi       = filtered.filter(o => o.payment_mode === 'upi').reduce((s, o) => s + parseFloat(o.total_amount || 0), 0);
-    const remaining = filtered.filter(o => !o.is_received || o.is_received === 0).reduce((s, o) => s + parseFloat(o.total_amount || 0), 0);
-    setApiSummary({ grandTotal, cash, upi, remaining });
-
-    // Update pagination totals, show page 1
-    setTotalCount(filtered.length);
-    setTotalPages(Math.ceil(filtered.length / itemsPerPage));
     setCurrentPage(1);
-    setOpds(filtered.slice(0, itemsPerPage));
-  }, [allRawRecords, fromDate, toDate, itemsPerPage, debouncedSearch, searchType, loading]);
-
-  // Trigger fetch when search query changes
-  useEffect(() => { fetchOpds(); }, [fetchOpds]);
+    fetchPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, searchType, fromDate, toDate]);
 
   /* ------------------ Pagination Handlers ------------------ */
   const handlePageChange = (newPage) => {
-    if (newPage >= 1 && newPage <= totalPages) {
+    if (newPage >= 1 && newPage <= totalPages && newPage !== currentPage) {
       setCurrentPage(newPage);
-      // Slice the cached filtered list — no API call needed
-      const start = (newPage - 1) * itemsPerPage;
-      setOpds(allFilteredRef.current.slice(start, start + itemsPerPage));
+      fetchPage(newPage); // <-- only this ONE page is fetched
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -251,13 +149,13 @@ export default function Opd() {
     try {
       const res = await getOpdById(opdId);
       let opd = res.data;
-      
+
       const amountInWords = (num) => {
         const a = ['','One ','Two ','Three ','Four ', 'Five ','Six ','Seven ','Eight ','Nine ','Ten ','Eleven ','Twelve ','Thirteen ','Fourteen ','Fifteen ','Sixteen ','Seventeen ','Eighteen ','Nineteen '];
         const b = ['', '', 'Twenty','Thirty','Forty','Fifty', 'Sixty','Seventy','Eighty','Ninety'];
         if ((num = num.toString()).length > 9) return 'overflow';
         let n = ('000000000' + num).substr(-9).match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/);
-        if (!n) return ''; 
+        if (!n) return '';
         let str = '';
         str += (n[1] != 0) ? (a[Number(n[1])] || b[n[1][0]] + ' ' + a[n[1][1]]) + 'Crore ' : '';
         str += (n[2] != 0) ? (a[Number(n[2])] || b[n[2][0]] + ' ' + a[n[2][1]]) + 'Lakh ' : '';
@@ -275,101 +173,29 @@ export default function Opd() {
             <title>OPD Receipt - ${opd.patient_name}</title>
             <style>
               @page { margin: 10mm; size: auto; }
-              body { 
-                font-size: 12px; 
-                color: #333; 
-                margin: 0;
-                padding: 20px;
-              }
-              .patient-card {
-                border: 1px solid #e2e8f0;
-                border-radius: 12px;
-                padding: 15px;
-                margin-bottom: 20px;
-                box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-              }
-              .patient-title {
-                font-size: 16px;
-                font-weight: 700;
-                color: #1e293b;
-                text-transform: uppercase;
-                margin-bottom: 8px;
-              }
-              .header-flex {
-                display: flex;
-                justify-content: space-between;
-                line-height: 1.6;
-              }
+              body { font-size: 12px; color: #333; margin: 0; padding: 20px; }
+              .patient-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+              .patient-title { font-size: 16px; font-weight: 700; color: #1e293b; text-transform: uppercase; margin-bottom: 8px; }
+              .header-flex { display: flex; justify-content: space-between; line-height: 1.6; }
               .col-left { flex: 1; }
               .col-right { flex: 1; text-align: right; }
               .label { color: #64748b; font-weight: 500; }
               .value { color: #1e293b; font-weight: 600; }
-              table {
-                width: 100%;
-                border-collapse: collapse;
-                margin: 20px 0;
-              }
-              th {
-                background-color: #bae6fd;
-                color: #0369a1;
-                padding: 10px;
-                border: 1px solid #7dd3fc;
-                font-weight: 700;
-                text-transform: uppercase;
-                font-size: 11px;
-              }
-              td {
-                padding: 10px;
-                border: 1px solid #e2e8f0;
-                text-align: center;
-                font-size: 13px;
-              }
+              table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+              th { background-color: #bae6fd; color: #0369a1; padding: 10px; border: 1px solid #7dd3fc; font-weight: 700; text-transform: uppercase; font-size: 11px; }
+              td { padding: 10px; border: 1px solid #e2e8f0; text-align: center; font-size: 13px; }
               .text-left { text-align: left; }
-              .summary-box {
-                text-align: right;
-                margin-top: 10px;
-              }
-              .in-words {
-                text-align: left;
-                font-style: italic;
-                color: #64748b;
-                margin-bottom: 15px;
-                font-size: 11px;
-              }
+              .summary-box { text-align: right; margin-top: 10px; }
+              .in-words { text-align: left; font-style: italic; color: #64748b; margin-bottom: 15px; font-size: 11px; }
               .amount-line { margin-bottom: 5px; font-size: 14px; }
-              .total-line { 
-                font-size: 16px; 
-                font-weight: 800; 
-                color: #000;
-                margin-top: 5px;
-              }
-              .footer {
-                margin-top: 50px;
-                display: flex;
-                justify-content: space-between;
-                align-items: flex-end;
-              }
-              .signature-area {
-                text-align: center;
-                min-width: 200px;
-              }
-              .dr-name {
-                font-weight: 700;
-                color: #1e3a8a;
-                font-size: 14px;
-                border-top: 1px dashed #cbd5e1;
-                padding-top: 5px;
-              }
-              .sign-label {
-                font-size: 9px;
-                color: #94a3b8;
-                letter-spacing: 1px;
-                text-transform: uppercase;
-              }
+              .total-line { font-size: 16px; font-weight: 800; color: #000; margin-top: 5px; }
+              .footer { margin-top: 50px; display: flex; justify-content: space-between; align-items: flex-end; }
+              .signature-area { text-align: center; min-width: 200px; }
+              .dr-name { font-weight: 700; color: #1e3a8a; font-size: 14px; border-top: 1px dashed #cbd5e1; padding-top: 5px; }
+              .sign-label { font-size: 9px; color: #94a3b8; letter-spacing: 1px; text-transform: uppercase; }
             </style>
           </head>
           <body onload="window.print(); window.close();">
-            
             <div class="patient-card">
               <div class="patient-title">${opd.patient_name} (${opd.age} / ${opd.gender})</div>
               <div class="header-flex">
@@ -415,15 +241,12 @@ export default function Opd() {
             </div>
 
             <div class="footer">
-              <div style="color: #94a3b8; font-size: 11px;">
-                Thank you. Get well soon!
-              </div>
+              <div style="color: #94a3b8; font-size: 11px;">Thank you. Get well soon!</div>
               <div class="signature-area">
                 <div class="dr-name">Dr. ${opd.doctor_data?.doctor_name}</div>
                 <div class="sign-label">Authorized Medical Officer</div>
               </div>
             </div>
-
           </body>
         </html>
       `);
@@ -439,14 +262,11 @@ export default function Opd() {
   const handleDelete = async (opd) => {
     if (!window.confirm("Are you sure you want to delete this Opd?")) return;
     const id = extractId(opd);
-    
-    try {
-      await updateOpd(id, {
-        is_delete: true,
-      });
 
-      // Refresh current page after delete
-      fetchOpds();
+    try {
+      await updateOpd(id, { is_delete: true });
+      // Refresh current page only — not the whole dataset
+      fetchPage(currentPage);
     } catch (err) {
       console.error("Delete failed", err);
       alert("Failed to delete OPD");
@@ -454,36 +274,11 @@ export default function Opd() {
   };
 
   const actionButtons = (opd) => [
-    {
-      label: "Update",
-      icon: Pencil,
-      color: "bg-sky-400 hover:bg-sky-500",
-      onClick: () => navigate(`/opd-update/${extractId(opd)}`)
-    },
-    {
-      label: "Print Detail",
-      icon: Printer,
-      color: "bg-green-500 hover:bg-green-600",
-      onClick: () => handlePrintDetail(extractId(opd))
-    },
-    {
-      label: "Prescription",
-      icon: Pencil,
-      color: "bg-blue-600 hover:bg-blue-700",
-      onClick: () => navigate(`/opd-prescription/${extractId(opd)}`)
-    },
-    {
-      label: "Visit Pad",
-      icon: Pencil,
-      color: "bg-blue-700 hover:bg-blue-800",
-      onClick: () => navigate(`/opd-visit/${extractId(opd)}`)
-    },
-    {
-      label: "Delete",
-      icon: Trash2,
-      color: "bg-red-500 hover:bg-red-600",
-      onClick: () => handleDelete(opd)
-    },
+    { label: "Update", icon: Pencil, color: "bg-sky-400 hover:bg-sky-500", onClick: () => navigate(`/opd-update/${extractId(opd)}`) },
+    { label: "Print Detail", icon: Printer, color: "bg-green-500 hover:bg-green-600", onClick: () => handlePrintDetail(extractId(opd)) },
+    { label: "Prescription", icon: Pencil, color: "bg-blue-600 hover:bg-blue-700", onClick: () => navigate(`/opd-prescription/${extractId(opd)}`) },
+    { label: "Visit Pad", icon: Pencil, color: "bg-blue-700 hover:bg-blue-800", onClick: () => navigate(`/opd-visit/${extractId(opd)}`) },
+    { label: "Delete", icon: Trash2, color: "bg-red-500 hover:bg-red-600", onClick: () => handleDelete(opd) },
   ];
 
   return (
@@ -511,12 +306,12 @@ export default function Opd() {
               >
                 <option value="patient_name">Patient Name</option>
                 <option value="mobile_number">Mobile Number</option>
-                <option value="hid">UHID</option>
+                <option value="hid">Serial No / UHID</option>
               </select>
-              
+
               <input
                 type="text"
-                placeholder={`Search by ${searchType === 'patient_name' ? 'patient name' : searchType === 'mobile_number' ? 'mobile number' : 'OPD ID'}...`}
+                placeholder={`Search by ${searchType === 'patient_name' ? 'patient name' : searchType === 'mobile_number' ? 'mobile number' : 'serial number'}...`}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -546,7 +341,7 @@ export default function Opd() {
           </div>
         </div>
 
-        {/* Collection Summary Dashboard - Compact Horizontal Row */}
+        {/* Collection Summary Dashboard */}
         <div className="relative">
           {loading && (
             <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-10 flex items-center justify-center rounded-2xl">
@@ -561,12 +356,6 @@ export default function Opd() {
                </h2>
                 <p className="text-gray-500 text-xs font-medium mt-0.5">
                    {search.trim() ? "All dates included" : "Filtered data"} • {totalCount} patients
-                    {isBackgroundLoading && (
-                      <span className="ml-2 text-indigo-500 inline-flex items-center gap-1 font-semibold">
-                         <span className="w-1 h-1 bg-indigo-500 rounded-full animate-ping"></span>
-                         Searching database...
-                      </span>
-                    )}
                 </p>
              </div>
              <div className="flex gap-2">
@@ -581,7 +370,6 @@ export default function Opd() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            {/* Grand Total */}
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
               <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center border border-blue-100 text-blue-600 font-bold text-lg">₹</div>
               <div>
@@ -590,7 +378,6 @@ export default function Opd() {
               </div>
             </div>
 
-            {/* Cash */}
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
               <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center border border-green-100">
                 <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
@@ -601,7 +388,6 @@ export default function Opd() {
               </div>
             </div>
 
-            {/* UPI */}
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
               <div className="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center border border-purple-100">
                 <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
@@ -612,22 +398,19 @@ export default function Opd() {
               </div>
             </div>
 
-            {/* Remaining */}
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
               <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center border border-red-100">
                 <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
               </div>
               <div>
-                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">Remaining</p>
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">Remaining (this page)</p>
                 <h3 className="text-red-700 text-xl font-bold leading-none mt-1">₹{apiSummary.remaining.toLocaleString('en-IN')}</h3>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Error & Table Card */}
         <div className="space-y-6">
-          {/* Error Message */}
           {error && (
             <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg shadow-md">
               <div className="flex items-center">
@@ -643,7 +426,6 @@ export default function Opd() {
             </div>
           )}
 
-          {/* Table Card */}
           <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
           <div className="overflow-x-auto">
             <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
@@ -660,12 +442,12 @@ export default function Opd() {
                 </thead>
 
                 <tbody className="bg-white divide-y divide-gray-100">
-                  {loading || (opds.length === 0 && isBackgroundLoading && debouncedSearch.trim()) ? (
+                  {loading ? (
                     <tr>
                       <td colSpan="6" className="py-8 text-center text-sm text-gray-500 italic">
                         <div className="flex justify-center items-center">
                           <div className="w-6 h-6 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin mr-2"></div>
-                          {loading ? "Loading data..." : `Finding "${debouncedSearch}" in database...`}
+                          Loading data...
                         </div>
                       </td>
                     </tr>
@@ -676,20 +458,14 @@ export default function Opd() {
                       </td>
                     </tr>
                   ) : (
-                    opds.map((opd, index) => (
+                    opds.map((opd) => (
                       <tr key={extractId(opd)} className="hover:bg-purple-50/50 transition-colors group">
-                        <td className="px-4 py-3 text-xs text-gray-500 font-medium">
-                          {extractId(opd)}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-gray-500 font-medium">
-                          {opd.sr_no}
-                        </td>
+                        <td className="px-4 py-3 text-xs text-gray-500 font-medium">{extractId(opd)}</td>
+                        <td className="px-4 py-3 text-xs text-gray-500 font-medium">{opd.sr_no}</td>
                         <td className="px-4 py-3 text-sm font-semibold text-gray-800 truncate" title={opd.patient_name}>
                           {opd.patient_name || "-"}
                         </td>
-                        <td className="px-4 py-3 text-xs text-gray-600">
-                          {opd.date || "-"}
-                        </td>
+                        <td className="px-4 py-3 text-xs text-gray-600">{opd.date || "-"}</td>
                         <td className="px-4 py-3 text-xs text-gray-600">
                           <div className="flex flex-wrap gap-1">
                             {opd.service_id?.map((s, i) => (
@@ -722,7 +498,7 @@ export default function Opd() {
           </div>
         </div>
 
-        {/* Pagination Controls */}
+        {/* Pagination Controls — only shown when there's more than one page */}
         {!error && totalCount > 0 && totalPages > 1 && (
           <div className="flex flex-col items-center gap-4 py-4">
             <div className="flex justify-center items-center gap-4">
@@ -737,16 +513,11 @@ export default function Opd() {
               <div className="flex items-center gap-2">
                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                   let pageNum;
-                  if (totalPages <= 5) {
-                    pageNum = i + 1;
-                  } else if (currentPage <= 3) {
-                    pageNum = i + 1;
-                  } else if (currentPage >= totalPages - 2) {
-                    pageNum = totalPages - 4 + i;
-                  } else {
-                    pageNum = currentPage - 2 + i;
-                  }
-                  
+                  if (totalPages <= 5) pageNum = i + 1;
+                  else if (currentPage <= 3) pageNum = i + 1;
+                  else if (currentPage >= totalPages - 2) pageNum = totalPages - 4 + i;
+                  else pageNum = currentPage - 2 + i;
+
                   return (
                     <button
                       key={i}
@@ -771,14 +542,13 @@ export default function Opd() {
                 <ChevronRight size={20} />
               </button>
             </div>
-            
+
             <div className="text-sm text-gray-600">
               Page {currentPage} of {totalPages} • {totalCount} total records
             </div>
           </div>
         )}
-        
-        {/* Simple pagination if only one page */}
+
         {!error && totalCount > 0 && totalPages <= 1 && (
           <div className="text-center text-sm text-gray-600 py-2">
             Showing all {totalCount} records

@@ -56,7 +56,9 @@ export const createIpd = async (payload) => {
 };
 
 export const updateIpd = async (id, payload) => {
-  const response = await api.patch(`${IPD_BASE}/${id}/`, payload);
+
+  console.log(payload,typeof(id),id ,"this is my friend  niti")
+  const response = await api.patch(`${IPD_BASE}/${Number(id)}/`, payload);
   return response.data;
 };
 

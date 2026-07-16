@@ -8,6 +8,8 @@ export const getOpdsCount = async () => {
 };
 
 export const getOpds = async (params = {}) => {
+
+// console.log("Fetching OPDs with params:", params); // Debugging log
   try {
     // If specific search/pagination params are provided, return raw response for Opd.jsx
     if (Object.keys(params).length > 0) {
