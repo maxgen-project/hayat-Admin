@@ -52,7 +52,7 @@ export const loginAdmin = async ({ identifier, password }) => {
 
   if (!user) throw new Error("User not found");
   // we have commented this !
-  // if (user.password !== password) throw new Error("Invalid password");
+  if (user.password !== password) throw new Error("Invalid password");
 
   const auth = {
     id: user.id,
