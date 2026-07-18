@@ -4,6 +4,7 @@ const OPD_BASE = "/opd";
 
 export const getOpdsCount = async () => {
   const response = await api.get(`${OPD_BASE}/`);
+  console.log("Fetched OPDs count:", response.data.count); // Debugging log
   return response.data.count;
 };
 
@@ -15,6 +16,7 @@ export const getOpds = async (params = {}) => {
     if (Object.keys(params).length > 0) {
       const queryString = new URLSearchParams(params).toString();
       const url = queryString ? `${OPD_BASE}/?${queryString}` : `${OPD_BASE}/`;
+      console.log("Fetching OPDs with query string:", url); // Debugging log
       return await api.get(url);
     }
 
@@ -26,7 +28,7 @@ export const getOpds = async (params = {}) => {
     while (hasNext) {
       const response = await api.get(`${OPD_BASE}/?page=${page}`);
       const data = response.data;
-
+      // console.log(`Fetched OPDs page ${page}:`, data); // Debugging log
       if (Array.isArray(data.data)) {
         allResults = [...allResults, ...data.data];
       }

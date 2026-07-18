@@ -13,8 +13,7 @@ export default function MedicalCertificateView() {
     const fetch = async () => {
       try {
         const res = await getMedical();
-        // Standardizing finding the record by ID
-        const record = res.find((ii)=>ii.id==id);
+        const record = res.find((ii) => ii.id == id);
         setData(record);
       } catch (err) {
         console.error("Error fetching medical record:", err);
@@ -28,142 +27,160 @@ export default function MedicalCertificateView() {
   if (loading) return <div className="h-screen flex items-center justify-center font-bold">Loading Certificate...</div>;
   if (!data) return <div className="h-screen flex items-center justify-center font-bold">Record not found.</div>;
 
+  // ---- Shared text styles, matched to the real PDF (measured directly from the APK output) ----
+  // PDF line-height (leading) measured at ~1.36x font-size for NotoSans in the pdf lib.
+  const title = { fontSize: "24pt", fontWeight: 700, lineHeight: "1.36", color: "#000", margin: 0 };
+  const text = { fontSize: "14pt", fontWeight: 700, lineHeight: "1.36", color: "#000", margin: 0 };
+  const body = { fontSize: "13pt", fontWeight: 400, lineHeight: "1.36", color: "#000", margin: 0 };
+  const section = { fontSize: "15pt", fontWeight: 700, lineHeight: "1.36", color: "#000", margin: 0 };
+
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-10 flex flex-col items-center">
       <style dangerouslySetInnerHTML={{ __html: `
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap');
+
         @media print {
-          /* Hide everything outside the prescription component */
-          header, nav, aside, footer, .print-hidden, .print\:hidden { 
-            display: none !important; 
+          header, nav, aside, footer, .print-hidden, .print\\:hidden {
+            display: none !important;
           }
-          
-          /* Force hide scrollbars and fix layout */
           html, body, main, #root, .flex-1 {
             overflow: visible !important;
             height: auto !important;
             margin: 0 !important;
             padding: 0 !important;
           }
-
-          /* Remove browser headers and footers (Localhost, Date, Title) */
-          @page { 
-            margin: 0; 
-            size: A4;
-          }
-          
-          body { 
-            background: white; 
-            margin: 0; 
-          }
-
-          /* Ensure the container takes full width and removes shadows */
+          @page { margin: 0; size: A4; }
+          body { background: white; margin: 0; }
+          .cert-scale-wrapper { transform: none !important; margin: 0 !important; }
           .certificate-card {
-            border: none !important;
             box-shadow: none !important;
-            width: 210mm !important;
-            min-height: 297mm !important;
             margin: 0 !important;
-            padding-top: 1.5cm !important;
-            padding-left: 2.5cm !important;
-            padding-right: 1.5cm !important;
-            padding-bottom: 1.5cm !important;
-            border-radius: 0 !important;
-            box-sizing: border-box !important;
-            overflow: visible !important;
           }
-          .certificate-card h1 { font-size: 20px !important; }
-          .certificate-card h2 { font-size: 16px !important; }
-          .certificate-card p { font-size: 12px !important; }
-          .certificate-card .mb-8, .certificate-card .mb-10, .certificate-card .mb-12 { margin-bottom: 15px !important; }
         }
       `}} />
+
       {/* Control Bar */}
-      <div className="w-full max-w-[480px] mb-4 flex justify-between print:hidden">
+      <div className="w-full max-w-[793px] mb-4 flex justify-between print:hidden">
         <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-slate-700 font-bold hover:text-black">
-          <ArrowLeft size={18}/> Back
+          <ArrowLeft size={18} /> Back
         </button>
         <button onClick={() => window.print()} className="bg-[#008080] text-white px-5 py-2 rounded-full shadow-lg hover:opacity-90 flex items-center gap-2 font-bold transition-transform active:scale-95">
-          <Printer size={18}/> Print
+          <Printer size={18} /> Print
         </button>
       </div>
 
-      {/* Certificate Card */}
-      <div className="certificate-card w-full max-w-[480px] bg-white rounded-[32px] shadow-2xl p-10 font-sans print:shadow-none print:p-6 print:rounded-none relative overflow-hidden">
-        
-        {/* Date Display */}
-        <div className="text-right text-sm font-bold text-slate-900 mb-8">
-          Date: <span className="font-extrabold">{data.date}</span>
-        </div>
+      {/*
+        IMPORTANT: width is fixed at true A4 px width (793.7px = 210mm @96dpi) so that
+        paragraph text wraps EXACTLY like the real PDF. Do not cap this with max-w-[480px] --
+        that was the actual cause of the spacing mismatch, since narrower text wraps into
+        more lines than the PDF does, throwing every gap below it off.
+        On small screens it's scaled down visually via CSS transform (scale), which keeps
+        the wrapping identical while just shrinking the rendered size.
+      */}
+      <div
+        className="cert-scale-wrapper"
+        style={{
+          width: "793.7px",
+          transform: "scale(min(1, calc((100vw - 32px) / 793.7)))",
+          transformOrigin: "top center",
+        }}
+      >
+        <div
+          className="certificate-card bg-white shadow-2xl print:shadow-none relative"
+          style={{
+            width: "793.7px",
+            minHeight: "1122.5px",
+            paddingTop: "53.33px",
+            paddingLeft: "75.59px",
+            paddingRight: "37.79px",
+            paddingBottom: "80px", // extra safety buffer so doctor block never clips near page edge
+            fontFamily: "'Noto Sans', sans-serif",
+            boxSizing: "border-box",
+          }}
+        >
+          {/* Top blank space reserved for letterhead - matches SizedBox(height: 150) in APK */}
+          <div style={{ height: "150pt" }} />
 
-        {/* Header Title */}
-        <div className="text-center mb-10">
-          <h1 className="text-3xl font-extrabold text-[#008080] border-b-4 border-[#008080] inline-block pb-1 tracking-tight uppercase">
-            Medical Certificate
-          </h1>
-        </div>
+          {/* Date Row - right aligned, bold, single line */}
+          <div className="flex justify-end" style={text}>
+            <span>Date: </span>
+            <span style={{ marginLeft: "4pt" }}>{data.date}</span>
+          </div>
 
-        {/* Patient Details Section */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-[#008080] mb-3">Patient Details</h2>
-          <div className="flex justify-between items-start">
-            <div className="space-y-1">
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Name</p>
-              <p className="text-[16px] font-black text-black uppercase leading-tight">{data.name}</p>
-            </div>
-            <div className="text-right space-y-1">
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Age / Gender</p>
-              <p className="text-[16px] font-black text-black leading-tight">{data.age}/{data.gender}</p>
+          <div style={{ height: "12pt" }} />
+
+          {/* Title - centered, plain black, no underline/border */}
+          <div className="text-center" style={title}>
+            MEDICAL CERTIFICATE
+          </div>
+
+          <div style={{ height: "20pt" }} />
+
+          {/* Patient Details - stacked column, NO heading (APK has none here) */}
+          <div>
+            <p style={text}>NAME</p>
+            <div style={{ height: "3pt" }} />
+            <p style={body}>{data.name}</p>
+
+            <div style={{ height: "10pt" }} />
+
+            <p style={text}>AGE/GENDER</p>
+            <div style={{ height: "3pt" }} />
+            <p style={body}>{data.age}/{data.gender}</p>
+          </div>
+
+          <div style={{ height: "22pt" }} />
+
+          <p style={section}>Medical Details</p>
+
+          <div style={{ height: "10pt" }} />
+
+          <p style={body}>
+            This is to certify that the above-named patient was examined and treated at our hospital.
+          </p>
+          <div style={{ height: "8pt" }} />
+
+          <p style={body}>
+            Based on the medical assessment, the patient is diagnosed with {data.diagnosis}.
+          </p>
+          <div style={{ height: "8pt" }} />
+
+          <p style={body}>
+            He/She was treated on {data.treatment_basis} at our hospital from {data.treatment_from} to {data.treatment_to}.
+          </p>
+          <div style={{ height: "8pt" }} />
+
+          <p style={body}>
+            The patient has been advised to take medical rest for {data.rest_for}, from {data.rest_from} to {data.rest_to}, for proper recovery.
+          </p>
+          <div style={{ height: "8pt" }} />
+
+          <p style={body}>
+            This certificate is issued at the patient's request for the purpose of submitting to his/her department or employer.
+          </p>
+          <div style={{ height: "6pt" }} />
+
+          <p style={{ ...body, fontWeight: 700 }}>Hence certified.</p>
+
+          {data.note ? (
+            <>
+              <div style={{ height: "8pt" }} />
+              <p style={body}>{data.note}</p>
+            </>
+          ) : null}
+
+          <div style={{ height: "45pt" }} />
+
+          {/* Doctor signature block - right aligned, no border, no color */}
+          <div className="flex justify-end" style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>
+            <div className="text-right">
+              <div style={{ height: "25pt" }} />
+              <p style={text}>{data.doctor_data?.doctor_name}</p>
+              <p style={body}>{data.doctor_data?.specialization_id?.specialization_name}</p>
+              <p style={body}>{data.doctor_data?.address}</p>
             </div>
           </div>
         </div>
-
-        {/* Medical Details Section - Exact phrasing from image_be3b65.png */}
-        <div className="mb-10">
-          <h2 className="text-xl font-bold text-[#008080] mb-4">Medical Details</h2>
-          
-          <div className="space-y-4 text-[15px] text-slate-800 leading-relaxed font-medium">
-            <p>This is to certify that the above-named patient was examined and treated at our hospital.</p>
-            
-            <p>
-              Based on the medical assessment, the patient is diagnosed with 
-              <span className="font-black text-black mx-1 uppercase">{data.diagnosis}</span>.
-            </p>
-
-            <p>
-              He/She was treated on <span className="font-bold text-black">{data.treatment_basis}</span> at our 
-              hospital from <span className="font-bold text-black">{data.treatment_from}</span> to <span className="font-bold text-black">{data.treatment_to}</span>.
-            </p>
-
-            <p>
-              The patient has been advised to take medical rest for 
-              <span className="font-black text-indigo-700 mx-1 uppercase">{data.rest_for}</span>, 
-              from <span className="font-bold text-black">{data.rest_from}</span> to <span className="font-bold text-black">{data.rest_to}</span>, for proper recovery.
-            </p>
-
-            <p>This certificate is issued at the patient's request for the purpose of submitting to his/her department or employer.</p>
-
-            <p className="font-black text-black pt-2">Hence certified.</p>
-
-            {/* Fitness Note (NOW PATIENT IS FIT...) */}
-            <p className="text-black font-extrabold leading-tight mt-4 uppercase">
-              {data.note}
-            </p>
-          </div>
-        </div>
-
-        {/* Doctor Signature Footer - Professional bottom-right alignment */}
-        <div className="text-right mt-12 border-t pt-6 border-slate-100">
-          <p className="text-xl font-black uppercase text-black">
-            {data.doctor_data?.doctor_name}
-          </p>
-          <p className="text-[13px] font-bold text-[#008080] uppercase tracking-wide">
-            {data.doctor_data?.specialization_id?.specialization_name}
-          </p>
-          <p className="text-[12px] font-semibold text-slate-500">
-            {data.doctor_data?.address}
-          </p>
-        </div>
-
       </div>
     </div>
   );

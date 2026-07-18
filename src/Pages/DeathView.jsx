@@ -13,9 +13,11 @@ export default function DeathView() {
     const fetch = async () => {
       try {
         const res = await getDeath();
-        const record = res.find((ii)=>ii.id==id);
+        const record = res.find((ii) => ii.id == id);
         setData(record);
-      } finally { setLoading(false); }
+      } finally {
+        setLoading(false);
+      }
     };
     fetch();
   }, [id]);
@@ -23,135 +25,139 @@ export default function DeathView() {
   if (loading) return <div className="h-screen flex items-center justify-center font-bold">Loading Certificate...</div>;
   if (!data) return <div className="h-screen flex items-center justify-center font-bold">Record not found.</div>;
 
+  // ---- Shared text styles - same theme as Medical Certificate (matched to APK PDF) ----
+  const title = { fontSize: "24pt", fontWeight: 700, lineHeight: "1.36", color: "#000", margin: 0 };
+  const text = { fontSize: "14pt", fontWeight: 700, lineHeight: "1.36", color: "#000", margin: 0 };
+  const body = { fontSize: "13pt", fontWeight: 400, lineHeight: "1.36", color: "#000", margin: 0 };
+  const section = { fontSize: "15pt", fontWeight: 700, lineHeight: "1.36", color: "#000", margin: 0 };
+
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-10 flex flex-col items-center">
-       <style dangerouslySetInnerHTML={{ __html: `
-        @media print {
-          /* Hide everything outside the prescription component */
-          header, nav, aside, footer, .print-hidden, .print\:hidden { 
-            display: none !important; 
-          }
+      <style dangerouslySetInnerHTML={{ __html: `
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap');
 
-          /* Force hide scrollbars and fix layout */
+        @media print {
+          header, nav, aside, footer, .print-hidden, .print\\:hidden {
+            display: none !important;
+          }
           html, body, main, #root, .flex-1 {
             overflow: visible !important;
             height: auto !important;
             margin: 0 !important;
             padding: 0 !important;
           }
-          
-          /* Remove browser headers and footers (Localhost, Date, Title) */
-          @page { 
-            margin: 0; 
-            size: A4;
-          }
-          
-          body { 
-            background: white; 
-            margin: 0; 
-          }
-
-          /* Ensure the container takes full width and removes shadows */
+          @page { margin: 0; size: A4; }
+          body { background: white; margin: 0; }
+          .cert-scale-wrapper { transform: none !important; margin: 0 !important; }
           .certificate-card {
-            border: none !important;
             box-shadow: none !important;
-            width: 210mm !important;
-            min-height: 297mm !important;
             margin: 0 !important;
-            padding-top: 1.5cm !important;
-            padding-left: 2.5cm !important;
-            padding-right: 1.5cm !important;
-            padding-bottom: 1.5cm !important;
-            border-radius: 0 !important;
-            box-sizing: border-box !important;
-            overflow: visible !important;
           }
-          .certificate-card h1 { font-size: 20px !important; }
-          .certificate-card h2 { font-size: 16px !important; }
-          .certificate-card p { font-size: 12px !important; }
-          .certificate-card .mb-8, .certificate-card .mb-10, .certificate-card .mb-12, .certificate-card .mb-14 { margin-bottom: 15px !important; }
         }
       `}} />
-      <div className="w-full max-w-[480px] mb-4 flex justify-between print:hidden">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-slate-700 font-bold"><ArrowLeft size={18}/> Back</button>
-        <button onClick={() => window.print()} className="bg-emerald-600 text-white px-5 py-2 rounded-full shadow hover:bg-emerald-700 flex items-center gap-2 font-bold"><Printer size={18}/> Print</button>
+
+      {/* Control Bar */}
+      <div className="w-full max-w-[793px] mb-4 flex justify-between print:hidden">
+        <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-slate-700 font-bold hover:text-black">
+          <ArrowLeft size={18} /> Back
+        </button>
+        <button onClick={() => window.print()} className="bg-[#008080] text-white px-5 py-2 rounded-full shadow-lg hover:opacity-90 flex items-center gap-2 font-bold transition-transform active:scale-95">
+          <Printer size={18} /> Print
+        </button>
       </div>
 
-      {/* Main Certificate Content */}
-      <div className="certificate-card w-full max-w-[480px] bg-white rounded-[32px] shadow-2xl p-10 font-sans print:shadow-none print:p-6 print:rounded-none">
-        
-        <div className="text-right text-sm font-bold text-slate-900 mb-8">
-          Date: {data.date}
-        </div>
+      {/* Fixed true A4 width so wrapping/spacing matches the print output exactly, scaled to fit small screens */}
+      <div
+        className="cert-scale-wrapper"
+        style={{
+          width: "793.7px",
+          transform: "scale(min(1, calc((100vw - 32px) / 793.7)))",
+          transformOrigin: "top center",
+        }}
+      >
+        <div
+          className="certificate-card bg-white shadow-2xl print:shadow-none relative"
+          style={{
+            width: "793.7px",
+            minHeight: "1122.5px",
+            paddingTop: "53.33px",
+            paddingLeft: "75.59px",
+            paddingRight: "37.79px",
+            paddingBottom: "53.33px",
+            fontFamily: "'Noto Sans', sans-serif",
+            boxSizing: "border-box",
+          }}
+        >
+          {/* Top blank space reserved for letterhead */}
+          <div style={{ height: "150pt" }} />
 
-        <div className="text-center mb-12">
-          <h1 className="text-3xl font-extrabold text-[#008080] border-b-4 border-[#008080] inline-block pb-1 tracking-wider uppercase">
-            Death Certificate
-          </h1>
-        </div>
+          {/* Date Row */}
+          <div className="flex justify-end" style={text}>
+            <span>Date: </span>
+            <span style={{ marginLeft: "4pt" }}>{data.date}</span>
+          </div>
 
-        {/* Patient Details Section */}
-        <div className="mb-10">
-          <h2 className="text-xl font-bold text-[#008080] mb-4">Patient Details</h2>
-          <div className="grid grid-cols-2 gap-y-5">
-            <div>
-              <p className="text-sm font-bold text-slate-800">Name</p>
-              <p className="text-lg font-extrabold text-black">{data.name}</p>
-            </div>
+          <div style={{ height: "12pt" }} />
+
+          {/* Title */}
+          <div className="text-center" style={title}>
+            DEATH CERTIFICATE
+          </div>
+
+          <div style={{ height: "20pt" }} />
+
+          {/* Patient Details - stacked, no heading */}
+          <div>
+            <p style={text}>NAME</p>
+            <div style={{ height: "3pt" }} />
+            <p style={body}>{data.name}</p>
+
+            <div style={{ height: "10pt" }} />
+
+            <p style={text}>AGE/GENDER</p>
+            <div style={{ height: "3pt" }} />
+            <p style={body}>{data.age}/{data.gender}</p>
+
+            <div style={{ height: "10pt" }} />
+
+            <p style={text}>ADDRESS</p>
+            <div style={{ height: "3pt" }} />
+            <p style={body}>{data.address}</p>
+          </div>
+
+          <div style={{ height: "22pt" }} />
+
+          <p style={section}>Hospital Details</p>
+
+          <div style={{ height: "10pt" }} />
+
+          <p style={body}>
+            The above-named patient was admitted to the hospital on {data.admitted_datetime}.
+          </p>
+          <div style={{ height: "8pt" }} />
+
+          <p style={body}>
+            The patient expired on {data.expired_datetime}.
+          </p>
+          <div style={{ height: "8pt" }} />
+
+          <p style={body}>
+            The dead body was handed over to the relatives.
+          </p>
+
+          <div style={{ height: "45pt" }} />
+
+          {/* Doctor Signature Block */}
+          <div className="flex justify-end" style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>
             <div className="text-right">
-              <p className="text-sm font-bold text-slate-800">Age / Gender</p>
-              <p className="text-lg font-extrabold text-black">{data.age}/{data.gender}</p>
-            </div>
-            <div className="col-span-2">
-              <p className="text-sm font-bold text-slate-800">Address</p>
-              <p className="text-lg font-extrabold text-black">{data.address}</p>
+              <div style={{ height: "25pt" }} />
+              <p style={text}>{data.doctor_data?.doctor_name}</p>
+              <p style={body}>{data.doctor_data?.specialization_id?.specialization_name || "CARDIOLOGIST"}</p>
+              <p style={body}>{data.doctor_data?.address || "Aurangabad"}</p>
             </div>
           </div>
         </div>
-
-        {/* Hospital Details Section */}
-        <div className="mb-14">
-          <h2 className="text-xl font-bold text-[#008080] mb-4">Hospital Details</h2>
-          <div className="space-y-6 text-[16px] text-slate-900 leading-relaxed font-medium">
-            <p>
-              The above-named patient was admitted to the hospital on 
-              <span className="font-extrabold text-black"> {data.admitted_datetime}</span>.
-            </p>
-            <p>
-              The patient expired on 
-              <span className="font-extrabold text-black"> {data.expired_datetime}</span>.
-            </p>
-            <p>
-              The dead body was handed over to the relatives.
-            </p>
-          </div>
-        </div>
-
-        {/* Doctor Signature Area */}
-        <div className="text-right pt-8 border-slate-100">
-          <p className="text-xl font-black uppercase text-black">
-            {data.doctor_data?.doctor_name}
-          </p>
-          <p className="text-sm font-bold text-slate-600 uppercase tracking-wide">
-            {data.doctor_data?.specialization_id?.specialization_name || "CARDIOLOGIST"}
-          </p>
-          <p className="text-sm font-semibold text-slate-500">
-            {data.doctor_data?.address || "Aurangabad"}
-          </p>
-        </div>
-
       </div>
-
-      <style>{`
-        @media print {
-          body { background: white !important; }
-          .min-h-screen { background: white !important; padding: 0 !important; }
-          .print\\:hidden { display: none !important; }
-          .shadow-2xl { box-shadow: none !important; }
-          .rounded-\\[32px\\] { border-radius: 0 !important; }
-          @page { margin: 0; }
-        }
-      `}</style>
     </div>
   );
 }

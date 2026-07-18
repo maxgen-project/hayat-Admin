@@ -25,7 +25,12 @@ https://hayat-six.vercel.app
 
 ### Reports
 - Updated Excel export to include payment details that were previously missing.
-
+- Updated Excel export functionality.
+- Added missing payment details in exported reports.
+- Added ZIP file export functionality for PDF reports.
+- Added Fitness Certificate report export in ZIP format.
+- Added Discharge Certificate report export in ZIP format.
+- Added ZIP file export functionality for Bill Details Excel reports.
 ---
 
 ## 🛠️ Summary
