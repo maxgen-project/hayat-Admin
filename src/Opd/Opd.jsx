@@ -196,6 +196,7 @@ export default function Opd() {
             </style>
           </head>
           <body onload="window.print(); window.close();">
+          <div style="height: 150px;"></div> 
             <div class="patient-card">
               <div class="patient-title">${opd.patient_name} (${opd.age} / ${opd.gender})</div>
               <div class="header-flex">

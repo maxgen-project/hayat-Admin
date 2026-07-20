@@ -1,5 +1,4 @@
 import api from "./api.js";
-
 const AUTH_STORAGE_KEY = "hayatplus_auth";
 
 /* ======================
@@ -17,6 +16,8 @@ export const getAuth = () => {
 export const setAuth = (auth) => {
   localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
   localStorage.setItem("role", auth?.type || ""); // Store role separately for easy access
+  localStorage.setItem("admin_email", auth?.email || ""); // Store admin email separately for easy access
+  
 };
 
 export const clearAuth = () => {
@@ -94,4 +95,18 @@ export const UpdateAdminRegister = async (id,payload ) => {
     console.error("Error updating admin profile:", error);
     throw error;
   }
+};
+
+export const resetPassword = async (payload) => {
+  const response = await api.post("/reset_password/", payload);
+  return response.data;
+};
+export const sendForgotPasswordOtp = async (payload) => {
+  const response = await api.post("/forgot_password/send_otp/", payload);
+  return response.data;
+};
+
+export const resetForgotPassword = async (payload) => {
+  const response = await api.post("/forgot_password/reset/", payload);
+  return response.data;
 };

@@ -200,7 +200,7 @@ const OpdPrescription = () => {
 
       {/* ===== PRESCRIPTION CONTENT ===== */}
       <div className="prescription-content bg-white shadow-sm border rounded-xl p-8 min-h-[1050px] flex flex-col print:shadow-none print:border-none print:rounded-none">
-        
+        <div style={{ height: "150pt" }} />
         {/* 1. PATIENT HEADER BOX */}
         <div className="border border-black rounded-xl p-4 mb-8">
           <div className="flex justify-between items-start">
