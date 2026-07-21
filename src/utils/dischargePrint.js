@@ -83,6 +83,9 @@ const PRINT_STYLES = `
     margin-bottom: 8px;
     text-transform: uppercase;
   }
+    .font-bold{
+    font-weight: 700;
+    }
   
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .bg-highlight {
@@ -175,53 +178,53 @@ const generatePrintContent = (d) => {
             <tbody>
                 <!-- Title Row (GRAY) -->
                 <tr class="bg-highlight">
-                    <td colspan="3" class="title-cell">DISCHARGE CERTIFICATE</td>
+                    <td colspan="3" class="title-cell">DISCHARGE  CERTIFICATE</td>
                 </tr>
                 <!-- Patient Name (WHITE) -->
                 <tr>
-                    <td class="label-cell">PATIENT'S NAME:</td>
-                    <td colspan="2" class="value-cell">${d.patient_name?.toUpperCase() || "N/A"}</td>
+                    <td class="font-bold label-cell no-right-border font-bold">PATIENT'S NAME:</td>
+                    <td colspan="2" class="font-bold value-cell no-left-border">${d.patient_name?.toUpperCase() || "N/A"}</td>
                 </tr>
                 <!-- Age/Sex + Address (GRAY) -->
-                <tr class="bg-highlight">
-                    <td class="label-cell">AGE/SEX: <span class="text-bold">${d.age || "N/A"} / ${d.gender || "N/A"}</span></td>
-                    <td colspan="2" class="label-cell">ADDRESS: <span class="text-bold">${d.address?.toUpperCase() || "N/A"}</span></td>
+                <tr class="font-bold bg-highlight">
+                    <td class="font-bold label-cell no-right-border">AGE/SEX: <span class="text-bold">${d.age || "N/A"} / ${d.gender || "N/A"}</span></td>
+                    <td colspan="2" class="font-bold label-cell no-left-border">ADDRESS: <span class="text-bold">${d.address?.toUpperCase() || "N/A"}</span></td>
                 </tr>
                 <!-- DOA/DOD/Bed (WHITE) -->
-                <tr>
-                    <td class="label-cell">DOA: <span class="text-bold">${onlyDate(d.datetime_admission)}</span><br/>TOA: <span class="text-bold">${onlyTime(d.datetime_admission)}</span></td>
-                    <td class="label-cell">DOD: <span class="text-bold">${onlyDate(d.datetime_discharge)}</span><br/>TOD: <span class="text-bold">${onlyTime(d.datetime_discharge)}</span></td>
-                    <td class="label-cell">BED NO: <span class="text-bold">${d.bed_data?.name?.toUpperCase() || ""} ${d.bed_data?.bed_number || ""}</span></td>
+                <tr class="font-bold">
+                    <td class="font-bold label-cell">DOA: <span class="text-bold">${onlyDate(d.datetime_admission)}</span><br/>TOA: <span class="text-bold">${onlyTime(d.datetime_admission)}</span></td>
+                    <td class="font-bold label-cell">DOD: <span class="text-bold">${onlyDate(d.datetime_discharge)}</span><br/>TOD: <span class="text-bold">${onlyTime(d.datetime_discharge)}</span></td>
+                    <td class="font-bold label-cell">BED NO: <span class="text-bold">${d.bed_data?.name?.toUpperCase() || ""} ${d.bed_data?.bed_number || ""}</span></td>
                 </tr>
                 <!-- Type of Discharge (GRAY) -->
-                <tr class="bg-highlight">
-                    <td class="label-cell">TYPE OF DISCHARGE:</td>
-                    <td colspan="2" class="value-cell">${d.type_of_discharge?.toUpperCase() || "N/A"}</td>
+                <tr class="font-bold bg-highlight">
+                    <td class="font-bold label-cell">TYPE OF DISCHARGE:</td>
+                    <td colspan="2" class="font-bold value-cell">${d.type_of_discharge?.toUpperCase() || "N/A"}</td>
                 </tr>
                 <!-- Diagnosis (WHITE) -->
                 <tr>
-                    <td class="label-cell">DIAGNOSIS:</td>
-                    <td colspan="2" class="value-cell">${diagnosisStr || "N/A"}</td>
+                    <td class="font-bold label-cell">DIAGNOSIS:</td>
+                    <td colspan="2" class="font-bold value-cell">${diagnosisStr || "N/A"}</td>
                 </tr>
                 <!-- Clinical Notes (GRAY) -->
                 <tr class="bg-highlight">
-                    <td class="label-cell">CLINICAL NOTES:</td>
-                    <td colspan="2" class="value-cell">${clinicalNotesStr || "N/A"}</td>
+                    <td class="font-bold label-cell">CLINICAL NOTES:</td>
+                    <td colspan="2" class="font-bold value-cell">${clinicalNotesStr || "N/A"}</td>
                 </tr>
                 <!-- Investigation (WHITE) -->
                 <tr>
-                    <td class="label-cell">INVESTIGATION:</td>
-                    <td colspan="2" class="value-cell">${d.investigation?.toUpperCase().replace(/\\n/g, '<br/>') || "N/A"}</td>
+                    <td class="font-bold label-cell">INVESTIGATION:</td>
+                    <td colspan="2" class="font-bold value-cell">${d.investigation?.toUpperCase().replace(/\\n/g, '<br/>') || "N/A"}</td>
                 </tr>
                 <!-- Treatment Given (GRAY) -->
                 <tr class="bg-highlight">
-                    <td class="label-cell">TREATMENT GIVEN:</td>
-                    <td colspan="2" class="value-cell">${treatmentGivenStr || "N/A"}</td>
+                    <td class="font-bold label-cell">TREATMENT GIVEN:</td>
+                    <td colspan="2" class="font-bold value-cell">${treatmentGivenStr || "N/A"}</td>
                 </tr>
                 <!-- Condition on Discharge (WHITE) -->
                 <tr>
-                    <td class="label-cell">CONDITION ON DISCHARGE:</td>
-                    <td colspan="2" class="value-cell">${conditionStr}</td>
+                    <td class="font-bold label-cell">CONDITION ON DISCHARGE:</td>
+                    <td colspan="2" class="font-bold  value-cell">${conditionStr}</td>
                 </tr>
             </tbody>
           </table>

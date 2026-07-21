@@ -245,9 +245,7 @@ export default function AdminProfile() {
       Object.keys(payload).forEach(
         (key) => payload[key] === undefined && delete payload[key],
       );
-      useEffect(() => {
-        console.log("Updating profile with ID:", formData);
-      }, [formData]);
+    
       console.log("Updating profile with ID:", formData.id);
       console.log("Payload:", payload);
 

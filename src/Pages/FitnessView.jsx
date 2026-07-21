@@ -208,7 +208,7 @@ const FitnessView = () => {
           <tbody>
             {/* Title */}
             <tr className="bg-highlight">
-              <td colSpan="4" className="text-header uppercase italic font-bold">Fitness Certificate</td>
+              <td colSpan="4" className="text-header uppercase font-bold">Fitness Certificate</td>
             </tr>
 
             {/* Referrer & Date */}
@@ -219,13 +219,13 @@ const FitnessView = () => {
 
             {/* Patient Name & Age/Sex */}
             <tr>
-              <td colSpan="3" className="font-bold">Patient's Name: {data.patient_name?.toLowerCase() || "N/A"}</td>
+              <td colSpan="3" className="font-bold uppercase">Patient's Name: {data.patient_name?.toLowerCase() || "N/A"}</td>
               <td className="font-bold">Age/ Sex: {data.age || "N/A"} / {data.gender || "N/A"}</td>
             </tr>
 
             {/* Address & Mobile */}
             <tr>
-              <td colSpan="3" className="font-bold">Address: {data.address?.toLowerCase() || "N/A"}</td>
+              <td colSpan="3" className="font-bold uppercase">Address: {data.address?.toLowerCase() || "N/A"}</td>
               <td className="font-bold uppercase">Mobile: {data.mobile_no || "N/A"}</td>
             </tr>
 
@@ -320,12 +320,15 @@ const FitnessView = () => {
             </tr>
 
             {/* Opinion Section */}
-            
+            <tr>
+              <td colSpan="4" className="font-bold uppercase">OPINION : CARDIO RESPIRATORY STATUS OF THE PATIENT IS STABLE AND PATIENT IS FIT FOR ALCOHOL ANTABUSE TREATMENT.</td>
+              
+            </tr>
           </tbody>
         </table>
 
         {/* Signature Section - Bottom Right */}
-        <div className="mt-6 border-2 border-black" style={{ background: '#d1d5db', padding: '15px', minHeight: '120px', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+        <div className="mt-6 border-2 border-black" style={{ background: '#d1d5db', padding: '15px', minHeight: '120px', display: 'flex', justifyContent: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
           <span style={{ fontWeight: 'bold', textTransform: 'uppercase', paddingRight: '20px', paddingBottom: '10px' }}>Doctor's Signature</span>
         </div>
       </div>

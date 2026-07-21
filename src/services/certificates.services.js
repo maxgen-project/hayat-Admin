@@ -96,7 +96,17 @@ export const deleteCertificate = async (type, id) => {
   await api.delete(`${endpoint}${id}/`);
 };
 
-export const getScalps = async () => {
+export const getScalps = async (page = 1, search = "", dischargeStatus = "") => {
+  const params = { page };
+  if (search) params.search = search;
+  if (dischargeStatus) params.discharge_status = dischargeStatus;
+
+  const response = await api.get(`scalp/`, { params });
+  return response.data; // { count, next, previous, data }
+};
+
+// Kept separately for bulk operations (PDF/Excel export) where full data is needed
+export const getAllScalps = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -109,7 +119,7 @@ export const getScalps = async () => {
       allResults = [...allResults, ...data.data];
     }
 
-    hasNext = data.next !== null; // Django pagination
+    hasNext = data.next !== null;
     page++;
   }
   return allResults;
@@ -135,7 +145,34 @@ export const deleteScalp = async (id) => {
   return true;
 };
 
-export const getFC = async () => {
+// export const getFC = async () => {
+//   let allResults = [];
+//   let page = 1;
+//   let hasNext = true;
+
+//   while (hasNext) {
+//     const response = await api.get(`fc/?page=${page}`);
+//     const data = response.data;
+
+//     if (Array.isArray(data.data)) {
+//       allResults = [...allResults, ...data.data];
+//     }
+
+//     hasNext = data.next !== null; // Django pagination
+//     page++;
+//   }
+//   return allResults;
+// };
+export const getFC = async (page = 1, search = "") => {
+  const params = { page };
+  if (search) params.search = search;
+
+  const response = await api.get(`fc/`, { params });
+  return response.data; // { count, next, previous, data }
+};
+
+// Kept separately for bulk operations (PDF/Excel export) where full data is needed
+export const getAllFC = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -148,11 +185,11 @@ export const getFC = async () => {
       allResults = [...allResults, ...data.data];
     }
 
-    hasNext = data.next !== null; // Django pagination
+    hasNext = data.next !== null;
     page++;
   }
   return allResults;
-};
+}; 
 
 export const getFCById = async (id) => {
   const response = await api.get(`fc/${id}/`);
@@ -231,7 +268,16 @@ export const getFCPersonalHO = async() =>{
   return allResults;
 }
 
-export const getBirth = async () => {
+export const getBirth = async (page = 1, search = "") => {
+  const params = { page };
+  if (search) params.search = search;
+
+  const response = await api.get(`birth/`, { params });
+  return response.data; // { count, next, previous, data }
+};
+
+// Kept separately for bulk operations (PDF/Excel export) where full data is needed
+export const getAllBirth = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -244,7 +290,7 @@ export const getBirth = async () => {
       allResults = [...allResults, ...data.data];
     }
 
-    hasNext = data.next !== null; // Django pagination
+    hasNext = data.next !== null;
     page++;
   }
   return allResults;
@@ -260,7 +306,16 @@ export const updateBirth = async (id, payload) => {
   return response.data;
 };
 
-export const getDeath = async () => {
+export const getDeath = async (page = 1, search = "") => {
+  const params = { page };
+  if (search) params.search = search;
+
+  const response = await api.get(`death/`, { params });
+  return response.data; // { count, next, previous, data }
+};
+
+// Kept separately for bulk operations (PDF/Excel export) where full data is needed
+export const getAllDeath = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -273,7 +328,7 @@ export const getDeath = async () => {
       allResults = [...allResults, ...data.data];
     }
 
-    hasNext = data.next !== null; // Django pagination
+    hasNext = data.next !== null;
     page++;
   }
   return allResults;
@@ -289,7 +344,16 @@ export const updateDeath = async (id, payload) => {
   return response.data;
 };
 
-export const getExpenditure = async () => {
+export const getExpenditure = async (page = 1, search = "") => {
+  const params = { page };
+  if (search) params.search = search;
+
+  const response = await api.get(`expenditure/`, { params });
+  return response.data; // { count, next, previous, data }
+};
+
+// Kept separately for bulk operations (PDF/Excel export) where full data is needed
+export const getAllExpenditure = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -302,7 +366,7 @@ export const getExpenditure = async () => {
       allResults = [...allResults, ...data.data];
     }
 
-    hasNext = data.next !== null; // Django pagination
+    hasNext = data.next !== null;
     page++;
   }
   return allResults;
@@ -318,7 +382,16 @@ export const updateExpenditure = async (id, payload) => {
   return response.data;
 };
 
-export const getRefer = async () => {
+export const getRefer = async (page = 1, search = "") => {
+  const params = { page };
+  if (search) params.search = search;
+
+  const response = await api.get(`refer/`, { params });
+  return response.data; // { count, next, previous, data }
+};
+
+// Kept separately for bulk operations (PDF/Excel export) where full data is needed
+export const getAllRefer = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -331,7 +404,7 @@ export const getRefer = async () => {
       allResults = [...allResults, ...data.data];
     }
 
-    hasNext = data.next !== null; // Django pagination
+    hasNext = data.next !== null;
     page++;
   }
   return allResults;
@@ -376,7 +449,16 @@ export const updateMedical = async (id, payload) => {
   return response.data;
 };
 
-export const getDischarge = async () => {
+export const getDischarge = async (page = 1, search = "") => {
+  const params = { page };
+  if (search) params.search = search;
+
+  const response = await api.get(`discharge_ipd/`, { params });
+  return response.data; // { count, next, previous, data }
+};
+
+// Kept separately for bulk operations (PDF/Excel export) where full data is needed
+export const getAllDischarge = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -389,7 +471,7 @@ export const getDischarge = async () => {
       allResults = [...allResults, ...data.data];
     }
 
-    hasNext = data.next !== null; // Django pagination
+    hasNext = data.next !== null;
     page++;
   }
   return allResults;
@@ -451,3 +533,4 @@ export const deleteExpenses = async (id) => {
   const response = await api.delete(`expense/${id}/`);
   return response.data;
 }
+       

@@ -1,3 +1,14 @@
+fitness certificate - done
+discharge certificate - done
+ipd list - done
+scalp list - admited discharge filter remain
+medical certificate
+death certificates
+birth certificate
+expanditure certificate
+refer certificate
+
+
 # Project Name
 
 ## 🌐 Live Demo

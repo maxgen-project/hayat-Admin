@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, Trash2, ChevronLeft, ChevronRight, X, ArrowLeft, DollarSign } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getScalps, updateScalp, createScalp } from "../services/certificates.services";
@@ -40,28 +40,43 @@ export default function Staff() {
     datetime_discharge: "",
   });
 
-  // search & filter
+ // search & filter
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("Admitted");
 
   // pagination
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
 
   /* ------------------ Fetch data ------------------ */
   useEffect(() => {
-    fetchScalps();
     fetchDoctors();
   }, []);
 
-  const fetchScalps = async () => {
+  // Debounce search input (wait 400ms after typing stops)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1); // reset to page 1 on new search
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Refetch when page, debounced search, or status filter changes
+  useEffect(() => {
+    fetchScalps(currentPage, debouncedSearch, typeFilter);
+  }, [currentPage, debouncedSearch, typeFilter]);
+
+  const fetchScalps = async (page = 1, searchTerm = "", status = "") => {
     try {
       setLoading(true);
-      const data = await getScalps();
-      let scalpsData = Array.isArray(data.data) ? data.data : data
+      const data = await getScalps(page, searchTerm, status);
+      let scalpsData = Array.isArray(data.data) ? data.data : [];
       let filteredData = scalpsData.filter(item => !item.is_delete);
       setScalp(filteredData);
-      console.log("Fetched scalps:", data);
+      setTotalCount(data.count || 0);
       setError("");
     } catch (err) {
       setError(err?.response?.data?.detail || "Failed to fetch staff");
@@ -98,7 +113,7 @@ export default function Staff() {
     }, []);
 
   /* ------------------ Delete ------------------ */
-  const handleDelete = async (scalpItem) => {
+ const handleDelete = async (scalpItem) => {
     if (!window.confirm(`Are you sure you want to delete ${scalpItem.patient_name}?`)) return;
     try {
       const id = extractId(scalpItem);
@@ -106,7 +121,7 @@ export default function Staff() {
           await updateScalp(id, {
             is_delete: true,
           });
-      fetchScalps();
+      fetchScalps(currentPage, debouncedSearch, typeFilter);
     } catch (error) {
       alert("Failed to delete scalp");
     }
@@ -180,8 +195,8 @@ export default function Staff() {
         discharge_status: "Admitted"
       });
       
-      setIsModalOpen(false);
-      fetchScalps(); // Refresh the list
+    setIsModalOpen(false);
+      fetchScalps(currentPage, debouncedSearch, typeFilter); // Refresh the list
       
     } catch (error) {
       console.error("Failed to add scalp:", error);
@@ -191,36 +206,12 @@ export default function Staff() {
     }
   };
 
-  /* ------------------ Filter Logic ------------------ */
-  const filteredScalp = useMemo(() => {
-    return scalp.filter((scalpItem) => {
-      const searchText = search.toLowerCase();
-      
-      const matchesSearch = 
-        scalpItem?.patient_name?.toLowerCase().includes(searchText) ||
-        scalpItem?.mobile?.toString().includes(searchText) ||
-        scalpItem?.bed_data?.toString().includes(searchText);
+ /* ------------------ Pagination (server-driven) ------------------ */
+  const totalPages = Math.ceil(totalCount / itemsPerPage);
 
-      const matchesType = 
-        typeFilter === "all" || 
-        scalpItem?.discharge_status === typeFilter;
-
-      return matchesSearch && matchesType;
-    });
-  }, [scalp, search, typeFilter]);
-
-  /* ------------------ Pagination ------------------ */
-  const totalPages = Math.ceil(filteredScalp.length / itemsPerPage);
-
-  const paginatedScalp = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredScalp.slice(start, start + itemsPerPage);
-  }, [filteredScalp, currentPage]);
-
-  useEffect(() => {
+useEffect(() => {
     setCurrentPage(1);
-  }, [search, typeFilter]);
-
+  }, [typeFilter]);
   const actionButtons = (scalpItem) => [
     {
       label: scalpItem.discharge_status === "Admitted"
@@ -243,12 +234,12 @@ export default function Staff() {
 
   const handleDischargeClick = async(scalpItem) => {
     // ✅ READMIT (NO MODAL)
-    if (scalpItem.discharge_status !== "Admitted") {
+ if (scalpItem.discharge_status !== "Admitted") {
       await updateScalp(extractId(scalpItem), {
         id_discharge: 0,
         discharge_status: "Admitted",
       });
-      fetchScalps();
+      fetchScalps(currentPage, debouncedSearch, typeFilter);
       return;
     }
     // Format current datetime for discharge
@@ -307,10 +298,10 @@ export default function Staff() {
         datetime_discharge: formatDateTime(dischargeData.datetime_discharge),
       };
 
-      await updateScalp(dischargeData.id, payload);
+     await updateScalp(dischargeData.id, payload);
       
       setIsDischargeModalOpen(false);
-      fetchScalps(); // Refresh the list
+      fetchScalps(currentPage, debouncedSearch, typeFilter); // Refresh the list
       
     } catch (error) {
       console.error("Failed to discharge patient:", error);
@@ -320,10 +311,10 @@ export default function Staff() {
     }
   };
 
-  const handleReceivedUpdate = async (item, value) => {
+ const handleReceivedUpdate = async (item, value) => {
     let res = await updateScalp(extractId(item), { is_received: value });
     console.log("Received update response:", res);
-    fetchScalps();
+    fetchScalps(currentPage, debouncedSearch, typeFilter);
   };
 
   return (
@@ -731,14 +722,14 @@ export default function Staff() {
                       Loading...
                     </td>
                   </tr>
-                ) : paginatedScalp.length === 0 ? (
+              ) : scalp.length === 0 ? (
                   <tr>
                     <td colSpan="8" className="py-12 text-center text-gray-500">
                       No Scalp found
                     </td>
                   </tr>
                 ) : (
-                  paginatedScalp.map((scalpItem, index) => (
+                  scalp.map((scalpItem, index) => (
                     <tr
                       key={extractId(scalpItem)}
                       className="hover:bg-purple-50 transition-colors"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, Trash2, ChevronLeft, ChevronRight, X, Edit, Baby, ArrowLeft, Printer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getBirth, updateBirth, createBirth } from "../services/certificates.services";
@@ -63,22 +63,38 @@ export default function BirthManagement() {
   });
 
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
 
   /* ------------------ Fetching ------------------ */
   useEffect(() => {
-    fetchBirths();
     fetchDoctors();
   }, []);
 
-  const fetchBirths = async () => {
+  // Debounce search input (wait 400ms after typing stops)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1); // reset to page 1 on new search
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Refetch when page or debounced search changes
+  useEffect(() => {
+    fetchBirths(currentPage, debouncedSearch);
+  }, [currentPage, debouncedSearch]);
+
+  const fetchBirths = async (page = 1, searchTerm = "") => {
     try {
       setLoading(true);
-      const res = await getBirth();
-      let birthsData = Array.isArray(res.data) ? res.data : res;
+      const res = await getBirth(page, searchTerm);
+      let birthsData = Array.isArray(res.data) ? res.data : [];
       let filteredBirths = birthsData.filter(item => !item.is_delete);
       setBirths(filteredBirths);
+      setTotalCount(res.count || 0);
     } catch (err) {
       setError("Failed to fetch birth records");
     } finally {
@@ -130,7 +146,7 @@ export default function BirthManagement() {
     if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) return;
     try {
       await updateBirth(extractId(item), { is_delete: true });
-      fetchBirths();
+      fetchBirths(currentPage, debouncedSearch);
     } catch (error) { alert("Failed to delete"); }
   };
 
@@ -152,24 +168,13 @@ export default function BirthManagement() {
         await createBirth(payload);
       }
       setIsModalOpen(false);
-      fetchBirths();
+      fetchBirths(currentPage, debouncedSearch);
     } catch (error) { alert("Error saving record"); } 
     finally { setLoading(false); }
   };
 
-  /* ------------------ Filter & Pagination ------------------ */
-  const filteredBirth = useMemo(() => {
-    return births.filter((item) => {
-      const searchText = search.toLowerCase();
-      return item?.name?.toLowerCase().includes(searchText) || item?.sr_no?.toLowerCase().includes(searchText);
-    });
-  }, [births, search]);
-
-  const totalPages = Math.ceil(filteredBirth.length / itemsPerPage);
-  const paginatedBirth = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredBirth.slice(start, start + itemsPerPage);
-  }, [filteredBirth, currentPage]);
+  /* ------------------ Pagination (server-driven) ------------------ */
+  const totalPages = Math.ceil(totalCount / itemsPerPage);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6">
@@ -210,7 +215,9 @@ export default function BirthManagement() {
               <tbody className="divide-y divide-gray-100">
                 {loading ? (
                   <tr><td colSpan="7" className="py-12 text-center">Loading...</td></tr>
-                ) : paginatedBirth.map((item) => (
+                ) : births.length === 0 ? (
+                  <tr><td colSpan="7" className="py-12 text-center text-sm text-gray-500">No records found</td></tr>
+                ) : births.map((item) => (
                   <tr key={extractId(item)} className="hover:bg-purple-50 transition-colors">
                     <td className="px-4 py-4 text-sm font-medium">{item.sr_no}</td>
                     <td className="px-4 py-4 text-sm font-bold text-gray-800">{item.name}</td>

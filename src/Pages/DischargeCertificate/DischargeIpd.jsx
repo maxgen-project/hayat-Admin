@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, Trash2, ChevronLeft, ChevronRight, X, Edit, Baby, ArrowLeft, Printer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getDischarge,updateDischarge } from "../../services/certificates.services";
@@ -18,21 +18,34 @@ export default function DischargeIpd() {
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
 
-  /* ------------------ Fetching ------------------ */
+ /* ------------------ Fetching ------------------ */
+  // Debounce search input (wait 400ms after typing stops)
   useEffect(() => {
-    fetchDischargeIpd();
-  }, []);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1); // reset to page 1 on new search
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const fetchDischargeIpd = async () => {
+  // Refetch when page or debounced search changes
+  useEffect(() => {
+    fetchDischargeIpd(currentPage, debouncedSearch);
+  }, [currentPage, debouncedSearch]);
+
+  const fetchDischargeIpd = async (page = 1, searchTerm = "") => {
     try {
       setLoading(true);
-      const res = await getDischarge();
-      let dischargeIpdData = Array.isArray(res.data) ? res.data : res;
+      const res = await getDischarge(page, searchTerm);
+      let dischargeIpdData = Array.isArray(res.data) ? res.data : [];
       let filteredDischargeIpd = dischargeIpdData.filter(item => !item.is_delete);
       setDischargeIpd(filteredDischargeIpd);
+      setTotalCount(res.count || 0);
     } catch (err) {
       setError("Failed to fetch discharge records");
     } finally {
@@ -41,29 +54,17 @@ export default function DischargeIpd() {
   };
   /* ------------------ Actions ------------------ */
 
-  const handleDelete = async (item) => {
+ const handleDelete = async (item) => {
     const name = item.patient_name ? `Are you sure you want to delete ${item.patient_name}?` : item.sr_no ? `Are you sure you want to delete SR No ${item.sr_no}?` : 'Are you sure you want to delete this certificate?';
     if (!window.confirm(name)) return;
     try {
       await updateDischarge(extractId(item), { is_delete: true });
-      fetchDischargeIpd();
+      fetchDischargeIpd(currentPage, debouncedSearch);
     } catch (error) { alert("Failed to delete"); }
   };
 
-
-  /* ------------------ Filter & Pagination ------------------ */
-  const filteredDischargeIpd = useMemo(() => {
-    return dischargeIpd.filter((item) => {
-      const searchText = search.toLowerCase();
-      return item?.patient_name?.toLowerCase().includes(searchText) || item?.sr_no?.toLowerCase().includes(searchText);
-    });
-  }, [dischargeIpd, search]);
-
-  const totalPages = Math.ceil(filteredDischargeIpd.length / itemsPerPage);
-  const paginatedDischargeIpd = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredDischargeIpd.slice(start, start + itemsPerPage);
-  }, [filteredDischargeIpd, currentPage]);
+ /* ------------------ Pagination (server-driven) ------------------ */
+  const totalPages = Math.ceil(totalCount / itemsPerPage);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6">
@@ -102,9 +103,11 @@ export default function DischargeIpd() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {loading ? (
+              {loading ? (
                   <tr><td colSpan="7" className="py-12 text-center">Loading...</td></tr>
-                ) : paginatedDischargeIpd.map((item) => (
+                ) : dischargeIpd.length === 0 ? (
+                  <tr><td colSpan="7" className="py-12 text-center text-sm text-gray-500">No records found</td></tr>
+                ) : dischargeIpd.map((item) => (
                   <tr key={extractId(item)} className="hover:bg-purple-50 transition-colors">
                     <td className="px-4 py-4 text-xs font-medium">{item.sr_no}</td>
                     <td className="px-4 py-4 text-xs font-medium text-gray-800">{item.patient_name}</td>

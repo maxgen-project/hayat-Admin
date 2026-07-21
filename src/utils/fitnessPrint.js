@@ -14,6 +14,9 @@ const PRINT_STYLES = `
     padding: 0; 
     line-height: 1.4;
   }
+    .no-right-border { border-right: 0 !important; }
+    .no-left-border { border-left: 0 !important; }
+
   .page-container {
     width: 100%;
     margin: 0 auto;
@@ -106,16 +109,16 @@ const generatePrintContent = (data) => {
                 <td colspan="4" class="text-header">FITNESS CERTIFICATE</td>
               </tr>
               <tr>
-                <td colspan="3" class="font-bold">REFERRING DOCTOR/HOSPITAL: <span class="font-bold">${(data.referrer || "").toLowerCase()}</span></td>
-                <td class="font-bold">Date: <span class="font-bold">${data.date || ""}</span></td>
+                <td colspan="3" class="font-bold uppercase no-right-border">REFERRING DOCTOR/HOSPITAL: <span class="font-bold">${(data.referrer || "")}</span></td>
+                <td class="uppercase font-bold no-left-border">Date: <span class="font-bold">${data.date || ""}</span></td>
               </tr>
               <tr>
-                <td colspan="3" class="font-bold">PATIENT'S NAME: <span class="font-bold">${(data.patient_name || "").toLowerCase()}</span></td>
-                <td class="font-bold">Age/ Sex: <span class="font-bold">${ageSex}</span></td>
+                <td colspan="3" class="uppercase font-bold no-right-border">PATIENT'S NAME: <span class="font-bold">${(data.patient_name || "")}</span></td>
+                <td class=" uppercase font-bold no-left-border">Age/ Sex: <span class="font-bold">${ageSex}</span></td>
               </tr>
               <tr>
-                <td colspan="3" class="font-bold">Address: <span class="font-bold">${(data.address || "").toLowerCase()}</span></td>
-                <td class="font-bold">Mobile: <span class="font-bold">${data.mobile_no || ""}</span></td>
+                <td colspan="3" class="font-bold uppercase no-right-border">Address: <span class="font-bold">${(data.address || "")}</span></td>
+                <td class="font-bold uppercase no-left-border">Mobile: <span class="font-bold">${data.mobile_no || ""}</span></td>
               </tr>
               <tr class="bg-highlight">
                 <td colspan="4" class="font-bold">POSTED FOR: <span class="font-bold">${data.posted_for || ""}</span></td>

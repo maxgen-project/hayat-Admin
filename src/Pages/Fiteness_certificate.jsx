@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Trash2, ChevronLeft, ChevronRight, X, Pencil, ArrowLeft, Printer, Eye } from "lucide-react";
 import { getFC, updateFC, createFC, getFCById, getFCComplaints, getFCPastHistory, getFCPersonalHO } from "../services/certificates.services";
 import { useNavigate } from "react-router-dom";
@@ -53,14 +53,14 @@ export default function Staff() {
     Opinion: "",
     posted_for: null
   });
-
-  // search & filter
+// search & filter
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   // pagination
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
-
   // Reset form function
   const resetForm = () => {
     setFormData({
@@ -162,13 +162,26 @@ export default function Staff() {
     return `${day}-${month}-${year} ${formattedHours}:${minutes} ${ampm}`;
   };
 
-  /* ------------------ Fetch data ------------------ */
+/* ------------------ Fetch data ------------------ */
   useEffect(() => {
-    fetchFC();
     fetchFCPersonalHO();
     fetchFCPastHistory();
     fetchFCComplaints(); // Fetch FC complaints
   }, []);
+
+  // Debounce search input (wait 400ms after typing stops)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1); // reset to page 1 on new search
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Refetch when page or debounced search changes
+  useEffect(() => {
+    fetchFC(currentPage, debouncedSearch);
+  }, [currentPage, debouncedSearch]);
 
   // Set default date
   useEffect(() => {
@@ -178,13 +191,14 @@ export default function Staff() {
     }));
   }, []);
 
-  const fetchFC = async () => {
+ const fetchFC = async (page = 1, searchTerm = "") => {
     try {
       setLoading(true);
-      const data = await getFC();
-      let fcData = Array.isArray(data.data) ? data.data : data
+      const data = await getFC(page, searchTerm);
+      let fcData = Array.isArray(data.data) ? data.data : [];
       let filteredData = fcData.filter(item => !item.is_delete);
       setFc(filteredData);
+      setTotalCount(data.count || 0);
       setError("");
     } catch (err) {
       setError(err?.response?.data?.detail || "Failed to fetch fc");
@@ -426,8 +440,8 @@ export default function Staff() {
     setEditingId(null);
     setIsModalOpen(false);
 
-    // Refresh the list to include new/updated record
-    fetchFC();
+  // Refresh the list to include new/updated record
+    fetchFC(currentPage, debouncedSearch);  
 
     // Only print after a successful CREATE (not edit) and when we have the full record
     if (!wasEditing && savedFc) {
@@ -443,28 +457,8 @@ export default function Staff() {
   }
 };
 
-  /* ------------------ Filter & Pagination ------------------ */
-  const filteredFc = useMemo(() => {
-    return fc.filter((fcItem) => {
-      const searchText = search.toLowerCase();
-      return (
-        fcItem?.patient_name?.toLowerCase().includes(searchText) ||
-        fcItem?.mobile_no?.toString().includes(searchText) ||
-        fcItem?.referrer?.toLowerCase().includes(searchText)
-      );
-    });
-  }, [fc, search]);
-
-  const totalPages = Math.ceil(filteredFc.length / itemsPerPage);
-  const paginatedFc = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredFc.slice(start, start + itemsPerPage);
-  }, [filteredFc, currentPage]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
-
+ /* ------------------ Pagination (server-driven) ------------------ */
+  const totalPages = Math.ceil(totalCount / itemsPerPage);
   const actionButtons = (fcItem) => [
     {
       label: "View",
@@ -494,11 +488,11 @@ export default function Staff() {
           toast.error("Invalid certificate ID");
           return;
         }
-        if (window.confirm('Are you sure you want to delete this certificate?')) {
+       if (window.confirm('Are you sure you want to delete this certificate?')) {
           try {
             await updateFC(id, { is_delete: true });
-            setFc(prev => prev.filter(item => extractId(item) !== id));
             toast.success("Certificate deleted successfully");
+            fetchFC(currentPage, debouncedSearch);
           } catch (error) {
             console.error("Error deleting certificate:", error);
             toast.error("Failed to delete certificate");
@@ -990,16 +984,16 @@ export default function Staff() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {loading ? (
+              {loading ? (
                   <tr>
                     <td colSpan="7" className="py-8 text-center text-sm text-gray-500">Loading...</td>
                   </tr>
-                ) : paginatedFc.length === 0 ? (
+                ) : fc.length === 0 ? (
                   <tr>
                     <td colSpan="7" className="py-8 text-center text-sm text-gray-500">No FC found</td>
                   </tr>
                 ) : (
-                  paginatedFc.map((fcItem, index) => (
+                  fc.map((fcItem, index) => (
                     <tr key={extractId(fcItem)} className="hover:bg-purple-50 transition-colors">
                       <td className="px-3 py-3 text-md text-gray-600 font-medium">{(currentPage - 1) * itemsPerPage + index + 1}</td>
                       <td className="px-3 py-3 text-md text-gray-800 font-medium">{fcItem.patient_name || "-"}</td>

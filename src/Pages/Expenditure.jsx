@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, Trash2, ChevronLeft, ChevronRight, X, Edit, ArrowLeft, Printer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getExpenditure, updateExpenditure, createExpenditure } from "../services/certificates.services";
@@ -42,7 +42,9 @@ export default function ExpenditureManagement() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
 
   const [formData, setFormData] = useState({
@@ -57,17 +59,31 @@ export default function ExpenditureManagement() {
   });
 
   useEffect(() => {
-    fetchRecords();
     fetchDoctors();
   }, []);
 
-  const fetchRecords = async () => {
+  // Debounce search input (wait 400ms after typing stops)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1); // reset to page 1 on new search
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Refetch when page or debounced search changes
+  useEffect(() => {
+    fetchRecords(currentPage, debouncedSearch);
+  }, [currentPage, debouncedSearch]);
+
+  const fetchRecords = async (page = 1, searchTerm = "") => {
     try {
       setLoading(true);
-      const res = await getExpenditure();
-      let recordsData = Array.isArray(res.data) ? res.data : res;
+      const res = await getExpenditure(page, searchTerm);
+      let recordsData = Array.isArray(res.data) ? res.data : [];
       let filteredData = recordsData.filter(item => !item.is_delete);
       setRecords(filteredData);
+      setTotalCount(res.count || 0);
     } catch (err) { console.error(err); } finally { setLoading(false); }
   };
 
@@ -106,7 +122,7 @@ export default function ExpenditureManagement() {
             await updateExpenditure(id, {
               is_delete: true,
             });
-            fetchRecords();
+            fetchRecords(currentPage, debouncedSearch);
         } catch (error) {
           alert("Failed to delete Expenditure");
         }
@@ -123,12 +139,11 @@ export default function ExpenditureManagement() {
       };
       isEditMode ? await updateExpenditure(selectedId, payload) : await createExpenditure(payload);
       setIsModalOpen(false);
-      fetchRecords();
+      fetchRecords(currentPage, debouncedSearch);
     } catch (err) { alert("Error saving"); } finally { setLoading(false); }
   };
 
-  const filtered = records.filter(i => i.name?.toLowerCase().includes(search.toLowerCase()));
-  const paginated = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const totalPages = Math.ceil(totalCount / itemsPerPage);
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
@@ -161,7 +176,11 @@ export default function ExpenditureManagement() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paginated.map((item) => (
+              {loading ? (
+                <tr><td colSpan="5" className="py-12 text-center text-sm text-slate-500">Loading...</td></tr>
+              ) : records.length === 0 ? (
+                <tr><td colSpan="5" className="py-12 text-center text-sm text-slate-500">No records found</td></tr>
+              ) : records.map((item) => (
                 <tr key={extractId(item)} className="hover:bg-slate-50 transition-colors">
                   <td className="px-6 py-4 text-sm font-medium text-slate-600">{item.sr_no}</td>
                   <td className="px-6 py-4 text-sm font-bold text-slate-900">{item.name}</td>
@@ -178,6 +197,14 @@ export default function ExpenditureManagement() {
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 && (
+          <div className="flex justify-center items-center gap-4 py-4">
+            <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)} className="p-2 rounded-lg border bg-white hover:bg-gray-50 disabled:opacity-40"><ChevronLeft size={20} /></button>
+            <span className="text-sm font-medium bg-white px-4 py-2 rounded-lg shadow-sm border border-slate-200">Page {currentPage} of {totalPages}</span>
+            <button disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)} className="p-2 rounded-lg border bg-white hover:bg-gray-50 disabled:opacity-40"><ChevronRight size={20} /></button>
+          </div>
+        )}
 
         {isModalOpen && (
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">

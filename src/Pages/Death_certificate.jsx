@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, Trash2, ChevronLeft, ChevronRight, X, Edit, ArrowLeft, Printer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getDeath, updateDeath, createDeath } from "../services/certificates.services";
@@ -61,22 +61,38 @@ export default function DeathManagement() {
   });
 
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
 
   /* ------------------ Fetching ------------------ */
   useEffect(() => {
-    fetchDeaths();
     fetchDoctors();
   }, []);
 
-  const fetchDeaths = async () => {
+  // Debounce search input (wait 400ms after typing stops)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCurrentPage(1); // reset to page 1 on new search
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Refetch when page or debounced search changes
+  useEffect(() => {
+    fetchDeaths(currentPage, debouncedSearch);
+  }, [currentPage, debouncedSearch]);
+
+  const fetchDeaths = async (page = 1, searchTerm = "") => {
     try {
       setLoading(true);
-      const res = await getDeath();
-      let recordsData = Array.isArray(res.data) ? res.data : res;
+      const res = await getDeath(page, searchTerm);
+      let recordsData = Array.isArray(res.data) ? res.data : [];
       let filteredData = recordsData.filter(item => !item.is_delete);
       setDeaths(filteredData);
+      setTotalCount(res.count || 0);
     } catch (err) {
       setError("Failed to fetch death records");
     } finally {
@@ -129,7 +145,7 @@ export default function DeathManagement() {
     if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) return;
     try {
       await updateDeath(extractId(item), { is_delete: true });
-      fetchDeaths();
+      fetchDeaths(currentPage, debouncedSearch);
     } catch (error) { alert("Failed to delete"); }
   };
 
@@ -152,24 +168,13 @@ export default function DeathManagement() {
         await createDeath(payload);
       }
       setIsModalOpen(false);
-      fetchDeaths();
+      fetchDeaths(currentPage, debouncedSearch);
     } catch (error) { alert("Error saving record"); } 
     finally { setLoading(false); }
   };
 
-  /* ------------------ Filter & Pagination ------------------ */
-  const filteredDeath = useMemo(() => {
-    return deaths.filter((item) => {
-      const searchText = search.toLowerCase();
-      return item?.name?.toLowerCase().includes(searchText) || item?.sr_no?.toLowerCase().includes(searchText);
-    });
-  }, [deaths, search]);
-
-  const totalPages = Math.ceil(filteredDeath.length / itemsPerPage);
-  const paginatedDeath = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredDeath.slice(start, start + itemsPerPage);
-  }, [filteredDeath, currentPage]);
+  /* ------------------ Pagination (server-driven) ------------------ */
+  const totalPages = Math.ceil(totalCount / itemsPerPage);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6">
@@ -209,7 +214,9 @@ export default function DeathManagement() {
               <tbody className="divide-y divide-gray-100">
                 {loading ? (
                   <tr><td colSpan="6" className="py-12 text-center">Loading...</td></tr>
-                ) : paginatedDeath.map((item) => (
+                ) : deaths.length === 0 ? (
+                  <tr><td colSpan="6" className="py-12 text-center text-sm text-gray-500">No records found</td></tr>
+                ) : deaths.map((item) => (
                   <tr key={extractId(item)} className="hover:bg-purple-50 transition-colors">
                     <td className="px-4 py-4 text-sm font-medium">{item.sr_no}</td>
                     <td className="px-4 py-4 text-sm font-bold text-gray-800">{item.name}</td>
