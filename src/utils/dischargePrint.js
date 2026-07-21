@@ -5,6 +5,9 @@ const PRINT_STYLES = `
     size: A4; 
     margin: 0; 
   }
+    .top-space-div{
+    height:50pt;
+    }
   body { 
     font-family: Arial, Helvetica, sans-serif; 
     font-size: 11pt; 
@@ -169,6 +172,7 @@ const generatePrintContent = (d) => {
       </head>
       <body>
         <div class="page-container page-break first-page">
+        <div class='top-space-div'></div>
           <table class="main-table">
             <colgroup>
               <col style="width: 32%;" />
@@ -248,7 +252,7 @@ const generatePrintContent = (d) => {
             <thead>
               <tr style="background-color: #eee">
                 <th style="border: 1px solid black; padding: 6px; width: 50px">SR</th>
-                <th style="border: 1px solid black; padding: 6px">MEDICINE</th>
+                <th style="border: 1px solid black; padding: 6px; width:50% !important;">MEDICINE</th>
                 <th style="border: 1px solid black; padding: 6px">MEAL TIME</th>
                 <th style="border: 1px solid black; padding: 6px">DOSAGE</th>
                 <th style="border: 1px solid black; padding: 6px; width: 60px">QTY</th>

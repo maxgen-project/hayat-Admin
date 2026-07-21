@@ -197,7 +197,9 @@ const FitnessView = () => {
         </button>
       </div>
 
+
       <div className="certificate-container w-full max-w-[850px] bg-white shadow-lg overflow-hidden p-4 md:p-8 scrollbar-hide">
+        <div className='h-[150pt]'></div>
         <table className="table-certificate">
           <colgroup>
             <col className="col-label" />
