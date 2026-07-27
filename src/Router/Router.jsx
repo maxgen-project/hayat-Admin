@@ -4,7 +4,7 @@ import { Navigate, createBrowserRouter, RouterProvider } from "react-router-dom"
 import Layout from "../components/Layout";
 import RequireAuth from "../components/RequireAuth";
 import { getAuth } from "../services/auth.services";
-
+import PaymentHistory from "../Opd/PaymentHistory.jsx";
 /* ===================== AUTH ===================== */
 const Login = lazy(() => import("../Pages/Login"));
 
@@ -531,6 +531,14 @@ const router = createBrowserRouter([
         element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <Opd />
+          </RoleRoute>
+        ),
+      },
+       {
+        path: "payment-history",
+        element: withSuspense(
+          <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
+            <PaymentHistory />
           </RoleRoute>
         ),
       },

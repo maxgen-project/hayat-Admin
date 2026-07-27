@@ -28,7 +28,7 @@ export default function Bed() {
 
   // pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
+  const itemsPerPage = 24;
 
   // Add this inside your component, before the return statement
   const resetForm = () => {
@@ -170,13 +170,7 @@ export default function Bed() {
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4 bg-white px-4 py-2 rounded-lg shadow-sm hover:shadow-md transition-all"
-        >
-          <ArrowLeft size={18} />
-          <span>Back</span>
-        </button>
+       
         <div className="flex justify-between items-center">
           <h1 className="text-4xl font-bold text-gray-800">Bed Management</h1>
           {/* <button
@@ -311,28 +305,35 @@ export default function Bed() {
             <table className="min-w-full">
               <thead>
                 <tr className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b border-gray-200">
-                  <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Name</th>
-                  <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Bed Number</th>
-                  <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Status</th>
-                  <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Action</th>
+                  <th className="px-3  py-2 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Name</th>
+                  <th className="px-3  py-2 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Bed Number</th>
+                  <th className="px-3  py-2 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                  <th className="px-3  py-2 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {loading ? (
                   <tr>
-                    <td colSpan="7" className="py-8 text-center text-sm text-gray-500">Loading...</td>
+                    <td colSpan="7" className=" py-1 text-center text-sm text-gray-500">Loading...</td>
                   </tr>
                 ) : paginatedBed.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="py-8 text-center text-sm text-gray-500">No Bed found</td>
+                    <td colSpan="7" className=" py-1 text-center text-sm text-gray-500">No Bed found</td>
                   </tr>
                 ) : (
                   paginatedBed.map((fcItem) => (
-                    <tr key={extractId(fcItem)} className="hover:bg-purple-50 transition-colors">
-                      <td className="px-3 py-3 text-sm text-gray-800 font-medium">{fcItem.name || "-"}</td>
-                      <td className="px-3 py-3 text-sm text-gray-600">{fcItem.bed_number || "-"}</td>
-                      <td className={`px-3 py-3 text-sm font-bold text-gray-600 ${fcItem.status === "occupied" ? "text-red-500" : "text-green-500"}`}>{fcItem.status || "-"}</td>
-                      <td className="px-3 py-3">
+                    <tr
+                      key={extractId(fcItem)}
+                      className={`transition-colors ${
+                        fcItem.status === "occupied"
+                          ? "bg-red-50 hover:bg-red-100"
+                          : "bg-green-50 hover:bg-green-100"
+                      }`}
+                    >
+                      <td className="px-3 py-1  text-sm text-gray-800 font-medium">{fcItem.name || "-"}</td>
+                      <td className="px-3 py-1  text-sm text-gray-600">{fcItem.bed_number || "-"}</td>
+                      <td className={`px-3 py-1  text-sm font-bold ${fcItem.status === "occupied" ? "text-red-600" : "text-green-600"}`}>{fcItem.status || "-"}</td>
+                      <td className="px-3 py-1 ">
                         <div className="flex gap-1">
                           {actionButtons(fcItem).map((btn, i) => {
                             const Icon = btn.icon;
@@ -340,7 +341,7 @@ export default function Bed() {
                               <button
                                 key={i}
                                 onClick={btn.onClick}
-                                className={`${btn.color} text-white p-1.5 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md`}
+                                className={`${btn.color} text-white p-1 text-xs rounded-lg shadow-sm transition-all duration-200 hover:shadow-md`}
                                 title={btn.label}
                               >
                                 {btn.label}

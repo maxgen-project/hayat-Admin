@@ -1,14 +1,53 @@
-fitness certificate - done
-discharge certificate - done
-ipd list - done
-scalp list - admited discharge filter remain
-medical certificate
-death certificates
-birth certificate
-expanditure certificate
-refer certificate
+# Hayat Plus Project - Bug Fix & Enhancement Checklist
 
+## Pending Tasks
 
+- [x] Hayat Plus project setup completed
+- [x] Add back button on every page
+- [x] Staff serial numbers are not matching (same as mobile app)
+- [ ] Lab total calculation issue:
+  - Paid amount calculation issue
+  - Balance calculation issue
+  - Support payment in 2-3 steps
+- [x] Lab services should be visible only after lab login (authority based)
+- [ ] Hospital services should be visible in hospital login only
+- [x] Bed management should be available on one screen (currently taking 2-3 pages)
+- [x] Box color issue (Green and Red)
+- [x] Staff transaction:
+  - Make transaction bold
+  - Show one transaction per line
+  - Latest transaction should appear on top
+- [x] UHID and mobile number search not working
+- [ ] Prescription Rx edit app dropdown issue
+- [ ] OPD calculation:
+  - Today's collection
+  - Today's page calculation
+- [x] OPD payment history is not opening
+- [x] Print receipt should exactly match mobile app format
+- [x] BP CURSER slash "/" issue
+- [ ] Chief complaints and vitals font size should be same on screen
+- [ ] 80% issue
+- [ ] RX list improvements
+- [ ] Chief complaints cursor should stay in first space after Enter
+- [ ] Diagnosis should move on Enter key
+- [ ] Visit pad sequence should match Update OPD sequence
+- [ ] Chief complaints vitals examination issue
+- [ ] BP cursor issue
+- [ ] Right side menu column is not showing (OPD menu issue)
+- [ ] Chief complaints minimum duration not submitted:
+  - No opinion should not appear
+  - Empty field should remain blank
+- [ ] Sequence issue in Rx diet advice notes next visit
+- [ ] Remove unwanted "Ek Aur Notes" column
+- [ ] RS BL CLEAR CVS CNS P formatting issue
+- [ ] RX visit pad issue
+- [ ] Advice should work on single click 
+- [ ] Visit pad print issue
+- [ ] Timeline issue
+- [ ] Discharge certificate RS CVS CNS PA issue
+- [ ] Remove extra words after single line click
+- [x] View discharge certificate issue
+  
 # Project Name
 
 ## 🌐 Live Demo

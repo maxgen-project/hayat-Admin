@@ -184,13 +184,7 @@ export default function Medicine() {
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4 bg-white px-4 py-2 rounded-lg shadow-sm hover:shadow-md transition-all"
-        >
-          <ArrowLeft size={18} />
-          <span>Back</span>
-        </button>
+      
         <div className="flex justify-between items-center">
           <h1 className="text-4xl font-bold text-gray-800">Medicine Management</h1>
           <button

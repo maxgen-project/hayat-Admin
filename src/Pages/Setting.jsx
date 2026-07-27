@@ -314,13 +314,7 @@ export default function AdminProfile() {
       <div className="max-w-3xl mx-auto">
         {/* Header with Back Button */}
         <div className="flex items-center gap-4 mb-6">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 bg-white px-4 py-2 rounded-lg shadow-sm hover:shadow-md transition-all"
-          >
-            <ArrowLeft size={18} />
-            <span>Back</span>
-          </button>
+         
           <h1 className="text-3xl font-bold text-gray-800">My Profile</h1>
         </div>
 

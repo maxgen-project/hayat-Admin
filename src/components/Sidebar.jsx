@@ -19,6 +19,7 @@ const ALL_MENUS = [
   { name: "Dashboard", path: "/dashboard", icon: Home, roles: ["superadmin", "accountant", "subadmin"] },
   { name: "Home", path: "/home", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
     { name: "OPD", path: "/opd", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
+    { name: "Payment History", path: "/payment-history", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
   { name: "IPD", path: "/ipd", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
   { name: "Certificates", path: "/certificates", icon: Users, roles: ["superadmin"] },
 

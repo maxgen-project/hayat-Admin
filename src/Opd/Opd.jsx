@@ -145,80 +145,91 @@ export default function Opd() {
   };
 
   /* ------------------ Print Function ------------------ */
-  const handlePrintDetail = async (opdId) => {
-    try {
-      const res = await getOpdById(opdId);
-      let opd = res.data;
+const handlePrintDetail = async (opdId) => {
+  try {
+    const res = await getOpdById(opdId);
+    let opd = res.data;
 
-      const amountInWords = (num) => {
-        const a = ['','One ','Two ','Three ','Four ', 'Five ','Six ','Seven ','Eight ','Nine ','Ten ','Eleven ','Twelve ','Thirteen ','Fourteen ','Fifteen ','Sixteen ','Seventeen ','Eighteen ','Nineteen '];
-        const b = ['', '', 'Twenty','Thirty','Forty','Fifty', 'Sixty','Seventy','Eighty','Ninety'];
-        if ((num = num.toString()).length > 9) return 'overflow';
-        let n = ('000000000' + num).substr(-9).match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/);
-        if (!n) return '';
-        let str = '';
-        str += (n[1] != 0) ? (a[Number(n[1])] || b[n[1][0]] + ' ' + a[n[1][1]]) + 'Crore ' : '';
-        str += (n[2] != 0) ? (a[Number(n[2])] || b[n[2][0]] + ' ' + a[n[2][1]]) + 'Lakh ' : '';
-        str += (n[3] != 0) ? (a[Number(n[3])] || b[n[3][0]] + ' ' + a[n[3][1]]) + 'Thousand ' : '';
-        str += (n[4] != 0) ? (a[Number(n[4])] || b[n[4][0]] + ' ' + a[n[4][1]]) + 'Hundred ' : '';
-        str += (n[5] != 0) ? ((str != '') ? 'and ' : '') + (a[Number(n[5])] || b[n[5][0]] + ' ' + a[n[5][1]]) + 'Rupees Only' : 'Rupees Only';
-        return str;
-      };
+    const amountInWords = (num) => {
+      const a = ['','One ','Two ','Three ','Four ', 'Five ','Six ','Seven ','Eight ','Nine ','Ten ','Eleven ','Twelve ','Thirteen ','Fourteen ','Fifteen ','Sixteen ','Seventeen ','Eighteen ','Nineteen '];
+      const b = ['', '', 'Twenty','Thirty','Forty','Fifty', 'Sixty','Seventy','Eighty','Ninety'];
+      if ((num = num.toString()).length > 9) return 'overflow';
+      let n = ('000000000' + num).substr(-9).match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/);
+      if (!n) return '';
+      let str = '';
+      str += (n[1] != 0) ? (a[Number(n[1])] || b[n[1][0]] + ' ' + a[n[1][1]]) + 'Crore ' : '';
+      str += (n[2] != 0) ? (a[Number(n[2])] || b[n[2][0]] + ' ' + a[n[2][1]]) + 'Lakh ' : '';
+      str += (n[3] != 0) ? (a[Number(n[3])] || b[n[3][0]] + ' ' + a[n[3][1]]) + 'Thousand ' : '';
+      str += (n[4] != 0) ? (a[Number(n[4])] || b[n[4][0]] + ' ' + a[n[4][1]]) + 'Hundred ' : '';
+      str += (n[5] != 0) ? ((str != '') ? 'and ' : '') + (a[Number(n[5])] || b[n[5][0]] + ' ' + a[n[5][1]]) + 'Rupees Only' : 'Rupees Only';
+      return str;
+    };
 
-      const printWindow = window.open("", "_blank", "width=900,height=650");
+    const printWindow = window.open("", "_blank", "width=900,height=650");
 
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>OPD Receipt - ${opd.patient_name}</title>
-            <style>
-              @page { margin: 10mm; size: auto; }
-              body { font-size: 12px; color: #333; margin: 0; padding: 20px; }
-              .patient-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
-              .patient-title { font-size: 16px; font-weight: 700; color: #1e293b; text-transform: uppercase; margin-bottom: 8px; }
-              .header-flex { display: flex; justify-content: space-between; line-height: 1.6; }
-              .col-left { flex: 1; }
-              .col-right { flex: 1; text-align: right; }
-              .label { color: #64748b; font-weight: 500; }
-              .value { color: #1e293b; font-weight: 600; }
-              table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-              th { background-color: #bae6fd; color: #0369a1; padding: 10px; border: 1px solid #7dd3fc; font-weight: 700; text-transform: uppercase; font-size: 11px; }
-              td { padding: 10px; border: 1px solid #e2e8f0; text-align: center; font-size: 13px; }
-              .text-left { text-align: left; }
-              .summary-box { text-align: right; margin-top: 10px; }
-              .in-words { text-align: left; font-style: italic; color: #64748b; margin-bottom: 15px; font-size: 11px; }
-              .amount-line { margin-bottom: 5px; font-size: 14px; }
-              .total-line { font-size: 16px; font-weight: 800; color: #000; margin-top: 5px; }
-              .footer { margin-top: 50px; display: flex; justify-content: space-between; align-items: flex-end; }
-              .signature-area { text-align: center; min-width: 200px; }
-              .dr-name { font-weight: 700; color: #1e3a8a; font-size: 14px; border-top: 1px dashed #cbd5e1; padding-top: 5px; }
-              .sign-label { font-size: 9px; color: #94a3b8; letter-spacing: 1px; text-transform: uppercase; }
-            </style>
-          </head>
-          <body onload="window.print(); window.close();">
-          <div style="height: 150px;"></div> 
-            <div class="patient-card">
-              <div class="patient-title">${opd.patient_name} (${opd.age} / ${opd.gender})</div>
-              <div class="header-flex">
-                <div class="col-left">
-                  <div><span class="label">Mobile:</span> <span class="value">${opd.mobile_no}</span></div>
-                  <div><span class="label">Address:</span> <span class="value">${opd.address || '-'}</span></div>
-                  <div><span class="label">UHID:</span> <span class="value">P${opd.opd_data || opd.id}</span></div>
-                </div>
-                <div class="col-right">
-                  <div><span class="label">Date:</span> <span class="value">${opd.date || opd.datetime?.split(' ')[0]}</span></div>
-                  <div><span class="label">Bill No:</span> <span class="value">${opd.opd_data || opd.id}</span></div>
-                  <div><span class="label">Dr:</span> <span class="value">Dr. ${opd.doctor_data?.doctor_name}</span></div>
-                </div>
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>OPD Receipt - ${opd.patient_name}</title>
+          <style>
+            @page { margin: 10mm; size: auto; }
+            html, body { height: 100%; }
+            body { 
+              font-family: Arial, Helvetica, sans-serif; 
+              font-size: 12px; 
+              color: #000; 
+              margin: 0; 
+              padding: 20px; 
+              // min-height: 100vh;
+              display: flex;
+              flex-direction: column;
+            }
+            .receipt-box { border: 1px solid #000; }
+            .header-row { display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #000; }
+            .header-left, .header-right { font-size: 12px; font-weight: 700; color: #000; }
+            .header-right { text-align: right; }
+            .header-left div, .header-right div { margin-bottom: 2px; }
+
+            table { width: 100%; border-collapse: collapse; }
+            th { background-color: #595959; color: #fff; padding: 8px; border: 1px solid #000; font-weight: 700; font-size: 12px; }
+            td { padding: 8px; border: 1px solid #000; text-align: center; font-size: 12px; color: #000; }
+            .text-left { text-align: left; }
+.bg-header {
+background-color: #595959;
+}
+            .details-section { padding: 10px 14px; font-size: 12px; }
+            .details-section div { margin-bottom: 4px; font-weight: 700; color: #000; }
+
+            .signature-area { 
+              margin-top: auto; 
+              text-align: right; 
+              padding-top: 60px;
+            }
+            .signature-line { display: inline-block; border-top: 1px solid #000; width: 160px; margin-bottom: 4px; }
+            .signature-label { font-weight: 700; color: #000; font-size: 11px; letter-spacing: 0.5px; }
+          </style>
+        </head>
+        <body onload="window.print(); window.close();">
+          <div style="height: 150px;"></div>
+
+          <div class="receipt-box">
+            <div class="header-row">
+              <div class="header-left">
+                <div>(${opd.age})${opd.patient_name} (${opd.age}/${opd.gender?.toLowerCase()})</div>
+                <div>${opd.mobile_no}</div>
+              </div>
+              <div class="header-right">
+                <div>DATE: ${opd.date || opd.datetime?.split(' ')[0]} ${opd.datetime?.split(' ')[1] || ''}</div>
+                <div>${opd.address || '-'}</div>
               </div>
             </div>
 
             <table>
               <thead>
                 <tr>
-                  <th width="10%">S.No</th>
-                  <th width="65%" class="text-left">Service Description</th>
-                  <th width="25%">Amount</th>
+                  <th width="15%" class="bg-header">Sr. No</th>
+                  <th width="60%" class="bg-header">Services Particulars</th>
+                  <th width="25%" class="bg-header">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -226,38 +237,37 @@ export default function Opd() {
                   opd.service_id?.map((service, index) => `
                     <tr>
                       <td>${index + 1}</td>
-                      <td class="text-left">${service.service_name}</td>
-                      <td>₹${service.service_price?.toFixed(2)}</td>
+                      <td>${service.service_name}</td>
+                      <td>Rs. ${service.service_price?.toFixed(2)}</td>
                     </tr>
                   `).join("") || ""
                 }
               </tbody>
             </table>
 
-            <div class="summary-box">
-              <div class="in-words">In Words: ${amountInWords(opd.total_amount || 0)}</div>
-              <div class="amount-line"><span class="label">Billed Amount:</span> <span class="value">₹${opd.total_amount?.toFixed(2)}</span></div>
-              <div class="total-line"><span class="label">Received Amount:</span> ₹${opd.total_amount?.toFixed(2)}</div>
-              <div style="font-size: 11px; color: #64748b; margin-top: 5px;">Payment Method: Cash / Pay: cash</div>
+            <div class="details-section">
+              <div>IN WORDS: ${amountInWords(opd.total_amount || 0)}</div>
+              <div>BILLED AMOUNT: ₹${opd.total_amount?.toFixed(2)}/-</div>
+              <div>RECEIVED AMOUNT: ₹${opd.total_amount?.toFixed(2)}/-</div>
+              <div>PAYMENT METHOD: cash</div>
+              <div>DOCTOR: Dr ${opd.doctor_data?.doctor_name}</div>
             </div>
+          </div>
 
-            <div class="footer">
-              <div style="color: #94a3b8; font-size: 11px;">Thank you. Get well soon!</div>
-              <div class="signature-area">
-                <div class="dr-name">Dr. ${opd.doctor_data?.doctor_name}</div>
-                <div class="sign-label">Authorized Medical Officer</div>
-              </div>
-            </div>
-          </body>
-        </html>
-      `);
+          <div class="signature-area">
+            <div class="signature-line"></div>
+            <div class="signature-label">SIGNATURE</div>
+          </div>
+        </body>
+      </html>
+    `);
 
-      printWindow.document.close();
-    } catch (err) {
-      console.error("Print failed", err);
-      alert("Unable to print OPD details");
-    }
-  };
+    printWindow.document.close();
+  } catch (err) {
+    console.error("Print failed", err);
+    alert("Unable to print OPD details");
+  }
+};
 
   /* ------------------ Delete ------------------ */
   const handleDelete = async (opd) => {
@@ -364,9 +374,9 @@ export default function Opd() {
                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                  Payments
                </button>
-               <a href="#" className="flex items-center gap-1 text-gray-500 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 transition-all">
+              <button onClick={() => navigate("/payment-history")} className="flex items-center gap-1 text-gray-500 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 transition-all">
                  Full History &rarr;
-               </a>
+               </button>
              </div>
           </div>
 

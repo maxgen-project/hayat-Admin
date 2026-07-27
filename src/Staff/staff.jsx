@@ -152,7 +152,7 @@ export default function Staff() {
               <thead>
                 <tr className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b border-gray-200">
                   <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    NO
+                    SR. NO
                   </th>
                   <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     Name
@@ -195,7 +195,7 @@ export default function Staff() {
                       className="hover:bg-purple-50 transition-colors"
                     >
                       <td className="px-4 py-4 text-sm text-gray-700 font-medium">
-                        {(currentPage - 1) * itemsPerPage + index + 1}
+                        {staffItem.sr_no}
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-3">

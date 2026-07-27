@@ -199,13 +199,7 @@ export default function Roles() {
         {/* Top Back Nav & Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <button
-              onClick={() => navigate(-1)}
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-2 bg-white px-4 py-2 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 border border-gray-100 font-medium"
-            >
-              <ArrowLeft size={16} />
-              <span>Back</span>
-            </button>
+           
             <h1 className="text-4xl font-extrabold text-gray-800 tracking-tight flex items-center gap-2">
               <Shield className="text-indigo-600" size={36} />
               User & Access Management
