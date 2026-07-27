@@ -10,7 +10,7 @@
   - Balance calculation issue
   - Support payment in 2-3 steps
 - [x] Lab services should be visible only after lab login (authority based)
-- [ ] Hospital services should be visible in hospital login only
+- [x] Hospital services should be visible in hospital login only
 - [x] Bed management should be available on one screen (currently taking 2-3 pages)
 - [x] Box color issue (Green and Red)
 - [x] Staff transaction:

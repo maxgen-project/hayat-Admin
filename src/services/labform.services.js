@@ -41,3 +41,14 @@ export const deleteLabForm = async (id) => {
   await api.delete(`${LABFORM_BASE}/${id}/`);
   return true;
 };
+export const addLabPayment = async (labId, payload) => {
+  const response = await api.post(`/labform_update/${labId}/payment/`, payload);
+  return response.data;
+};
+
+export const deleteLabPayment = async (labId, index) => {
+  const response = await api.delete(
+    `/labform_update/${labId}/update_payment/${index}/`
+  );
+  return response.data;
+};
