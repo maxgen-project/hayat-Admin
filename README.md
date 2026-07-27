@@ -5,7 +5,7 @@
 - [x] Hayat Plus project setup completed
 - [x] Add back button on every page
 - [x] Staff serial numbers are not matching (same as mobile app)
-- [ ] Lab total calculation issue:
+- [x] Lab total calculation issue:
   - Paid amount calculation issue
   - Balance calculation issue
   - Support payment in 2-3 steps
