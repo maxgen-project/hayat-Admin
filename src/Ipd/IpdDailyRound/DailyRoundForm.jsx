@@ -1,40 +1,42 @@
-import React, { useState, useEffect } from 'react';
-import { createIpdDailyRound } from '../../services/ipd.services';
-import { getStaff } from '../../services/staff.services';
-import DailyChiefComplaints from './DailyRoundChiefComplaint';
-import DailyExamination from './DailyExamination';
-import DailyGivenTreatment from './DailyGivenTreatment';
+import React, { useState, useEffect } from "react";
+import { createIpdDailyRound } from "../../services/ipd.services";
+import { getStaff } from "../../services/staff.services";
+import DailyChiefComplaints from "./DailyRoundChiefComplaint";
+import DailyExamination from "./DailyExamination";
+import DailyGivenTreatment from "./DailyGivenTreatment";
 
 const getCurrentDateTimeLocal = () => {
   const now = new Date();
   const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 };
 
 const DailyRoundForm = ({ ipdId, onCancel, onSubmitSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [staffList, setStaffList] = useState([]);
-  
+
   // Form state
   const [formData, setFormData] = useState({
-    ipd_data: ipdId ? parseInt(ipdId) : '',
-    staff_data: '',
+    ipd_data: ipdId ? parseInt(ipdId) : "",
+    staff_data: "",
     datetime: getCurrentDateTimeLocal(),
-    special_notes: '',
+    special_notes: "",
   });
 
   // Child component states
   const [dailyChiefComplaints, setDailyChiefComplaints] = useState([]);
-  const [dailyExamination, setDailyExamination] = useState([{
-    BP: '',
-    PR: '',
-    SPO2: '',
-    date_time: getCurrentDateTimeLocal()
-  }]);
+  const [dailyExamination, setDailyExamination] = useState([
+    {
+      BP: "",
+      PR: "",
+      SPO2: "",
+      date_time: getCurrentDateTimeLocal(),
+    },
+  ]);
   const [dailyGivenTreatment, setDailyGivenTreatment] = useState([]);
 
   useEffect(() => {
@@ -44,32 +46,32 @@ const DailyRoundForm = ({ ipdId, onCancel, onSubmitSuccess }) => {
   const fetchStaffList = async () => {
     try {
       const response = await getStaff();
-      const staffData =  response;
+      const staffData = response;
       setStaffList(staffData);
     } catch (error) {
-      console.error('Error fetching staff list:', error);
-      alert('Failed to fetch staff list');
+      console.error("Error fetching staff list:", error);
+      alert("Failed to fetch staff list");
     }
   };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
 
     // Sync datetime into all daily_examination entries
-    if (name === 'datetime') {
-      setDailyExamination(prev =>
-        prev.map(exam => ({ ...exam, date_time: value }))
+    if (name === "datetime") {
+      setDailyExamination((prev) =>
+        prev.map((exam) => ({ ...exam, date_time: value })),
       );
     }
   };
 
   const handleSubmit = async () => {
     if (!formData.staff_data) {
-      alert('Please select a staff member');
+      alert("Please select a staff member");
       return;
     }
 
@@ -81,22 +83,21 @@ const DailyRoundForm = ({ ipdId, onCancel, onSubmitSuccess }) => {
       special_notes: formData.special_notes,
       daily_chief_complaints: dailyChiefComplaints,
       daily_examination: dailyExamination,
-      daily_given_treatment: dailyGivenTreatment
+      daily_given_treatment: dailyGivenTreatment,
     };
 
-    console.log('Submitting payload:', payload);
+    console.log("Submitting payload:", payload);
 
     setLoading(true);
     try {
       const response = await createIpdDailyRound(payload);
-      console.log('Create daily round response:', response);
-      
-      alert('Daily round created successfully!');
+      console.log("Create daily round response:", response);
+
+      alert("Daily round created successfully!");
       onSubmitSuccess();
-      
     } catch (error) {
-      console.error('Error creating daily round:', error);
-      alert('Failed to create daily round');
+      console.error("Error creating daily round:", error);
+      alert("Failed to create daily round");
     } finally {
       setLoading(false);
     }
@@ -112,13 +113,25 @@ const DailyRoundForm = ({ ipdId, onCancel, onSubmitSuccess }) => {
             className="p-1 hover:bg-gray-100 rounded-full transition-colors flex items-center justify-center"
             title="Back to Round List"
           >
-            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            <svg
+              className="w-5 h-5 text-gray-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              />
             </svg>
           </button>
-          <h3 className="text-base font-semibold text-gray-800 m-0">New Daily Round</h3>
+          <h3 className="text-base font-semibold text-gray-800 m-0">
+            New Daily Round
+          </h3>
         </div>
-        
+
         <div className="space-y-4">
           <div className="flex items-center gap-4">
             <label className="text-sm font-semibold text-gray-800 whitespace-nowrap min-w-[140px]">
@@ -133,15 +146,17 @@ const DailyRoundForm = ({ ipdId, onCancel, onSubmitSuccess }) => {
                 className="w-full border border-gray-300 rounded-lg px-3 py-1 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-white"
               >
                 <option value="">Select Staff Member</option>
-                {staffList.map((staff) => (
-                  <option key={staff.id} value={staff.id}>
-                    {staff.staff_name}
-                  </option>
-                ))}
+                {staffList
+                  .filter((s) => s.type === "Medical")
+                  .map((staff) => (
+                    <option key={staff.id} value={staff.id}>
+                      {staff.staff_name}
+                    </option>
+                  ))}
               </select>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-4">
             <label className="text-sm font-semibold text-gray-800 whitespace-nowrap min-w-[140px]">
               Date & Time
@@ -156,7 +171,7 @@ const DailyRoundForm = ({ ipdId, onCancel, onSubmitSuccess }) => {
               />
             </div>
           </div>
-          
+
           <div className="flex items-center gap-4">
             <label className="text-sm font-semibold text-gray-800 whitespace-nowrap min-w-[140px]">
               Special Notes
@@ -213,7 +228,7 @@ const DailyRoundForm = ({ ipdId, onCancel, onSubmitSuccess }) => {
               Creating...
             </>
           ) : (
-            'Create Daily Round'
+            "Create Daily Round"
           )}
         </button>
       </div>

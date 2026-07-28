@@ -277,7 +277,15 @@ export const createDiet = async (payload) => {
   return response.data;
 };
 
-export const medicine = async () => {
+export const medicine = async (type) => {
+  // If "All" is passed, call API without pagination param — single call, all data
+  if (type === "All") {
+    const response = await api.get(`/medicine/`);
+    const data = response.data;
+    return Array.isArray(data.data) ? data.data : data;
+  }
+
+  // Default: paginated loop (existing behavior)
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -295,7 +303,7 @@ export const medicine = async () => {
     if (page > 500) break; // Safety break
   }
   return allResults;
-}
+};
 
 export const createMedicine = async (payload) => {
   const response = await api.post(`/medicine/`, payload);

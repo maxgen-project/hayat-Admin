@@ -12,7 +12,7 @@ export default function OpdExaminationUpdate({ id }) {
     PA: "Soft non tender",
     opinion: "",
   });
-  
+
   // Ref to track latest examination for the global save event
   const examinationRef = useRef(examination);
   useEffect(() => { examinationRef.current = examination; }, [examination]);
@@ -35,7 +35,7 @@ export default function OpdExaminationUpdate({ id }) {
     const handleGlobalSave = () => handleSave(true);
     window.addEventListener('opd_save_all_requested', handleGlobalSave);
     return () => window.removeEventListener('opd_save_all_requested', handleGlobalSave);
-  }, [id]); 
+  }, [id]);
 
   const fetchExamination = async () => {
     try {
@@ -73,7 +73,7 @@ export default function OpdExaminationUpdate({ id }) {
 
       await updateOpd(id, payload);
       setSavedExamination(payload.examination);
-      
+
       if (!isSilent) {
         // Focus back to RS field after save
         setTimeout(() => {
@@ -105,8 +105,8 @@ export default function OpdExaminationUpdate({ id }) {
   const handleKeyDown = (e, nextField) => {
     if (e.key === 'Enter') {
       e.preventDefault(); // Prevent form submission
-      
-      switch(nextField) {
+
+      switch (nextField) {
         case 'cvs':
           cvsRef.current?.focus();
           break;
@@ -138,101 +138,105 @@ export default function OpdExaminationUpdate({ id }) {
 
   /* ================= UI ================= */
   return (
-    <div className="w-full px-6 py-1">
-        <>
+    <div className="border-b pb-4 px-[24px]">
+      <div className="flex items-start gap-4">
+        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">
+          Examination
+        </h3>
 
-          {/* EXAMINATION FORM - Inline title + fields */}
-          <div className="">
-            <div className="flex items-start gap-4">
-              {/* Title - inline */}
-              <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Examination</h2>
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-3">
+          {/* RS */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              RS
+            </label>
+            <input
+              ref={rsRef}
+              type="text"
+              value={examination.RS}
+              onChange={(e) =>
+                setExamination({ ...examination, RS: e.target.value })
+              }
+              onKeyDown={(e) => handleKeyDown(e, 'cvs')}
+              placeholder={placeholders.RS}
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+              autoFocus
+            />
+          </div>
 
-              {/* Input fields row */}
-              <div className="flex-1 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
-              {/* RS */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.RS ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
-                <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">RS</span>
-                <input
-                  ref={rsRef}
-                  type="text"
-                  value={examination.RS}
-                  onChange={(e) =>
-                    setExamination({ ...examination, RS: e.target.value })
-                  }
-                  onKeyDown={(e) => handleKeyDown(e, 'cvs')}
-                  placeholder={placeholders.RS}
-                  className={`w-full outline-none text-sm bg-transparent ${examination.RS ? 'text-blue-700 font-bold' : 'text-gray-700'}`}
-                  autoFocus
-                />
-              </div>
+          {/* CVS */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              CVS
+            </label>
+            <input
+              ref={cvsRef}
+              type="text"
+              value={examination.CVS}
+              onChange={(e) =>
+                setExamination({ ...examination, CVS: e.target.value })
+              }
+              onKeyDown={(e) => handleKeyDown(e, 'cns')}
+              placeholder={placeholders.CVS}
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+            />
+          </div>
 
-              {/* CVS */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.CVS ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
-                <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">CVS</span>
-                <input
-                  ref={cvsRef}
-                  type="text"
-                  value={examination.CVS}
-                  onChange={(e) =>
-                    setExamination({ ...examination, CVS: e.target.value })
-                  }
-                  onKeyDown={(e) => handleKeyDown(e, 'cns')}
-                  placeholder={placeholders.CVS}
-                  className={`w-full outline-none text-sm bg-transparent ${examination.CVS ? 'text-blue-700 font-bold' : 'text-gray-700'}`}
-                />
-              </div>
+          {/* CNS */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              CNS
+            </label>
+            <input
+              ref={cnsRef}
+              type="text"
+              value={examination.CNS}
+              onChange={(e) =>
+                setExamination({ ...examination, CNS: e.target.value })
+              }
+              onKeyDown={(e) => handleKeyDown(e, 'pa')}
+              placeholder={placeholders.CNS}
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+            />
+          </div>
 
-              {/* CNS */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.CNS ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
-                <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">CNS</span>
-                <input
-                  ref={cnsRef}
-                  type="text"
-                  value={examination.CNS}
-                  onChange={(e) =>
-                    setExamination({ ...examination, CNS: e.target.value })
-                  }
-                  onKeyDown={(e) => handleKeyDown(e, 'pa')}
-                  placeholder={placeholders.CNS}
-                  className={`w-full outline-none text-sm bg-transparent ${examination.CNS ? 'text-blue-700 font-bold' : 'text-gray-700'}`}
-                />
-              </div>
+          {/* PA */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              PA
+            </label>
+            <input
+              ref={paRef}
+              type="text"
+              value={examination.PA}
+              onChange={(e) =>
+                setExamination({ ...examination, PA: e.target.value })
+              }
+              onKeyDown={(e) => handleKeyDown(e, 'opinion')}
+              placeholder={placeholders.PA}
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+            />
+          </div>
 
-              {/* PA */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.PA ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
-                <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">PA</span>
-                <input
-                  ref={paRef}
-                  type="text"
-                  value={examination.PA}
-                  onChange={(e) =>
-                    setExamination({ ...examination, PA: e.target.value })
-                  }
-                  onKeyDown={(e) => handleKeyDown(e, 'opinion')}
-                  placeholder={placeholders.PA}
-                  className={`w-full outline-none text-sm bg-transparent ${examination.PA ? 'text-blue-700 font-bold' : 'text-gray-700'}`}
-                />
-              </div>
-
-              {/* OPINION */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.opinion ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
-                <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Opinion</span>
-                <input
-                  ref={opinionRef}
-                  type="text"
-                  value={examination.opinion}
-                  onChange={(e) =>
-                    setExamination({ ...examination, opinion: e.target.value })
-                  }
-                  onKeyDown={(e) => handleKeyDown(e, 'save')}
-                  placeholder={placeholders.opinion}
-                  className={`w-full outline-none text-sm bg-transparent ${examination.opinion ? 'text-blue-700 font-bold' : 'text-gray-700'}`}
-                />
-            </div>
+          {/* OPINION */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              Opinion
+            </label>
+            <input
+              ref={opinionRef}
+              type="text"
+              value={examination.opinion}
+              onChange={(e) =>
+                setExamination({ ...examination, opinion: e.target.value })
+              }
+              onKeyDown={(e) => handleKeyDown(e, 'save')}
+              placeholder={placeholders.opinion}
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+            />
           </div>
         </div>
       </div>
-    </>
-  </div>
+    </div>
   );
 }

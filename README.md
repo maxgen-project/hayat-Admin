@@ -6,17 +6,17 @@
 - [x] Add back button on every page
 - [x] Staff serial numbers are not matching (same as mobile app)
 - [x] Lab total calculation issue:
-  - Paid amount calculation issue
-  - Balance calculation issue
-  - Support payment in 2-3 steps
+- [x] Paid amount calculation issue
+- [x] Balance calculation issue
+- [x] Support payment in 2-3 steps
 - [x] Lab services should be visible only after lab login (authority based)
 - [x] Hospital services should be visible in hospital login only
 - [x] Bed management should be available on one screen (currently taking 2-3 pages)
 - [x] Box color issue (Green and Red)
 - [x] Staff transaction:
-  - Make transaction bold
-  - Show one transaction per line
-  - Latest transaction should appear on top
+- [x] Make transaction bold
+- [x] Show one transaction per line
+- [x] Latest transaction should appear on top
 - [x] UHID and mobile number search not working
 - [ ] Prescription Rx edit app dropdown issue
 - [ ] OPD calculation:
@@ -25,17 +25,17 @@
 - [x] OPD payment history is not opening
 - [x] Print receipt should exactly match mobile app format
 - [x] BP CURSER slash "/" issue
-- [ ] Chief complaints and vitals font size should be same on screen
-- [ ] RX list improvements
-- [ ] Chief complaints cursor should stay in first space after Enter
+- [x] Chief complaints and vitals font size should be same on screen
+- [x] RX list improvements
+- [x] Chief complaints cursor should stay in first space after Enter
 - [ ] Diagnosis should move on Enter key
 - [ ] Visit pad sequence should match Update OPD sequence
-- [ ] Chief complaints vitals examination issue
+- [x] Chief complaints vitals examination issue
 - [x] BP cursor issue
 - [ ] Right side menu column is not showing (OPD menu issue)
-- [ ] Chief complaints minimum duration not submitted:
-  - No opinion should not appear
-  - Empty field should remain blank
+- [x] Chief complaints minimum duration not submitted:
+- [x] No opinion should not appear
+- [x] Empty field should remain blank
 - [ ] Sequence issue in Rx diet advice notes next visit
 - [ ] Remove unwanted "Ek Aur Notes" column
 - [ ] RS BL CLEAR CVS CNS P formatting issue
@@ -49,6 +49,8 @@
 
 - [x] BP Auto-Slash on Tab  
 - [x] In opd update Chief Complaints are not being added.
+- [x] IPD -> Round -> staff transactin shopuld show only medical staff name
+
 
 # Project Name
 

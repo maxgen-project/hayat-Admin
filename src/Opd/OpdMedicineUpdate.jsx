@@ -33,7 +33,7 @@ export default function OpdMedicineUpdate({ id }) {
     if (showAddDropdown && medicineHighlightIndex >= 0 && dropdownRef.current) {
       const container = dropdownRef.current;
       const activeItem = container.children[medicineHighlightIndex];
-      
+
       if (activeItem) {
         const itemTop = activeItem.offsetTop;
         const itemBottom = itemTop + activeItem.offsetHeight;
@@ -41,10 +41,8 @@ export default function OpdMedicineUpdate({ id }) {
         const containerBottom = containerTop + container.clientHeight;
 
         if (itemTop < containerTop) {
-          // Scroll up to show the top of the item
           container.scrollTop = itemTop;
         } else if (itemBottom > containerBottom) {
-          // Scroll down to show the bottom of the item
           container.scrollTop = itemBottom - container.clientHeight;
         }
       }
@@ -61,8 +59,7 @@ export default function OpdMedicineUpdate({ id }) {
     try {
       const res = await getOpdById(id);
       const opdData = Array.isArray(res.data) ? res.data[0] : res.data;
-      
-      // Transform the data
+
       const transformedMedicine = (opdData?.given_medicine || []).map((item, index) => {
         const rawMedData = item.medicine_data;
         const extractedId = typeof rawMedData === "object" && rawMedData !== null ? rawMedData.id : rawMedData;
@@ -79,7 +76,7 @@ export default function OpdMedicineUpdate({ id }) {
           intake_type: item.intake_type,
         };
       });
-      
+
       setOpd({
         ...opdData,
         given_medicine: transformedMedicine,
@@ -92,7 +89,7 @@ export default function OpdMedicineUpdate({ id }) {
   // 🔹 FETCH MASTER MEDICINE
   const fetchMedicine = async () => {
     try {
-      const res = await medicine();
+      const res = await medicine("All");
       let data = [];
 
       if (Array.isArray(res)) {
@@ -102,9 +99,10 @@ export default function OpdMedicineUpdate({ id }) {
       } else if (Array.isArray(res.data)) {
         data = res.data;
       }
+    
 
       setMedicineList(data);
-      
+
       if (opd.given_medicine && opd.given_medicine.length > 0) {
         fetchOpd();
       }
@@ -119,14 +117,14 @@ export default function OpdMedicineUpdate({ id }) {
     setMedicineHighlightIndex(-1);
 
     if (value.trim()) {
-        const filtered = medicineList.filter(m =>
+      const filtered = medicineList.filter(m =>
         m.medicine_name?.toLowerCase().includes(value.toLowerCase())
-        );
-        setAddResults(filtered);
-        setShowAddDropdown(true);
+      );
+      setAddResults(filtered);
+      setShowAddDropdown(true);
     } else {
-        setAddResults([]);
-        setShowAddDropdown(false);
+      setAddResults([]);
+      setShowAddDropdown(false);
     }
   };
 
@@ -134,12 +132,12 @@ export default function OpdMedicineUpdate({ id }) {
     setForm({
       medicine_name: med.medicine_name,
       medicine_id: med.id,
-      quantity: med.quantity || "",        
-      doses: med.dosage || "",            
-      intake_type: med.meal_time || ""    
+      quantity: med.quantity || "",
+      doses: med.dosage || "",
+      intake_type: med.meal_time || ""
     });
     setShowAddDropdown(false);
-    
+
     setTimeout(() => {
       quantityInputRef.current?.focus();
     }, 100);
@@ -149,13 +147,13 @@ export default function OpdMedicineUpdate({ id }) {
     const existing = medicineList.find(
       m => m.medicine_name?.toLowerCase() === name.toLowerCase()
     );
-    
+
     if (existing) {
       return { id: existing.id, medicine_name: existing.medicine_name, isNew: false };
     }
-    
+
     try {
-      const newMedicine = await createMedicine({ 
+      const newMedicine = await createMedicine({
         medicine_name: name,
         dosage: doses || "1-0-1",
         meal_time: intake_type || "After Meal",
@@ -184,13 +182,12 @@ export default function OpdMedicineUpdate({ id }) {
         const newForm = {
           medicine_name: med.medicine_name,
           medicine_id: med.id,
-          quantity: med.quantity || "10",        
-          doses: med.dosage || "1-0-1",            
-          intake_type: med.meal_time || "After Meal"    
+          quantity: med.quantity || "10",
+          doses: med.dosage || "1-0-1",
+          intake_type: med.meal_time || "After Meal"
         };
         setForm(newForm);
         setShowAddDropdown(false);
-        // Automatically add when Enter is pressed on the dropdown
         handleAdd(newForm);
       } else if (form.medicine_name.trim() && form.quantity && form.doses && form.intake_type) {
         handleAdd();
@@ -203,7 +200,7 @@ export default function OpdMedicineUpdate({ id }) {
   const handleKeyDown = (e, nextField) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      switch(nextField) {
+      switch (nextField) {
         case 'quantity': quantityInputRef.current?.focus(); break;
         case 'doses': dosesInputRef.current?.focus(); break;
         case 'intake_type': intakeTypeInputRef.current?.focus(); break;
@@ -214,7 +211,6 @@ export default function OpdMedicineUpdate({ id }) {
   };
 
   const handleAdd = async (overrideForm = null) => {
-    // If overrideForm is an event (from onClick), ignore it
     const currentForm = (overrideForm && overrideForm.medicine_name) ? overrideForm : form;
     if (!currentForm.medicine_name.trim() || !currentForm.quantity || !currentForm.doses || !currentForm.intake_type) {
       if (!overrideForm) alert("Please fill all fields: Medicine, Quantity, Doses, and Intake Type");
@@ -231,8 +227,6 @@ export default function OpdMedicineUpdate({ id }) {
         intake_type: currentForm.intake_type
       };
 
-      // The backend appends new entries when using updateOpd with given_medicine,
-      // so we only send the new entry in a list.
       await updateOpd(id, {
         given_medicine: [newEntry],
       });
@@ -252,188 +246,188 @@ export default function OpdMedicineUpdate({ id }) {
   };
 
   const handleDelete = async (index) => {
-      try {
-        setLoading({ [index]: true });
-        await deleteOpdMedicine(id, index);
-        await fetchOpd();
-        window.dispatchEvent(new Event('opd_info_updated'));
-      } catch (error) {
-        console.error("Error deleting medicine:", error);
-        alert("Failed to delete medicine");
-      } finally {
-        setLoading({ [index]: false });
-      }
+    try {
+      setLoading({ [index]: true });
+      await deleteOpdMedicine(id, index);
+      await fetchOpd();
+      window.dispatchEvent(new Event('opd_info_updated'));
+    } catch (error) {
+      console.error("Error deleting medicine:", error);
+      alert("Failed to delete medicine");
+    } finally {
+      setLoading({ [index]: false });
+    }
   };
 
   return (
-    <div className="w-full px-6 py-1">
-      <div className="flex items-start gap-4">
-        {/* Title - inline side label */}
-        <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">RX (Prescription)</h2>
+    <div className='px-[24px]'>
+      {/* ADD MEDICATION FORM - inline title + fields */}
+      <div className="flex items-start gap-4 mb-4">
+        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">RX:</h3>
 
-        <div className="flex-1">
-          <table className="min-w-full divide-y divide-gray-200 border rounded-lg shadow-sm">
-            <thead>
-              <tr className="bg-gray-50/50">
-                <th className="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-16">#</th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Medicine Name</th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-32">Doses</th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-44">Intake Type</th>
-                <th className="px-4 py-4 text-center text-xs font-bold text-gray-600 uppercase tracking-wider w-24">Qty</th>
-                <th className="px-4 py-4 text-right text-xs font-bold text-gray-600 uppercase tracking-wider w-24">Action</th>
-              </tr>
-            </thead>
-            
-            <tbody className="bg-white divide-y divide-gray-100 italic">
-              {/* INPUT ROW */}
-              <tr className="bg-blue-50/30 border-b-2 border-blue-100">
-                <td className="px-4 py-3 text-sm font-bold text-blue-600">NEW</td>
-                <td className="px-4 py-3 relative">
-                  <input
-                    ref={medicineInputRef}
-                    placeholder="Search medicine..."
-                    value={form.medicine_name}
-                    onChange={(e) => handleSearchInput(e.target.value)}
-                    onKeyDown={handleMedicineKeyDown}
-                    onBlur={() => setTimeout(() => setShowAddDropdown(false), 200)}
-                    className="w-full bg-white border border-black rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                  />
-                  {showAddDropdown && addResults.length > 0 && (
-                    <div 
-                      ref={dropdownRef}
-                      className="absolute z-[999] w-[calc(100%+80px)] -left-10 mt-1 bg-white border border-black rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.2)] max-h-80 overflow-y-auto ring-1 ring-black/5"
-                    >
-                      {addResults.map((med, index) => (
-                        <div
-                          key={med.id}
-                          onMouseDown={() => selectMedicine(med)}
-                          onMouseEnter={() => setMedicineHighlightIndex(index)}
-                          className={`px-5 py-3 transition-all cursor-pointer border-b border-slate-100 last:border-0 flex items-center justify-between ${medicineHighlightIndex === index ? 'bg-blue-700 text-white shadow-inner' : 'hover:bg-blue-100/50'}`}
-                        >
-                          <div className="flex-1">
-                            <div className={`font-bold ${medicineHighlightIndex === index ? 'text-white' : 'text-slate-800'}`}>{med.medicine_name}</div>
-                            <div className={`text-[10px] mt-0.5 ${medicineHighlightIndex === index ? 'text-blue-100' : 'text-slate-500'}`}>
-                              {med.dosage && <span className="mr-2 font-medium">Dose: {med.dosage}</span>}
-                              {med.meal_time && <span className="mr-2">• {med.meal_time}</span>}
-                              {med.quantity && <span>• Qty: {med.quantity}</span>}
-                            </div>
-                          </div>
-                          {medicineHighlightIndex === index && (
-                            <div className="ml-2">
-                              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" viewBox="0 0 20 20" fill="currentColor">
-                                <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-                              </svg>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <select
-                    ref={dosesInputRef}
-                    value={form.doses}
-                    onChange={(e) => setForm({ ...form, doses: e.target.value })}
-                    onKeyDown={(e) => handleKeyDown(e, 'intake_type')}
-                    className="w-full bg-white border border-black rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-3">
+          {/* Medicine Input */}
+          <div className="relative">
+            <input
+              ref={medicineInputRef}
+              placeholder="Type medicine name"
+              value={form.medicine_name}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              onKeyDown={handleMedicineKeyDown}
+              onBlur={() => setTimeout(() => setShowAddDropdown(false), 200)}
+              className="w-full px-3 py-2.5 border rounded-md text-sm"
+            />
+            {showAddDropdown && addResults.length > 0 && (
+              <div
+                ref={dropdownRef}
+                className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto"
+              >
+                {addResults.map((med, index) => (
+                  <div
+                    key={med.id}
+                    onMouseDown={() => selectMedicine(med)}
+                    onMouseEnter={() => setMedicineHighlightIndex(index)}
+                    className={`px-4 py-2 cursor-pointer border-b ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <option value="" disabled>Dose</option>
-                    {["1-1-0", "1-1-1", "1-0-1", "0-1-1", "0-0-1", "0-1-0", "1-0-0", "SOS", "STAT", "PRN", "HS", "AC", "PC", "BID", "TID", "QID", "QD", "BBF", "BD"].map(d => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
-                </td>
-                <td className="px-4 py-3">
-                  <select
-                    ref={intakeTypeInputRef}
-                    value={form.intake_type}
-                    onChange={(e) => setForm({ ...form, intake_type: e.target.value })}
-                    onKeyDown={(e) => handleKeyDown(e, 'add')}
-                    className="w-full bg-white border border-black rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                  >
-                    <option value="" disabled>Type</option>
-                    {["Before Meal", "After Meal", "With Meal", "Anytime"].map(t => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                </td>
-                <td className="px-4 py-3">
-                  <input
-                    ref={quantityInputRef}
-                    type="number"
-                    placeholder="Qty"
-                    value={form.quantity}
-                    onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                    onKeyDown={(e) => handleKeyDown(e, 'doses')}
-                    className="w-full bg-white border border-black rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-blue-500 outline-none text-center"
-                    min="1"
-                  />
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <button
-                    ref={addButtonRef}
-                    onClick={() => handleAdd()}
-                    disabled={loading.add}
-                    className="bg-blue-600 text-white rounded-xl p-2 hover:bg-blue-700 transition-all shadow-sm active:scale-95 disabled:opacity-50 flex items-center justify-center w-10 h-10 ml-auto"
-                    title="Add Medicine"
-                  >
-                    {loading.add ? (
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                    ) : (
-                      <Plus size={20} />
+                    <div className="font-medium text-sm">{med.medicine_name}</div>
+                    {(med.dosage || med.meal_time || med.quantity) && (
+                      <div className="text-xs text-gray-500 mt-1">
+                        {med.dosage && <span>Dose: {med.dosage}</span>}
+                        {med.meal_time && <span> • {med.meal_time}</span>}
+                        {med.quantity && <span> • Qty: {med.quantity}</span>}
+                      </div>
                     )}
-                  </button>
-                </td>
-              </tr>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-              {/* DATA ROWS */}
-              {opd.given_medicine.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="px-4 py-10 text-center text-gray-400 italic bg-gray-50/30">
-                    No medicines registered. Use the row above to add medicines.
-                  </td>
+          {/* Quantity Input */}
+          <div>
+            <input
+              ref={quantityInputRef}
+              type="number"
+              placeholder="Quantity"
+              value={form.quantity}
+              onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+              onKeyDown={(e) => handleKeyDown(e, 'doses')}
+              className="w-full px-3 py-2.5 border rounded-md text-sm"
+              min="1"
+            />
+          </div>
+
+          {/* Doses Select */}
+          <div>
+            <select
+              ref={dosesInputRef}
+              value={form.doses}
+              onChange={(e) => setForm({ ...form, doses: e.target.value })}
+              onKeyDown={(e) => handleKeyDown(e, 'intake_type')}
+              className="w-full px-3 py-2.5 border rounded-md text-sm"
+            >
+              <option value="" disabled>Select dosage</option>
+              {["1-1-0", "1-1-1", "1-0-1", "0-1-1", "0-0-1", "0-1-0", "1-0-0", "SOS", "STAT", "PRN", "HS", "AC", "PC", "BID", "TID", "QID", "QD", "BBF", "BD"].map(d => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Intake Type Select */}
+          <div>
+            <select
+              ref={intakeTypeInputRef}
+              value={form.intake_type}
+              onChange={(e) => setForm({ ...form, intake_type: e.target.value })}
+              onKeyDown={(e) => handleKeyDown(e, 'add')}
+              className="w-full px-3 py-2.5 border rounded-md text-sm"
+            >
+              <option value="" disabled>Type</option>
+              {["Before Meal", "After Meal", "With Meal", "Anytime"].map(t => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Add Button */}
+          <button
+            ref={addButtonRef}
+            type="button"
+            onClick={() => handleAdd()}
+            disabled={loading.add}
+            className="bg-blue-600 text-white rounded-md px-4 py-2.5 hover:bg-blue-700 text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            {loading.add ? (
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+            ) : (
+              <>
+                <Plus size={16} />
+                Add Medication
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* DATA TABLE - only added medicines */}
+      <div className="mt-6">
+        {opd.given_medicine.length === 0 ? (
+          <div className="text-center py-10 bg-gray-50/50 border border-dashed rounded-xl">
+            <p className="text-gray-400 italic text-sm">No medicines added yet. Use the form above to prescribe.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto border border-gray-100 rounded-xl shadow-sm">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead>
+                <tr className="bg-gray-50/80">
+                  <th className="px-3 py-2 text-left text-[11px] font-black text-gray-400 uppercase tracking-widest w-12 text-center">#</th>
+                  <th className="px-3 py-2 text-left text-[11px] font-black text-gray-400 uppercase tracking-widest">Medicine Name</th>
+                  <th className="px-3 py-2 text-left text-[11px] font-black text-gray-400 uppercase tracking-widest w-28 text-center">Doses</th>
+                  <th className="px-3 py-2 text-left text-[11px] font-black text-gray-400 uppercase tracking-widest w-36">Intake Type</th>
+                  <th className="px-3 py-2 text-center text-[11px] font-black text-gray-400 uppercase tracking-widest w-20">Qty</th>
+                  <th className="px-3 py-2 text-right text-[11px] font-black text-gray-400 uppercase tracking-widest w-20">Action</th>
                 </tr>
-              ) : (
-                opd.given_medicine.map((item, index) => (
-                  <tr key={item.index || index} className="hover:bg-blue-50/40 transition-colors not-italic">
-                    <td className="px-4 py-3 text-sm text-gray-500 font-medium">
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-100">
+                {opd.given_medicine.map((item, index) => (
+                  <tr key={item.index || index} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="px-3 py-1.5 text-xs font-bold text-gray-400 text-center">
                       {index + 1}
                     </td>
-                    <td className="px-4 py-3 text-sm font-bold text-gray-800">
-                      {item.medicine_name}
+                    <td className="px-3 py-1.5">
+                      <div className="font-bold text-gray-800 text-sm leading-tight uppercase">{item.medicine_name}</div>
                     </td>
-                    <td className="px-4 py-3">
-                      <span className="bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full text-xs font-bold border border-indigo-100">
+                    <td className="px-3 py-1.5 text-center">
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border uppercase ${item.doses === 'STAT' || item.doses === 'SOS' ? 'bg-orange-50 text-orange-600 border-orange-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}>
                         {item.doses}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-600 font-medium">
+                    <td className="px-3 py-1.5 text-[12px] font-semibold text-gray-500">
                       {item.intake_type}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-900 font-black text-center">
+                    <td className="px-3 py-1.5 text-sm font-black text-center text-gray-900">
                       {item.quantity}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-3 py-1.5 text-right">
                       <button
                         onClick={() => handleDelete(item.index)}
                         disabled={loading[item.index]}
-                        className="p-2 text-white bg-red-500 hover:bg-red-600 rounded-lg transition-all shadow-sm hover:shadow-md active:scale-90 disabled:opacity-50"
+                        className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-all active:scale-90 ml-auto flex items-center justify-center border border-transparent hover:border-red-100 disabled:opacity-50"
                         title="Delete medicine"
                       >
                         {loading[item.index] ? (
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-500"></div>
                         ) : (
                           <Trash2 size={16} />
                         )}
                       </button>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

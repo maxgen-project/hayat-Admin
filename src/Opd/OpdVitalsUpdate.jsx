@@ -81,18 +81,17 @@ export default function OpdVitalsUpdate({ id, data, onUpdate }) {
   };
 
   return (
-    <div className="w-full px-6 py-1">
+    <div className="border-b pb-4 px-[24px]">
       <div className="flex items-start gap-4">
-        <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">
+        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">
           Vitals
-        </h2>
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div
-            className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${vitals.BP ? "bg-blue-50/50 border-blue-300" : "bg-white border-black"}`}
-          >
-            <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">
-              BP
-            </span>
+        </h3>
+
+        <div className="flex-1 grid grid-cols-3 gap-x-6 gap-y-3">
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              BP (mmHg)
+            </label>
             <input
               ref={bpRef}
               type="text"
@@ -100,15 +99,14 @@ export default function OpdVitalsUpdate({ id, data, onUpdate }) {
               value={vitals.BP}
               onChange={(e) => handleInputChange("BP", e.target.value)}
               onKeyDown={handleBPKeyDown}
-              className="w-full outline-none text-sm bg-transparent"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
             />
           </div>
-          <div
-            className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${vitals.PR ? "bg-blue-50/50 border-blue-300" : "bg-white border-black"}`}
-          >
-            <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">
-              PR
-            </span>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              PR (bpm)
+            </label>
             <input
               ref={prRef}
               type="text"
@@ -116,15 +114,14 @@ export default function OpdVitalsUpdate({ id, data, onUpdate }) {
               value={vitals.PR}
               onChange={(e) => handleInputChange("PR", e.target.value)}
               onKeyDown={(e) => handleKeyDown(e, "spo")}
-              className="w-full outline-none text-sm bg-transparent"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
             />
           </div>
-          <div
-            className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${vitals.SPO ? "bg-blue-50/50 border-blue-300" : "bg-white border-black"}`}
-          >
-            <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">
-              SpO₂
-            </span>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              SPO₂ (%)
+            </label>
             <input
               ref={spoRef}
               type="text"
@@ -132,15 +129,14 @@ export default function OpdVitalsUpdate({ id, data, onUpdate }) {
               value={vitals.SPO}
               onChange={(e) => handleInputChange("SPO", e.target.value)}
               onKeyDown={(e) => handleKeyDown(e, "sugar")}
-              className="w-full outline-none text-sm bg-transparent"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
             />
           </div>
-          <div
-            className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${vitals.Sugar ? "bg-blue-50/50 border-blue-300" : "bg-white border-black"}`}
-          >
-            <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">
-              Sugar
-            </span>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              Blood Sugar
+            </label>
             <input
               ref={sugarRef}
               type="text"
@@ -148,15 +144,14 @@ export default function OpdVitalsUpdate({ id, data, onUpdate }) {
               value={vitals.Sugar}
               onChange={(e) => handleInputChange("Sugar", e.target.value)}
               onKeyDown={(e) => handleKeyDown(e, "temp")}
-              className="w-full outline-none text-sm bg-transparent"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
             />
           </div>
-          <div
-            className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${vitals.Temp ? "bg-blue-50/50 border-blue-300" : "bg-white border-black"}`}
-          >
-            <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">
-              Temp
-            </span>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              Temperature
+            </label>
             <input
               ref={tempRef}
               type="text"
@@ -164,22 +159,21 @@ export default function OpdVitalsUpdate({ id, data, onUpdate }) {
               value={vitals.Temp}
               onChange={(e) => handleInputChange("Temp", e.target.value)}
               onKeyDown={(e) => handleKeyDown(e, "weight")}
-              className="w-full outline-none text-sm bg-transparent"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
             />
           </div>
-          <div
-            className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${vitals.Weight ? "bg-blue-50/50 border-blue-300" : "bg-white border-black"}`}
-          >
-            <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">
-              Wt
-            </span>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+              Weight
+            </label>
             <input
               ref={weightRef}
               type="text"
               placeholder="72"
               value={vitals.Weight}
               onChange={(e) => handleInputChange("Weight", e.target.value)}
-              className="w-full outline-none text-sm bg-transparent"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
             />
           </div>
         </div>
