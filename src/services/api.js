@@ -8,7 +8,7 @@ const resolveBaseUrl = () => {
   // Otherwise prefer http API.
   const proto = typeof window !== "undefined" ? window.location.protocol : "http:";
   const host = "adminapi.hayatplus.online";
-  return proto === "https:" ? `https://${host}` : `http://${host}`;
+  return proto === "https:" ? `https://${host}` : `https://${host}`;
 };
 
 const API = axios.create({

@@ -2,7 +2,7 @@ import { Activity, ClipboardList, History, Pill } from "lucide-react";
 
 export default function OpdSummarySidebar({ id, localOpd }) {
   const opd = localOpd;
-
+console.log("OpdSummarySidebar received opd:", opd,localOpd);
   if (!opd) return null;
 
   return (

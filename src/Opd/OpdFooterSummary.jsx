@@ -235,7 +235,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
             <div className="flex-1 w-full flex flex-col gap-2">
               <div className="flex flex-col md:flex-row gap-3 items-center w-full">
                 <div className="relative w-full md:w-3/5">
-                  <div className="flex items-center border border-gray-300 rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
+                  <div className="flex items-center border border-black rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
                     <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Service Name</span>
                     <input
                       type="text"
@@ -262,7 +262,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
                 </div>
 
                 <div className="relative w-full md:w-1/5">
-                  <div className="flex items-center border border-gray-300 rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
+                  <div className="flex items-center border border-black rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
                     <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Price (₹)</span>
                     <input
                       type="text"
@@ -274,7 +274,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
                   </div>
                 </div>
 
-                <button onClick={handleAddService} className="bg-blue-400 hover:bg-blue-500 text-white font-semibold rounded-xl px-4 py-2 transition-all shadow-sm text-sm w-full md:w-1/5 h-[42px] md:h-auto focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                <button onClick={handleAddService} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl px-4 py-2 transition-all shadow-sm text-sm w-full md:w-1/5 h-[42px] md:h-auto focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
                   Add Service
                 </button>
               </div>
@@ -311,7 +311,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
             <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-1 w-[150px] flex-shrink-0">Payment Details</h2>
             <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
               
-              <div className="flex items-center border border-gray-300 rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
+              <div className="flex items-center border border-black rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
                 <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Mode</span>
                 <select value={form.payment_mode} onChange={(e) => handleChange("payment_mode", e.target.value)} className="w-full outline-none text-sm bg-transparent appearance-none">
                   <option value="">Select</option>
@@ -324,7 +324,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
                 <input type="text" readOnly value={form.total_amount} className="w-full outline-none text-sm bg-transparent font-bold text-gray-800 cursor-not-allowed" />
               </div>
 
-              <div className="flex items-center border border-gray-300 rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
+              <div className="flex items-center border border-black rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
                 <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Status</span>
                 <select value={form.is_received} onChange={(e) => handleChange("is_received", parseInt(e.target.value))} className="w-full outline-none text-sm bg-transparent appearance-none">
                   {receivedOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -345,7 +345,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
                 onChange={(e) => handleChange("prescription", e.target.value)} 
                 placeholder="Enter prescription details" 
                 rows={3} 
-                className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none" 
+                className="w-full bg-white border border-black rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none" 
               />
             </div>
           </div>
@@ -356,14 +356,14 @@ export default function OpdFooterSummary({ id, localOpd }) {
           <div className="max-w-7xl mx-auto flex justify-end gap-3 px-4">
             <button 
               onClick={() => navigate(`/opd-prescription/${id}`)} 
-              className="px-5 py-2 rounded-xl bg-indigo-400 hover:bg-indigo-500 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             >
               <Printer size={16} /> Print Prescription
             </button>
-            <button onClick={() => navigate("/opd")} className="px-6 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 font-bold text-[13px] transition-all flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-gray-500/10">
+            <button onClick={() => navigate("/opd")} className="px-6 py-2 rounded-xl border border-black bg-white hover:bg-gray-50 text-gray-600 font-bold text-[13px] transition-all flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-gray-500/10">
               <X size={16} /> Cancel
             </button>
-            <button onClick={handleSave} disabled={loading} className="px-8 py-2 rounded-xl bg-blue-400 hover:bg-blue-500 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-blue-100 disabled:opacity-50 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+            <button onClick={handleSave} disabled={loading} className="px-8 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-blue-100 disabled:opacity-50 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-blue-500/20">
               {loading ? <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full"></div> : <Check size={16} />}
               Save Changes
             </button>
@@ -391,3 +391,6 @@ export default function OpdFooterSummary({ id, localOpd }) {
     </div>
   );
 }
+
+
+

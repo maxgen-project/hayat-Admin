@@ -15,6 +15,7 @@ import OpdInfoUpdate from "./OpdInfo";
 import VisitPad from "./OpdVisit/OpdVisitPad";
 import OpdFooterSummary from "./OpdFooterSummary";
 import OpdSummarySidebar from "./OpdSummarySidebar";
+import { Plus } from "lucide-react";
 
 export default function OpdUpdate() {
   const { id } = useParams();
@@ -61,7 +62,7 @@ export default function OpdUpdate() {
       <div className="flex flex-col lg:flex-row gap-6">
         {/* 2. Main Form Container - Left Column */}
         <div className="flex-1 w-full lg:max-w-5xl">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="bg-white rounded-xl shadow-sm border border-black overflow-hidden">
             <div className="divide-y divide-gray-100">
 
               {/* Chief Complaints Section */}
@@ -114,13 +115,13 @@ export default function OpdUpdate() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => navigate(`/add-opd-visit/${id}`)}
-                      className="px-4 py-1.5 bg-blue-400 text-white rounded-lg hover:bg-blue-500 transition-colors font-medium shadow-sm text-xs flex items-center gap-1.5"
+                      className="px-4 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm text-xs flex items-center gap-1.5"
                     >
-                      + Add Visit
+                      <Plus size={14} /> Add Visit
                     </button>
                     <button
                       onClick={() => navigate(`/opd-visit/${id}`)}
-                      className="px-4 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium text-gray-700 text-xs"
+                      className="px-4 py-1.5 border border-black rounded-lg hover:bg-gray-50 transition-colors font-medium text-gray-700 text-xs"
                     >
                       Full History
                     </button>

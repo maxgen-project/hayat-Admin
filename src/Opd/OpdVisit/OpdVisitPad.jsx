@@ -143,7 +143,7 @@ const VisitPad = ({ opdId }) => {
     <div className="max-w-5xl mx-auto p-3 space-y-4">
 
       {/* Compact Date Selector with Time */}
-      <div className="bg-white rounded-lg border border-gray-200 p-3">
+      <div className="bg-white rounded-lg border border-black p-3">
         <div className="flex items-center mb-2">
           <CalendarDays className="w-4 h-4 text-blue-600 mr-1.5" />
           <h2 className="text-sm font-semibold text-gray-800">Select Visit</h2>
@@ -155,7 +155,7 @@ const VisitPad = ({ opdId }) => {
               onClick={() => handleSelectVisit(index)}
               className={`flex-shrink-0 px-3 py-2 rounded border text-xs transition-all ${selectedIndex === index
                   ? 'bg-blue-50 border-blue-500 text-blue-700 font-medium'
-                  : 'border-gray-200 hover:border-blue-300'
+                  : 'border-black hover:border-blue-300'
                 }`}
             >
               <div className="text-center">
@@ -412,7 +412,7 @@ const VisitPad = ({ opdId }) => {
 
 
 const CompactCard = ({ title, icon: Icon, children, actions }) => (
-  <div className="bg-white rounded border border-gray-200">
+  <div className="bg-white rounded border border-black">
     <div className="border-b border-gray-100 px-3 py-2 flex justify-between items-center">
       <div className="flex items-center">
         {Icon && <Icon className="w-4 h-4 text-blue-600 mr-1.5" />}

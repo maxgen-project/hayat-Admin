@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { getOpdById, diagnosis, updateOpd, createDiagnosis, deleteOpdDiagnosis, updateOpdDiagnosis } from "../services/opd.services";
 
 export default function OpdDiagnosisUpdate({ id }) {
@@ -528,7 +528,7 @@ export default function OpdDiagnosisUpdate({ id }) {
                     }
                   }}
                   onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                  className="border border-gray-300 rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                   autoFocus
                 />
 
@@ -592,7 +592,7 @@ export default function OpdDiagnosisUpdate({ id }) {
                     }
                   }}
                   onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-                  className="border border-gray-300 rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 />
 
                 {/* Duration Suggestions Dropdown */}
@@ -638,7 +638,7 @@ export default function OpdDiagnosisUpdate({ id }) {
                       handleAdd();
                     }
                   }}
-                  className="w-full bg-blue-400 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-500 shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full bg-blue-600 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-700 shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 >
                   {loading.add ? (
                     <>
@@ -646,7 +646,10 @@ export default function OpdDiagnosisUpdate({ id }) {
                       Adding...
                     </>
                   ) : (
-                    "Add"
+                    <>
+                      <Plus size={14} />
+                      Add
+                    </>
                   )}
                 </button>
               </div>

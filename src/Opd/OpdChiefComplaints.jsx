@@ -1,12 +1,13 @@
 import { useEffect, useState, useRef } from "react";
 import { complaint, updateOpd, createComplaint } from "../services/opd.services";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 
 export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
 
   const [complaintList, setComplaintList] = useState(() => {
-    const cached = localStorage.getItem("master_complaints");
+    const cached = localStorage.getItem("chief_complaints");
     try {
+      console.log("Cached complaints data:", cached);
       return cached ? JSON.parse(cached) : [];
     } catch (e) {
       return [];
@@ -109,24 +110,70 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
     setShowDurationDropdown(false);
   };
 
-  const fetchComplaints = async () => {
-    const cached = localStorage.getItem("master_complaints");
-    if (!cached) {
-      setIsComplaintsLoading(true);
-    }
+  // const fetchComplaints = async () => {
+  //   const cached = localStorage.getItem("master_complaints");
+  //   if (!cached) {
+  //     setIsComplaintsLoading(true);
+  //   }
 
-    try {
-      const res = await complaint();
-      let data = Array.isArray(res) ? res : (res.results || res.data || []);
-      setComplaintList(data);
-      localStorage.setItem("master_complaints", JSON.stringify(data));
-    } catch (error) {
-      console.error("Error fetching complaints:", error);
-    } finally {
-      setIsComplaintsLoading(false);
-    }
-  };
+  //   try {
+  //     const res = await complaint();
+  //     let data = Array.isArray(res) ? res : (res.results || res.data || []);
+  //     setComplaintList(data);
+  //     localStorage.setItem("master_complaints", JSON.stringify(data));
+  //     const result = await updateOpd(id, {
+  //     master_complaints: data,
+  //   });
 
+  //   console.log("Master complaints updated successfully:", result);
+  //   } catch (error) {
+  //     console.error("Error fetching complaints:", error);
+  //   } finally {
+  //     setIsComplaintsLoading(false);
+  //   }
+  // };
+const fetchComplaints = async () => {
+  const cached = localStorage.getItem("chief_complaints");
+console.log("Cached complaints data:", cached);
+  if (!cached) {
+    setIsComplaintsLoading(true);
+  }
+console.log("Cached complaints data:2", cached);
+
+  try {
+    const res = await complaint();
+console.log("Cached res data:", res);
+
+    let data = Array.isArray(res)
+      ? res
+      : (res.results || res.data || []);
+
+    console.log("Complaints API response:", res);
+    console.log("Master complaints data:", data);
+
+    setComplaintList(data);
+
+    localStorage.setItem(
+      "chief_complaints",
+      JSON.stringify(data)
+    );
+
+    // const payload = {
+    //   chief_complaints: data,
+    // };
+
+    // console.log("Update OPD Payload:", payload);
+
+    // const result = await updateOpd(id, payload);
+
+    // console.log("Master complaints updated successfully:", result);
+
+  } catch (error) {
+    console.error("Error fetching complaints:", error);
+  } finally {
+    setIsComplaintsLoading(false);
+  }
+};
   const handleSearchInput = (value) => {
     setForm({ ...form, complaints_data_name: value });
     setComplaintHighlightIndex(-1);
@@ -275,7 +322,7 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
                 onKeyDown={handleComplaintKeyDown}
                 onFocus={() => handleSearchInput(form.complaints_data_name || "")}
                 onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                className="border border-gray-300 rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 />
                 {showDropdown && searchResults.length > 0 && (
                 <div className="absolute z-[999] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-auto">
@@ -300,7 +347,7 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
                 onChange={(e) => handleDurationInput(e.target.value)}
                 onKeyDown={handleDurationKeyDown}
                 onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-                className="border border-gray-300 rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 />
                 {showDurationDropdown && durationSuggestions.length > 0 && (
                 <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
@@ -323,13 +370,13 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
                 value={form.optional}
                 onChange={(e) => setForm({ ...form, optional: e.target.value })}
                 onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
-                className="border border-gray-300 rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
             <button
                 onClick={handleAdd}
                 disabled={loading.add}
-                className="w-full bg-blue-400 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-500 shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-            >
+                className="w-full bg-blue-600 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-700 shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            > <Plus size={16} />
                 {loading.add ? "Adding..." : "Add"}
             </button>
             </div>

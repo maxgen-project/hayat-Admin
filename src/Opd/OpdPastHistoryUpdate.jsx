@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { pastHistory, createPastHistory } from "../services/opd.services";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 
 export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
 
@@ -264,7 +264,7 @@ const handleAdd = async () => {
               onKeyDown={handleHistoryKeyDown}
               onFocus={() => form.past_history_name && handleSearchInput(form.past_history_name)}
               onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-              className="border border-gray-300 rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+              className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
             {showDropdown && searchResults.length > 0 && (
               <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
@@ -290,7 +290,7 @@ const handleAdd = async () => {
                 onKeyDown={handleDurationKeyDown}
                 onFocus={() => form.durationNumber && handleDurationInput(form.durationNumber)}
                 onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-                className="border border-gray-300 rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
               />
               {showDurationDropdown && durationSuggestions.length > 0 && (
                 <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
@@ -312,8 +312,8 @@ const handleAdd = async () => {
               ref={addButtonRef}
               onClick={handleAdd}
               disabled={loading.add}
-              className="w-full bg-blue-400 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-500 shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-            >
+              className="w-full bg-blue-600 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-700 shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            ><Plus size={14} />
               {loading.add ? "Adding..." : "Add"}
             </button>
           </div>

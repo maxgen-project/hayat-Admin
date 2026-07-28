@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import {
   getOpdById,
   updateOpd,
@@ -317,7 +317,7 @@ export default function OpdNextVisitUpdate({ id }) {
                       generateSuggestions(value);
                     }
                   }}
-                  className="border border-gray-300 rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 />
                 
                 {/* SUGGESTIONS DROPDOWN */}
@@ -339,7 +339,7 @@ export default function OpdNextVisitUpdate({ id }) {
               <button
                 onClick={handleAdd}
                 disabled={loading.add}
-                className="bg-blue-400 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-500 shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2 w-full md:w-1/5 h-[42px] md:h-auto disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                className="bg-blue-600 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-700 shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2 w-full md:w-1/5 h-[42px] md:h-auto disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               >
                 {loading.add ? (
                   <>
@@ -347,7 +347,10 @@ export default function OpdNextVisitUpdate({ id }) {
                     Adding...
                   </>
                 ) : (
-                  "Add"
+                  <>
+                    <Plus size={14} />  
+                  Add
+                  </>
                 )}
               </button>
               </div>

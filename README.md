@@ -26,13 +26,12 @@
 - [x] Print receipt should exactly match mobile app format
 - [x] BP CURSER slash "/" issue
 - [ ] Chief complaints and vitals font size should be same on screen
-- [ ] 80% issue
 - [ ] RX list improvements
 - [ ] Chief complaints cursor should stay in first space after Enter
 - [ ] Diagnosis should move on Enter key
 - [ ] Visit pad sequence should match Update OPD sequence
 - [ ] Chief complaints vitals examination issue
-- [ ] BP cursor issue
+- [x] BP cursor issue
 - [ ] Right side menu column is not showing (OPD menu issue)
 - [ ] Chief complaints minimum duration not submitted:
   - No opinion should not appear
@@ -47,7 +46,10 @@
 - [ ] Discharge certificate RS CVS CNS PA issue
 - [ ] Remove extra words after single line click
 - [x] View discharge certificate issue
-  
+
+- [x] BP Auto-Slash on Tab  
+- [x] In opd update Chief Complaints are not being added.
+
 # Project Name
 
 ## 🌐 Live Demo

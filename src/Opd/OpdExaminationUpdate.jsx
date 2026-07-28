@@ -150,7 +150,7 @@ export default function OpdExaminationUpdate({ id }) {
               {/* Input fields row */}
               <div className="flex-1 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
               {/* RS */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.RS ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-gray-300'}`}>
+              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.RS ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
                 <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">RS</span>
                 <input
                   ref={rsRef}
@@ -167,7 +167,7 @@ export default function OpdExaminationUpdate({ id }) {
               </div>
 
               {/* CVS */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.CVS ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-gray-300'}`}>
+              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.CVS ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
                 <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">CVS</span>
                 <input
                   ref={cvsRef}
@@ -183,7 +183,7 @@ export default function OpdExaminationUpdate({ id }) {
               </div>
 
               {/* CNS */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.CNS ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-gray-300'}`}>
+              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.CNS ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
                 <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">CNS</span>
                 <input
                   ref={cnsRef}
@@ -199,7 +199,7 @@ export default function OpdExaminationUpdate({ id }) {
               </div>
 
               {/* PA */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.PA ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-gray-300'}`}>
+              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.PA ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
                 <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">PA</span>
                 <input
                   ref={paRef}
@@ -215,7 +215,7 @@ export default function OpdExaminationUpdate({ id }) {
               </div>
 
               {/* OPINION */}
-              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.opinion ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-gray-300'}`}>
+              <div className={`flex items-center border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 ${examination.opinion ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-black'}`}>
                 <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Opinion</span>
                 <input
                   ref={opinionRef}
