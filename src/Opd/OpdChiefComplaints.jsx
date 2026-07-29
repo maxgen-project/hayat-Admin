@@ -215,7 +215,7 @@ console.log("Cached res data:", res);
   };
 
   const findOrCreateComplaint = async (name) => {
-    const existing = complaintList.find(c => c.name.toLowerCase() === name.toLowerCase());
+    const existing = complaintList.find(c => (c.name || "").toLowerCase() === name.toLowerCase());
     if (existing) return { id: existing.id };
     
     try {

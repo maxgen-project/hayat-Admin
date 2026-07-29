@@ -1,9 +1,58 @@
-import { Activity, ClipboardList, History, Pill } from "lucide-react";
+import { useState } from "react";
+import { Activity, ClipboardList, History, Pill, Trash2 } from "lucide-react";
+import { deleteOpdPastHistory, deleteOpdChiefComplaint } from "../services/opd.services";
 
-export default function OpdSummarySidebar({ id, localOpd }) {
+export default function OpdSummarySidebar({ id, localOpd, onUpdate }) {
   const opd = localOpd;
-console.log("OpdSummarySidebar received opd:", opd,localOpd);
+  const [loading, setLoading] = useState({});
+
   if (!opd) return null;
+
+  const handleDeleteComplaint = async (index) => {
+    if (loading[`complaint-${index}`]) return;
+
+    const previousList = opd.chief_complaints;
+    const updatedList = previousList.filter((_, i) => i !== index);
+
+    // Optimistic update
+    onUpdate && onUpdate({ chief_complaints: updatedList });
+
+    try {
+      setLoading(prev => ({ ...prev, [`complaint-${index}`]: true }));
+      await deleteOpdChiefComplaint(id, index);
+      window.dispatchEvent(new Event('opd_info_updated'));
+    } catch (error) {
+      console.error("Error deleting chief complaint:", error);
+      alert("Failed to delete complaint");
+      // Rollback
+      onUpdate && onUpdate({ chief_complaints: previousList });
+    } finally {
+      setLoading(prev => ({ ...prev, [`complaint-${index}`]: false }));
+    }
+  };
+
+  const handleDeletePastHistory = async (index) => {
+    if (loading[`history-${index}`]) return;
+
+    const previousList = opd.past_history;
+    const updatedList = previousList.filter((_, i) => i !== index);
+
+    // Optimistic update
+    onUpdate && onUpdate({ past_history: updatedList });
+
+    try {
+      setLoading(prev => ({ ...prev, [`history-${index}`]: true }));
+      await deleteOpdPastHistory(id, index);
+      window.dispatchEvent(new Event('opd_info_updated'));
+    } catch (error) {
+      console.error("Error deleting past history:", error);
+      alert("Failed to delete history");
+      // Rollback
+      onUpdate && onUpdate({ past_history: previousList });
+    } finally {
+      setLoading(prev => ({ ...prev, [`history-${index}`]: false }));
+    }
+  };
 
   return (
     <div className="space-y-4 sticky top-24">
@@ -22,6 +71,18 @@ console.log("OpdSummarySidebar received opd:", opd,localOpd);
                     <span className="text-base font-black text-gray-800 uppercase">{item.complaints_data?.name || 'Unknown'}</span>
                     <span className="text-[10px] text-blue-600 font-bold">{item.duration} {item.optional && `| ${item.optional}`}</span>
                   </div>
+                  <button
+                    onClick={() => handleDeleteComplaint(index)}
+                    disabled={loading[`complaint-${index}`]}
+                    className="text-red-500 hover:text-red-700 hover:bg-red-100 rounded-full p-1 transition-colors disabled:opacity-50"
+                    title="Delete complaint"
+                  >
+                    {loading[`complaint-${index}`] ? (
+                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-red-500"></div>
+                    ) : (
+                      <Trash2 size={12} />
+                    )}
+                  </button>
                 </div>
               ))}
             </div>
@@ -68,6 +129,18 @@ console.log("OpdSummarySidebar received opd:", opd,localOpd);
                     <span className="text-base font-black text-gray-800 uppercase">{item.past_history_data?.name || 'Unknown'}</span>
                     <span className="text-[10px] text-blue-600 font-bold">{item.duration}</span>
                   </div>
+                  <button
+                    onClick={() => handleDeletePastHistory(index)}
+                    disabled={loading[`history-${index}`]}
+                    className="text-red-500 hover:text-red-700 hover:bg-red-100 rounded-full p-1 transition-colors disabled:opacity-50"
+                    title="Delete history"
+                  >
+                    {loading[`history-${index}`] ? (
+                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-red-500"></div>
+                    ) : (
+                      <Trash2 size={12} />
+                    )}
+                  </button>
                 </div>
               ))}
             </div>

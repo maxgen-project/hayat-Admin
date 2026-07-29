@@ -1,5 +1,11 @@
 import { useEffect, useState, useCallback } from "react";
-import { Pencil, Trash2, ChevronLeft, ChevronRight, Printer } from "lucide-react";
+import {
+  Pencil,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Printer,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getOpds, getOpdById, updateOpd } from "../services/opd.services";
 
@@ -9,8 +15,8 @@ const extractId = (item) => item?.id || item?._id;
 const getTodayDateString = () => {
   const today = new Date();
   const yyyy = today.getFullYear();
-  const mm = String(today.getMonth() + 1).padStart(2, '0');
-  const dd = String(today.getDate()).padStart(2, '0');
+  const mm = String(today.getMonth() + 1).padStart(2, "0");
+  const dd = String(today.getDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
 };
 
@@ -68,65 +74,78 @@ export default function Opd() {
   // below reflects just the visible page's records, not the whole
   // filtered set. Ask backend to add a remaining_total to `summary`
   // if you need this accurate across all pages/dates.
-  const [apiSummary, setApiSummary] = useState({ grandTotal: 0, cash: 0, upi: 0, remaining: 0 });
+  const [apiSummary, setApiSummary] = useState({
+    grandTotal: 0,
+    cash: 0,
+    upi: 0,
+    remaining: 0,
+  });
 
   /* ------------------------------------------------------------------
    * Build query params for a single-page request.
    * ------------------------------------------------------------------ */
-  const buildParams = useCallback((page) => {
-    const params = { page, page_size: itemsPerPage };
+  const buildParams = useCallback(
+    (page) => {
+      const params = { page, page_size: itemsPerPage };
 
-    if (debouncedSearch.trim()) {
-      const field = SEARCH_PARAM_MAP[searchType];
-      params[field] = debouncedSearch.trim();
-      // Search overrides date range, matching original UX.
-    } else if (fromDate && toDate) {
-      params.start_date = toBackendDate(fromDate);
-      params.end_date = toBackendDate(toDate);
-    }
+      if (debouncedSearch.trim()) {
+        const field = SEARCH_PARAM_MAP[searchType];
+        params[field] = debouncedSearch.trim();
+        // Search overrides date range, matching original UX.
+      } else if (fromDate && toDate) {
+        params.start_date = toBackendDate(fromDate);
+        params.end_date = toBackendDate(toDate);
+      }
 
-    return params;
-  }, [debouncedSearch, searchType, fromDate, toDate]);
+      return params;
+    },
+    [debouncedSearch, searchType, fromDate, toDate],
+  );
 
   /* ------------------------------------------------------------------
    * Fetch exactly ONE page from the server. This is the ONLY place
    * that calls the API for the table — no loops, no background
    * "fetch everything". One click = one request.
    * ------------------------------------------------------------------ */
-  const fetchPage = useCallback(async (page) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getOpds(buildParams(page));
-      const data = res.data;
-      const records = (data.data || []).filter((o) => !o.is_delete);
-      const count = data.count || 0;
-      const summary = data.summary || {};
+  const fetchPage = useCallback(
+    async (page) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await getOpds(buildParams(page));
+        const data = res.data;
+        const records = (data.data || []).filter((o) => !o.is_delete);
+        const count = data.count || 0;
+        const summary = data.summary || {};
 
-      setOpds(records);
-      setTotalCount(count);
-      setTotalPages(Math.max(1, Math.ceil(count / itemsPerPage)));
+        setOpds(records);
+        setTotalCount(count);
+        setTotalPages(Math.max(1, Math.ceil(count / itemsPerPage)));
 
-      const pageRemaining = records
-        .filter((o) => !o.is_received || o.is_received === 0)
-        .reduce((s, o) => s + parseFloat(o.total_amount || 0), 0);
+        const grandTotal = summary.grand_total ?? 0;
+        const cash = summary.cash_total ?? 0;
+        const upi = summary.upi_total ?? 0;
 
-      setApiSummary({
-        grandTotal: summary.grand_total ?? 0,
-        cash: summary.cash_total ?? 0,
-        upi: summary.upi_total ?? 0,
-        remaining: pageRemaining,
-      });
-    } catch (err) {
-      console.error(err);
-      setError("Failed to fetch OPD records");
-      setOpds([]);
-      setTotalCount(0);
-      setTotalPages(0);
-    } finally {
-      setLoading(false);
-    }
-  }, [buildParams]);
+        const remaining = grandTotal - (cash + upi);
+
+        setApiSummary({
+          grandTotal,
+          cash,
+          upi,
+          remaining,
+        });
+      } catch (err) {
+        console.error(err);
+        setError("Failed to fetch OPD records");
+        setOpds([]);
+        setTotalCount(0);
+        setTotalPages(0);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [buildParams],
+  );
 
   // Refetch page 1 whenever filters change (search, search type, dates)
   useEffect(() => {
@@ -140,77 +159,160 @@ export default function Opd() {
     if (newPage >= 1 && newPage <= totalPages && newPage !== currentPage) {
       setCurrentPage(newPage);
       fetchPage(newPage); // <-- only this ONE page is fetched
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   /* ------------------ Print Function ------------------ */
-const handlePrintDetail = async (opdId) => {
-  try {
-    const res = await getOpdById(opdId);
-    let opd = res.data;
+  const handlePrintDetail = async (opdId) => {
+    try {
+      const res = await getOpdById(opdId);
+      let opd = res.data;
 
-    const amountInWords = (num) => {
-      const a = ['','One ','Two ','Three ','Four ', 'Five ','Six ','Seven ','Eight ','Nine ','Ten ','Eleven ','Twelve ','Thirteen ','Fourteen ','Fifteen ','Sixteen ','Seventeen ','Eighteen ','Nineteen '];
-      const b = ['', '', 'Twenty','Thirty','Forty','Fifty', 'Sixty','Seventy','Eighty','Ninety'];
-      if ((num = num.toString()).length > 9) return 'overflow';
-      let n = ('000000000' + num).substr(-9).match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/);
-      if (!n) return '';
-      let str = '';
-      str += (n[1] != 0) ? (a[Number(n[1])] || b[n[1][0]] + ' ' + a[n[1][1]]) + 'Crore ' : '';
-      str += (n[2] != 0) ? (a[Number(n[2])] || b[n[2][0]] + ' ' + a[n[2][1]]) + 'Lakh ' : '';
-      str += (n[3] != 0) ? (a[Number(n[3])] || b[n[3][0]] + ' ' + a[n[3][1]]) + 'Thousand ' : '';
-      str += (n[4] != 0) ? (a[Number(n[4])] || b[n[4][0]] + ' ' + a[n[4][1]]) + 'Hundred ' : '';
-      str += (n[5] != 0) ? ((str != '') ? 'and ' : '') + (a[Number(n[5])] || b[n[5][0]] + ' ' + a[n[5][1]]) + 'Rupees Only' : 'Rupees Only';
-      return str;
-    };
+      const amountInWords = (num) => {
+        const a = [
+          "",
+          "One ",
+          "Two ",
+          "Three ",
+          "Four ",
+          "Five ",
+          "Six ",
+          "Seven ",
+          "Eight ",
+          "Nine ",
+          "Ten ",
+          "Eleven ",
+          "Twelve ",
+          "Thirteen ",
+          "Fourteen ",
+          "Fifteen ",
+          "Sixteen ",
+          "Seventeen ",
+          "Eighteen ",
+          "Nineteen ",
+        ];
+        const b = [
+          "",
+          "",
+          "Twenty",
+          "Thirty",
+          "Forty",
+          "Fifty",
+          "Sixty",
+          "Seventy",
+          "Eighty",
+          "Ninety",
+        ];
+        if ((num = num.toString()).length > 9) return "overflow";
+        let n = ("000000000" + num)
+          .substr(-9)
+          .match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/);
+        if (!n) return "";
+        let str = "";
+        str +=
+          n[1] != 0
+            ? (a[Number(n[1])] || b[n[1][0]] + " " + a[n[1][1]]) + "Crore "
+            : "";
+        str +=
+          n[2] != 0
+            ? (a[Number(n[2])] || b[n[2][0]] + " " + a[n[2][1]]) + "Lakh "
+            : "";
+        str +=
+          n[3] != 0
+            ? (a[Number(n[3])] || b[n[3][0]] + " " + a[n[3][1]]) + "Thousand "
+            : "";
+        str +=
+          n[4] != 0
+            ? (a[Number(n[4])] || b[n[4][0]] + " " + a[n[4][1]]) + "Hundred "
+            : "";
+        str +=
+          n[5] != 0
+            ? (str != "" ? "and " : "") +
+              (a[Number(n[5])] || b[n[5][0]] + " " + a[n[5][1]]) +
+              "Rupees Only"
+            : "Rupees Only";
+        return str;
+      };
 
-    const printWindow = window.open("", "_blank", "width=900,height=650");
+      const printWindow = window.open("", "_blank", "width=900,height=650");
 
-    printWindow.document.write(`
+      printWindow.document.write(`
       <html>
         <head>
           <title>OPD Receipt - ${opd.patient_name}</title>
           <style>
+            * {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+              color-adjust: exact !important;
+              box-sizing: border-box;
+            }
             @page { margin: 10mm; size: auto; }
-            html, body { height: 100%; }
+            html, body {
+              margin: 0;
+              padding: 0;
+            }
             body { 
               font-family: Arial, Helvetica, sans-serif; 
               font-size: 12px; 
               color: #000; 
-              margin: 0; 
-              padding: 20px; 
-              // min-height: 100vh;
-              display: flex;
-              flex-direction: column;
+              padding: 15px; 
             }
-            .receipt-box { border: 1px solid #000; }
-            .header-row { display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #000; }
+            .top-spacer { height: 40px; }
+
+            .receipt-box {
+              border: 1px solid #000 !important;
+            }
+            .header-row { display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #000 !important; }
             .header-left, .header-right { font-size: 12px; font-weight: 700; color: #000; }
             .header-right { text-align: right; }
             .header-left div, .header-right div { margin-bottom: 2px; }
 
-            table { width: 100%; border-collapse: collapse; }
-            th { background-color: #595959; color: #fff; padding: 8px; border: 1px solid #000; font-weight: 700; font-size: 12px; }
-            td { padding: 8px; border: 1px solid #000; text-align: center; font-size: 12px; color: #000; }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
+            }
+            colgroup col.col-sr { width: 15%; }
+            colgroup col.col-service { width: 60%; }
+            colgroup col.col-amount { width: 25%; }
+
+            th {
+              background-color: #a8a7a7 !important;
+              color: #000 !important;
+              padding: 8px;
+              border: 1px solid #000 !important;
+              font-weight: 700;
+              font-size: 12px;
+            }
+            td {
+              padding: 8px;
+              border: 1px solid #000 !important;
+              text-align: center;
+              font-size: 12px;
+              color: #000;
+            }
+            tbody tr:last-child td {
+              border-bottom: 1px solid #000 !important;
+            }
             .text-left { text-align: left; }
-.bg-header {
-background-color: #595959;
-}
-            .details-section { padding: 10px 14px; font-size: 12px; }
+
+            .details-section { padding: 10px 14px; font-size: 12px; border-top: 1px solid #000 !important; }
             .details-section div { margin-bottom: 4px; font-weight: 700; color: #000; }
 
-            .signature-area { 
-              margin-top: auto; 
-              text-align: right; 
-              padding-top: 60px;
+           .signature-area { 
+              position: fixed;
+              bottom: 15mm;
+              right: 10mm;
+              text-align: right;
             }
-            .signature-line { display: inline-block; border-top: 1px solid #000; width: 160px; margin-bottom: 4px; }
+            .signature-line { display: inline-block; border-top: 1.5px solid #000; width: 160px; margin-bottom: 4px; }
             .signature-label { font-weight: 700; color: #000; font-size: 11px; letter-spacing: 0.5px; }
           </style>
         </head>
         <body onload="window.print(); window.close();">
-          <div style="height: 150px;"></div>
+          <div class="top-spacer"></div>
 
           <div class="receipt-box">
             <div class="header-row">
@@ -219,28 +321,37 @@ background-color: #595959;
                 <div>${opd.mobile_no}</div>
               </div>
               <div class="header-right">
-                <div>DATE: ${opd.date || opd.datetime?.split(' ')[0]} ${opd.datetime?.split(' ')[1] || ''}</div>
-                <div>${opd.address || '-'}</div>
+                <div>DATE: ${opd.date || opd.datetime?.split(" ")[0]} ${opd.datetime?.split(" ")[1] || ""}</div>
+                <div>${opd.address || "-"}</div>
               </div>
             </div>
 
             <table>
+              <colgroup>
+                <col class="col-sr" />
+                <col class="col-service" />
+                <col class="col-amount" />
+              </colgroup>
               <thead>
                 <tr>
-                  <th width="15%" class="bg-header">Sr. No</th>
-                  <th width="60%" class="bg-header">Services Particulars</th>
-                  <th width="25%" class="bg-header">Amount</th>
+                  <th>Sr. No</th>
+                  <th>Services Particulars</th>
+                  <th>Amount</th>
                 </tr>
               </thead>
               <tbody>
                 ${
-                  opd.service_id?.map((service, index) => `
+                  opd.service_id
+                    ?.map(
+                      (service, index) => `
                     <tr>
                       <td>${index + 1}</td>
                       <td>${service.service_name}</td>
                       <td>Rs. ${service.service_price?.toFixed(2)}</td>
                     </tr>
-                  `).join("") || ""
+                  `,
+                    )
+                    .join("") || ""
                 }
               </tbody>
             </table>
@@ -262,12 +373,12 @@ background-color: #595959;
       </html>
     `);
 
-    printWindow.document.close();
-  } catch (err) {
-    console.error("Print failed", err);
-    alert("Unable to print OPD details");
-  }
-};
+      printWindow.document.close();
+    } catch (err) {
+      console.error("Print failed", err);
+      alert("Unable to print OPD details");
+    }
+  };
 
   /* ------------------ Delete ------------------ */
   const handleDelete = async (opd) => {
@@ -285,11 +396,36 @@ background-color: #595959;
   };
 
   const actionButtons = (opd) => [
-    { label: "Update", icon: Pencil, color: "bg-sky-400 hover:bg-sky-500", onClick: () => navigate(`/opd-update/${extractId(opd)}`) },
-    { label: "Print Detail", icon: Printer, color: "bg-green-500 hover:bg-green-600", onClick: () => handlePrintDetail(extractId(opd)) },
-    { label: "Prescription", icon: Pencil, color: "bg-blue-600 hover:bg-blue-700", onClick: () => navigate(`/opd-prescription/${extractId(opd)}`) },
-    { label: "Visit Pad", icon: Pencil, color: "bg-blue-700 hover:bg-blue-800", onClick: () => navigate(`/opd-visit/${extractId(opd)}`) },
-    { label: "Delete", icon: Trash2, color: "bg-red-500 hover:bg-red-600", onClick: () => handleDelete(opd) },
+    {
+      label: "Update",
+      icon: Pencil,
+      color: "bg-sky-400 hover:bg-sky-500",
+      onClick: () => navigate(`/opd-update/${extractId(opd)}`),
+    },
+    {
+      label: "Print Detail",
+      icon: Printer,
+      color: "bg-green-500 hover:bg-green-600",
+      onClick: () => handlePrintDetail(extractId(opd)),
+    },
+    {
+      label: "Prescription",
+      icon: Pencil,
+      color: "bg-blue-600 hover:bg-blue-700",
+      onClick: () => navigate(`/opd-prescription/${extractId(opd)}`),
+    },
+    {
+      label: "Visit Pad",
+      icon: Pencil,
+      color: "bg-blue-700 hover:bg-blue-800",
+      onClick: () => navigate(`/opd-visit/${extractId(opd)}`),
+    },
+    {
+      label: "Delete",
+      icon: Trash2,
+      color: "bg-red-500 hover:bg-red-600",
+      onClick: () => handleDelete(opd),
+    },
   ];
 
   return (
@@ -322,7 +458,7 @@ background-color: #595959;
 
               <input
                 type="text"
-                placeholder={`Search by ${searchType === 'patient_name' ? 'patient name' : searchType === 'mobile_number' ? 'mobile number' : 'serial number'}...`}
+                placeholder={`Search by ${searchType === "patient_name" ? "patient name" : searchType === "mobile_number" ? "mobile number" : "serial number"}...`}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -361,61 +497,135 @@ background-color: #595959;
           )}
 
           <div className="flex justify-between items-end mb-4">
-             <div>
-               <h2 className="text-xl font-bold text-gray-800">
-                 {search.trim() ? "Search Results" : "Today's Collection"}
-               </h2>
-                <p className="text-gray-500 text-xs font-medium mt-0.5">
-                   {search.trim() ? "All dates included" : "Filtered data"} • {totalCount} patients
-                </p>
-             </div>
-             <div className="flex gap-2">
-               <button className="flex items-center gap-2 text-blue-600 font-semibold text-xs border border-blue-200 bg-white hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-all">
-                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                 Payments
-               </button>
-              <button onClick={() => navigate("/payment-history")} className="flex items-center gap-1 text-gray-500 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 transition-all">
-                 Full History &rarr;
-               </button>
-             </div>
+            <div>
+              <h2 className="text-xl font-bold text-gray-800">
+                {search.trim() ? "Search Results" : "Today's Collection"}
+              </h2>
+              <p className="text-gray-500 text-xs font-medium mt-0.5">
+                {search.trim() ? "All dates included" : "Filtered data"} •{" "}
+                {totalCount} patients
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button className="flex items-center gap-2 text-blue-600 font-semibold text-xs border border-blue-200 bg-white hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-all">
+                <svg
+                  className="w-3 h-3"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  ></path>
+                </svg>
+                Payments
+              </button>
+              <button
+                onClick={() => navigate("/payment-history")}
+                className="flex items-center gap-1 text-gray-500 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 transition-all"
+              >
+                Full History &rarr;
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
-              <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center border border-blue-100 text-blue-600 font-bold text-lg">₹</div>
+              <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center border border-blue-100 text-blue-600 font-bold text-lg">
+                ₹
+              </div>
               <div>
-                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">Grand Total</p>
-                <h3 className="text-blue-700 text-xl font-bold leading-none mt-1">₹{apiSummary.grandTotal.toLocaleString('en-IN')}</h3>
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">
+                  Grand Total
+                </p>
+                <h3 className="text-blue-700 text-xl font-bold leading-none mt-1">
+                  ₹{apiSummary.grandTotal.toLocaleString("en-IN")}
+                </h3>
               </div>
             </div>
 
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
               <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center border border-green-100">
-                <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                <svg
+                  className="w-5 h-5 text-green-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
+                  ></path>
+                </svg>
               </div>
               <div>
-                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">Cash</p>
-                <h3 className="text-green-700 text-xl font-bold leading-none mt-1">₹{apiSummary.cash.toLocaleString('en-IN')}</h3>
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">
+                  Cash
+                </p>
+                <h3 className="text-green-700 text-xl font-bold leading-none mt-1">
+                  ₹{apiSummary.cash.toLocaleString("en-IN")}
+                </h3>
               </div>
             </div>
 
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
               <div className="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center border border-purple-100">
-                <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                <svg
+                  className="w-5 h-5 text-purple-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"
+                  ></path>
+                </svg>
               </div>
               <div>
-                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">UPI</p>
-                <h3 className="text-purple-700 text-xl font-bold leading-none mt-1">₹{apiSummary.upi.toLocaleString('en-IN')}</h3>
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">
+                  UPI
+                </p>
+                <h3 className="text-purple-700 text-xl font-bold leading-none mt-1">
+                  ₹{apiSummary.upi.toLocaleString("en-IN")}
+                </h3>
               </div>
             </div>
 
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
               <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center border border-red-100">
-                <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
+                <svg
+                  className="w-5 h-5 text-red-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"
+                  ></path>
+                </svg>
               </div>
               <div>
-                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">Remaining (this page)</p>
-                <h3 className="text-red-700 text-xl font-bold leading-none mt-1">₹{apiSummary.remaining.toLocaleString('en-IN')}</h3>
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">
+                  Remaining
+                </p>
+                <h3 className="text-red-700 text-xl font-bold leading-none mt-1">
+                  ₹{apiSummary.remaining.toLocaleString("en-IN")}
+                </h3>
               </div>
             </div>
           </div>
@@ -426,8 +636,16 @@ background-color: #595959;
             <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg shadow-md">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
-                  <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                  <svg
+                    className="h-5 w-5 text-red-400"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                      clipRule="evenodd"
+                    />
                   </svg>
                 </div>
                 <div className="ml-3">
@@ -438,133 +656,169 @@ background-color: #595959;
           )}
 
           <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
-              <table className="min-w-full table-fixed divide-y divide-gray-200">
-                <thead>
-                  <tr className="bg-gradient-to-r from-purple-50 to-indigo-50">
-                    <th className="w-20 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">UHid</th>
-                    <th className="w-16 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">SR</th>
-                    <th className="w-48 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Patient</th>
-                    <th className="w-40 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date Time</th>
-                    <th className="w-48 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Services</th>
-                    <th className="w-44 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
+            <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+                <table className="min-w-full table-fixed divide-y divide-gray-200">
+                  <thead>
+                    <tr className="bg-gradient-to-r from-purple-50 to-indigo-50">
+                      <th className="w-20 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        UHid
+                      </th>
+                      <th className="w-16 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        SR
+                      </th>
+                      <th className="w-48 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        Patient
+                      </th>
+                      <th className="w-40 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        Date Time
+                      </th>
+                      <th className="w-48 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        Services
+                      </th>
+                      <th className="w-44 px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
 
-                <tbody className="bg-white divide-y divide-gray-100">
-                  {loading ? (
-                    <tr>
-                      <td colSpan="6" className="py-8 text-center text-sm text-gray-500 italic">
-                        <div className="flex justify-center items-center">
-                          <div className="w-6 h-6 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin mr-2"></div>
-                          Loading data...
-                        </div>
-                      </td>
-                    </tr>
-                  ) : opds.length === 0 ? (
-                    <tr>
-                      <td colSpan="6" className="py-8 text-center text-sm text-gray-500">
-                        {debouncedSearch.trim() ? `No patients found matching "${debouncedSearch}".` : 'No matching records found for the selected filters.'}
-                      </td>
-                    </tr>
-                  ) : (
-                    opds.map((opd) => (
-                      <tr key={extractId(opd)} className="hover:bg-purple-50/50 transition-colors group">
-                        <td className="px-4 py-3 text-xs text-gray-500 font-medium">{extractId(opd)}</td>
-                        <td className="px-4 py-3 text-xs text-gray-500 font-medium">{opd.sr_no}</td>
-                        <td className="px-4 py-3 text-sm font-semibold text-gray-800 truncate" title={opd.patient_name}>
-                          {opd.patient_name || "-"}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-gray-600">{opd.date || "-"}</td>
-                        <td className="px-4 py-3 text-xs text-gray-600">
-                          <div className="flex flex-wrap gap-1">
-                            {opd.service_id?.map((s, i) => (
-                              <span key={i} className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full text-[10px] font-medium border border-blue-100">
-                                {s.service_name}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex gap-2">
-                            {actionButtons(opd).map((btn, i) => (
-                              <button
-                                key={i}
-                                onClick={btn.onClick}
-                                className={`${btn.color} text-white text-[10px] uppercase font-medium px-2.5 py-1.5 rounded-md shadow-sm hover:brightness-110 active:scale-95 transition-all flex items-center gap-1`}
-                                title={btn.label}
-                              >
-                                {btn.label}
-                              </button>
-                            ))}
+                  <tbody className="bg-white divide-y divide-gray-100">
+                    {loading ? (
+                      <tr>
+                        <td
+                          colSpan="6"
+                          className="py-8 text-center text-sm text-gray-500 italic"
+                        >
+                          <div className="flex justify-center items-center">
+                            <div className="w-6 h-6 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin mr-2"></div>
+                            Loading data...
                           </div>
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : opds.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan="6"
+                          className="py-8 text-center text-sm text-gray-500"
+                        >
+                          {debouncedSearch.trim()
+                            ? `No patients found matching "${debouncedSearch}".`
+                            : "No matching records found for the selected filters."}
+                        </td>
+                      </tr>
+                    ) : (
+                      opds.map((opd) => (
+                        <tr
+                          key={extractId(opd)}
+                          className="hover:bg-purple-50/50 transition-colors group"
+                        >
+                          <td className="px-4 py-3 text-xs text-gray-500 font-medium">
+                            {extractId(opd)}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-gray-500 font-medium">
+                            {opd.sr_no}
+                          </td>
+                          <td
+                            className="px-4 py-3 text-sm font-semibold text-gray-800 truncate"
+                            title={opd.patient_name}
+                          >
+                            {opd.patient_name || "-"}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-gray-600">
+                            {opd.date || "-"}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-gray-600">
+                            <div className="flex flex-wrap gap-1">
+                              {opd.service_id?.map((s, i) => (
+                                <span
+                                  key={i}
+                                  className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full text-[10px] font-medium border border-blue-100"
+                                >
+                                  {s.service_name}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex gap-2">
+                              {actionButtons(opd).map((btn, i) => (
+                                <button
+                                  key={i}
+                                  onClick={btn.onClick}
+                                  className={`${btn.color} text-white text-[10px] uppercase font-medium px-2.5 py-1.5 rounded-md shadow-sm hover:brightness-110 active:scale-95 transition-all flex items-center gap-1`}
+                                  title={btn.label}
+                                >
+                                  {btn.label}
+                                </button>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Pagination Controls — only shown when there's more than one page */}
-        {!error && totalCount > 0 && totalPages > 1 && (
-          <div className="flex flex-col items-center gap-4 py-4">
-            <div className="flex justify-center items-center gap-4">
-              <button
-                disabled={currentPage === 1}
-                onClick={() => handlePageChange(currentPage - 1)}
-                className="p-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronLeft size={20} />
-              </button>
+          {/* Pagination Controls — only shown when there's more than one page */}
+          {!error && totalCount > 0 && totalPages > 1 && (
+            <div className="flex flex-col items-center gap-4 py-4">
+              <div className="flex justify-center items-center gap-4">
+                <button
+                  disabled={currentPage === 1}
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  className="p-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronLeft size={20} />
+                </button>
 
-              <div className="flex items-center gap-2">
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  let pageNum;
-                  if (totalPages <= 5) pageNum = i + 1;
-                  else if (currentPage <= 3) pageNum = i + 1;
-                  else if (currentPage >= totalPages - 2) pageNum = totalPages - 4 + i;
-                  else pageNum = currentPage - 2 + i;
+                <div className="flex items-center gap-2">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) pageNum = i + 1;
+                    else if (currentPage <= 3) pageNum = i + 1;
+                    else if (currentPage >= totalPages - 2)
+                      pageNum = totalPages - 4 + i;
+                    else pageNum = currentPage - 2 + i;
 
-                  return (
-                    <button
-                      key={i}
-                      onClick={() => handlePageChange(pageNum)}
-                      className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
-                        currentPage === pageNum
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      {pageNum}
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={i}
+                        onClick={() => handlePageChange(pageNum)}
+                        className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
+                          currentPage === pageNum
+                            ? "bg-indigo-600 text-white"
+                            : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  disabled={currentPage === totalPages}
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  className="p-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronRight size={20} />
+                </button>
               </div>
 
-              <button
-                disabled={currentPage === totalPages}
-                onClick={() => handlePageChange(currentPage + 1)}
-                className="p-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronRight size={20} />
-              </button>
+              <div className="text-sm text-gray-600">
+                Page {currentPage} of {totalPages} • {totalCount} total records
+              </div>
             </div>
+          )}
 
-            <div className="text-sm text-gray-600">
-              Page {currentPage} of {totalPages} • {totalCount} total records
+          {!error && totalCount > 0 && totalPages <= 1 && (
+            <div className="text-center text-sm text-gray-600 py-2">
+              Showing all {totalCount} records
             </div>
-          </div>
-        )}
-
-        {!error && totalCount > 0 && totalPages <= 1 && (
-          <div className="text-center text-sm text-gray-600 py-2">
-            Showing all {totalCount} records
-          </div>
-        )}
+          )}
         </div>
       </div>
     </div>

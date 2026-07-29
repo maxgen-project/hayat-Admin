@@ -50,6 +50,17 @@
 - [x] BP Auto-Slash on Tab  
 - [x] In opd update Chief Complaints are not being added.
 - [x] IPD -> Round -> staff transactin shopuld show only medical staff name
+- [x] prescription print design same as mobile
+- [x] opd view details print design same as mobile
+- [x] opd -> wrong collection details
+- [x] opd -> update -> added save and print button 
+- [x] opd -> update -> advice should submit on enter
+
+
+
+
+
+
 
 
 # Project Name

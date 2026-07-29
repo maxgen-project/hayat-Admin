@@ -140,7 +140,7 @@ export default function OpdUpdate() {
 
         {/* 4. Side Summary - Right Column */}
         <div className="w-full lg:w-80 shrink-0">
-          <OpdSummarySidebar id={id} localOpd={opd} />
+          <OpdSummarySidebar id={id} localOpd={opd} onUpdate={handleLocalUpdate} />
         </div>
       </div>
     </div>

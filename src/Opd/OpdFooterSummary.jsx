@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 
 export default function OpdFooterSummary({ id, localOpd }) {
   const [loading, setLoading] = useState(false);
+  const [printLoading, setPrintLoading] = useState(false);
   const [opd, setOpd] = useState(null);
   const [services, setServices] = useState([]);
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
       const res = await getOpdById(id);
       const data = Array.isArray(res.data) ? res.data[0] : res.data;
       setOpd(data);
-      
+
       // Sync form with data
       setForm(prev => ({
         ...prev,
@@ -84,7 +85,6 @@ export default function OpdFooterSummary({ id, localOpd }) {
   }, [services, form.newServiceName]);
 
   const selectedServicesData = useMemo(() => {
-    // Normalize IDs to strings for robust comparison
     const selectedIds = form.service_ids.map(id => String(id));
     return services.filter(s => selectedIds.includes(String(s.id)));
   }, [form.service_ids, services]);
@@ -103,13 +103,11 @@ export default function OpdFooterSummary({ id, localOpd }) {
     try {
       let serviceId;
       const servicePrice = parseFloat(servicePriceStr);
-      
+
       const existing = services.find(s => s.service_name.toLowerCase() === serviceName.toLowerCase());
-      
+
       if (existing) {
         serviceId = existing.id;
-        // Use existing service ID, but we'll use the price entered in the form if needed
-        // Note: The current backend structure might store price in the service object itself
       } else {
         const res = await createService({ service_name: serviceName, service_price: servicePrice });
         const newS = res.data || res;
@@ -117,7 +115,6 @@ export default function OpdFooterSummary({ id, localOpd }) {
         setServices(prev => [newS, ...prev]);
       }
 
-      // Check if service is already added (normalized check)
       const isAlreadyAdded = form.service_ids.some(id => String(id) === String(serviceId));
       if (isAlreadyAdded) {
         alert("This service is already in the list");
@@ -157,58 +154,67 @@ export default function OpdFooterSummary({ id, localOpd }) {
     });
   };
 
+  // 🔹 Extracted the payload-building + API call into a reusable function.
+  // Returns true on success, false on failure — so callers can decide what to do next.
+  const saveOpdData = async () => {
+    const chiefComplaints = (localOpd.chief_complaints || []).map(c => ({
+      duration: c.duration,
+      optional: c.optional,
+      complaints_data: c.complaints_data?.id || c.complaints_data
+    }));
+
+    const pastHistory = (localOpd.past_history || []).map(h => ({
+      duration: h.duration,
+      past_history_data: h.past_history_data?.id || h.past_history_data
+    }));
+
+    const payload = {
+      service_id: form.service_ids.map(id => Number(id)),
+      total_amount: parseFloat(form.total_amount),
+      payment_mode: form.payment_mode,
+      is_received: form.is_received,
+      prescription: form.prescription,
+
+      chief_complaints: chiefComplaints,
+      past_history: pastHistory,
+      vitals: localOpd.vitals,
+      examination: localOpd.examination,
+      diagnosis_detail: localOpd.diagnosis_detail,
+      Note: localOpd.Note,
+      suggested_diet: localOpd.suggested_diet,
+      adviced: localOpd.adviced
+    };
+
+    console.log("Saving full OPD payload:", payload);
+    await updateOpd(id, payload);
+  };
+
   const handleSave = async () => {
     try {
       setLoading(true);
-      
-      // 🔹 Transform complex objects back to IDs for the backend
-      const chiefComplaints = (localOpd.chief_complaints || []).map(c => ({
-        duration: c.duration,
-        optional: c.optional,
-        complaints_data: c.complaints_data?.id || c.complaints_data
-      }));
-
-      const pastHistory = (localOpd.past_history || []).map(h => ({
-        duration: h.duration,
-        past_history_data: h.past_history_data?.id || h.past_history_data
-      }));
-
-      const payload = {
-        // Form fields (Services & Payment)
-        service_id: form.service_ids.map(id => Number(id)),
-        total_amount: parseFloat(form.total_amount),
-        payment_mode: form.payment_mode,
-        is_received: form.is_received,
-        prescription: form.prescription,
-
-        // Gathered from localOpd (Deferred saves)
-        chief_complaints: chiefComplaints,
-        past_history: pastHistory,
-        vitals: localOpd.vitals,
-        examination: localOpd.examination,
-        diagnosis_detail: localOpd.diagnosis_detail,
-        Note: localOpd.Note,
-        suggested_diet: localOpd.suggested_diet,
-        adviced: localOpd.adviced
-      };
-
-      console.log("Saving full OPD payload:", payload);
-      
-      const response = await updateOpd(id, payload);
-      const updatedData = Array.isArray(response?.data) ? response.data[0] : (response?.data || response);
-      
-      if (updatedData) {
-        alert("Changes saved successfully!");
-        navigate("/opd");
-      } else {
-        alert("Changes saved!");
-        navigate("/opd");
-      }
+      await saveOpdData();
+      alert("Changes saved successfully!");
+      navigate("/opd");
     } catch (error) {
       console.error("Error saving OPD summary:", error);
       alert("Failed to save changes. Please verify all fields.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // 🔹 NEW: Save first, then go to the print page — so newly added
+  // data (medicines, vitals, etc.) is included in the printed prescription.
+  const handleSaveAndPrint = async () => {
+    try {
+      setPrintLoading(true);
+      await saveOpdData();
+      navigate(`/opd-prescription/${id}`);
+    } catch (error) {
+      console.error("Error saving before print:", error);
+      alert("Failed to save changes before printing. Please try again.");
+    } finally {
+      setPrintLoading(false);
     }
   };
 
@@ -222,9 +228,8 @@ export default function OpdFooterSummary({ id, localOpd }) {
 
   return (
     <div className="w-full px-4 py-1 pb-24">
-      {/* TARGET UI - COMPACT INLINE GRID STYLE */}
       <div className="">
-        
+
         {/* SECTION 1: SERVICES */}
         <div className="border-b border-gray-50 py-3">
           <div className="flex items-start gap-4">
@@ -279,7 +284,6 @@ export default function OpdFooterSummary({ id, localOpd }) {
                 </button>
               </div>
 
-              {/* Service Badges */}
               {selectedServicesData.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-1">
                   {selectedServicesData.map((service) => (
@@ -310,7 +314,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
           <div className="flex items-start gap-4">
             <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-1 w-[150px] flex-shrink-0">Payment Details</h2>
             <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
-              
+
               <div className="flex items-center border border-black rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
                 <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Mode</span>
                 <select value={form.payment_mode} onChange={(e) => handleChange("payment_mode", e.target.value)} className="w-full outline-none text-sm bg-transparent appearance-none">
@@ -355,10 +359,12 @@ export default function OpdFooterSummary({ id, localOpd }) {
         <div className="fixed bottom-0 left-0 right-0 z-[9999] py-2 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] md:ml-[200px]">
           <div className="max-w-7xl mx-auto flex justify-end gap-3 px-4">
             <button 
-              onClick={() => navigate(`/opd-prescription/${id}`)} 
-              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              onClick={handleSaveAndPrint}
+              disabled={printLoading}
+              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98] disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             >
-              <Printer size={16} /> Print Prescription
+              {printLoading ? <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full"></div> : <Printer size={16} />}
+              Save & Print
             </button>
             <button onClick={() => navigate("/opd")} className="px-6 py-2 rounded-xl border border-black bg-white hover:bg-gray-50 text-gray-600 font-bold text-[13px] transition-all flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-gray-500/10">
               <X size={16} /> Cancel
@@ -370,27 +376,6 @@ export default function OpdFooterSummary({ id, localOpd }) {
           </div>
         </div>
       </div>
-
-      {/* ORIGINAL VISIT INFORMATION (KEPT AS IT WAS) */}
-      {/* <div className="border-2 border-gray-200 rounded-xl p-5 bg-white">
-        <h4 className="font-semibold text-lg text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
-          Visit Information
-        </h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="">
-            <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">Visit Date</div>
-            <div className="font-semibold text-gray-900">{formatDate(opd.date)}</div>
-          </div>
-          <div className="">
-            <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">Serial Number</div>
-            <div className="font-semibold text-gray-900">{opd.sr_no || 'N/A'}</div>
-          </div>
-        </div>
-      </div> */}
-
     </div>
   );
 }
-
-
-

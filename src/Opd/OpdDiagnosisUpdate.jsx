@@ -15,6 +15,9 @@ export default function OpdDiagnosisUpdate({ id }) {
   const [isDiagnosisLoading, setIsDiagnosisLoading] = useState(false);
   const [loading, setLoading] = useState({});
 
+  // 🔹 Guards against race conditions: only the latest fetch's result is applied
+  const fetchIdRef = useRef(0);
+
   // ADD FORM
   const [form, setForm] = useState({
     duration: "",
@@ -184,9 +187,13 @@ export default function OpdDiagnosisUpdate({ id }) {
 
   // 🔹 FETCH OPD
   const fetchOpd = async () => {
+    const currentFetchId = ++fetchIdRef.current;
     try {
       const res = await getOpdById(id);
       const opdData = Array.isArray(res.data) ? res.data[0] : res.data;
+
+      // If a newer fetch has started since this one began, ignore this stale result
+      if (currentFetchId !== fetchIdRef.current) return;
 
       // Transform the data
       const transformedDiagnosis = (opdData?.diagnosis_detail || []).map((item, index) => ({
@@ -485,18 +492,30 @@ export default function OpdDiagnosisUpdate({ id }) {
 
   // 🔹 DELETE DIAGNOSIS ENTRY
   const handleDelete = async (index) => {
+    if (loading[index]) return; // prevent double-click race condition
+
+    const previousList = opd.diagnosis_detail;
+
+    // Optimistically remove from UI immediately
+    setOpd(prev => ({
+      ...prev,
+      diagnosis_detail: prev.diagnosis_detail.filter(item => item.index !== index)
+    }));
+
     try {
       setLoading({ [index]: true });
 
       // Use the specific delete endpoint
       await deleteOpdDiagnosis(id, index);
 
-      // Refresh the list
+      // Confirm with server (race-guarded fetchOpd above)
       await fetchOpd();
 
     } catch (error) {
       console.error("Error deleting diagnosis:", error);
       alert("Failed to delete diagnosis");
+      // Rollback UI on failure
+      setOpd(prev => ({ ...prev, diagnosis_detail: previousList }));
     } finally {
       setLoading({ [index]: false });
     }

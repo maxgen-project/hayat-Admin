@@ -97,10 +97,10 @@ export const createPastHistory = async (payload) => {
   return response.data;
 };
 
-export const deleteOpdPastHistory = async (opdId, index) => {
-  const response = await api.delete(`/opd_update/${opdId}/past_history/${index}/`);
-  return response.data;
-};
+// export const deleteOpdPastHistory = async (opdId, index) => {
+//   const response = await api.delete(`/opd_update/${opdId}/past_history/${index}/`);
+//   return response.data;
+// };
 
 export const updateOpdPastHistory = async (opdId, index, payload) => {
   const response = await api.patch(`/opd_update/${opdId}/past_history/${index}/`, payload);
@@ -444,3 +444,8 @@ export const updateOpdVisit = async (id, payload) => {
   const response = await api.patch(`/opd_visit/${id}/`, payload);
   return response.data;
 }
+export const deleteOpdPastHistory = (id, index) =>
+  api.delete(`/opd_update/${id}/past_history/${index}/`);
+
+export const deleteOpdChiefComplaint = (id, index) =>
+  api.delete(`/opd_update/${id}/chief_complaints_opd/${index}/`);

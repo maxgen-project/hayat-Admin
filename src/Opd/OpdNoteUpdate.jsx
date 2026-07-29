@@ -241,6 +241,10 @@ export default function OpdNoteUpdate({ id }) {
       setShowDropdown(false);
 
       await fetchOpd();
+
+setTimeout(() => {
+  noteInputRef.current?.focus();
+}, 200);
     } catch (error) {
       console.error("Error adding note:", error);
       alert("Failed to add note");
