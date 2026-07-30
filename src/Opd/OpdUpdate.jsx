@@ -104,7 +104,7 @@ export default function OpdUpdate() {
               </div>
 
               {/* Visit Pad Section - Integrated into bottom of form */}
-              <div className="border-t border-gray-200 bg-gray-50/50 p-4">
+              {/* <div className="border-t border-gray-200 bg-gray-50/50 p-4">
                 <div className="flex justify-between items-center mb-4">
                   <div>
                     <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
@@ -128,7 +128,7 @@ export default function OpdUpdate() {
                   </div>
                 </div>
                 <VisitPad opdId={id} />
-              </div>
+              </div> */}
             </div>
           </div>
 
