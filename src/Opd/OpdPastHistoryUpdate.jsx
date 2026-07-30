@@ -17,9 +17,6 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
 
   // ADD FORM
   const [form, setForm] = useState({
-    duration: "",
-    durationNumber: "",
-    durationUnit: "",
     past_history_name: "",
     past_history_id: null,
   });
@@ -27,80 +24,15 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
   // SEARCH RESULTS
   const [searchResults, setSearchResults] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
-  const [durationSuggestions, setDurationSuggestions] = useState([]);
-  const [showDurationDropdown, setShowDurationDropdown] = useState(false);
   const [historyHighlightIndex, setHistoryHighlightIndex] = useState(-1);
-  const [durationHighlightIndex, setDurationHighlightIndex] = useState(-1);
 
   // Refs for input fields
   const historyInputRef = useRef(null);
-  const durationInputRef = useRef(null);
   const addButtonRef = useRef(null);
-
-  const durationUnits = [
-    { value: "hours", label: "Hours", singular: "hour" },
-    { value: "days", label: "Days", singular: "day" },
-    { value: "weeks", label: "Weeks", singular: "week" },
-    { value: "months", label: "Months", singular: "month" },
-    { value: "years", label: "Years", singular: "year" }
-  ];
 
   useEffect(() => {
     fetchPastHistory();
   }, []);
-
-  // Generate duration suggestions
-  const generateDurationSuggestions = (value) => {
-    if (!value.trim() || isNaN(value)) {
-      setDurationSuggestions([]);
-      return;
-    }
-    
-    const num = parseFloat(value);
-    if (num <= 0) {
-      setDurationSuggestions([]);
-      return;
-    }
-    
-    const suggestions = durationUnits.map(unit => {
-      const isPlural = num === 1 ? false : true;
-      const unitLabel = isPlural ? unit.value : unit.singular;
-      return {
-        value: `${num} ${unitLabel}`,
-        display: `${num} ${unitLabel}`,
-        number: num.toString(),
-        unit: unit.value
-      };
-    });
-    
-    setDurationSuggestions(suggestions);
-  };
-
-  const handleDurationInput = (value) => {
-    setForm(prev => ({ ...prev, durationNumber: value }));
-    setDurationHighlightIndex(-1);
-    
-    if (value.trim()) {
-      generateDurationSuggestions(value);
-      setShowDurationDropdown(true);
-    } else {
-      setDurationSuggestions([]);
-      setShowDurationDropdown(false);
-    }
-  };
-
-  const selectDuration = (suggestion) => {
-    setForm({
-      ...form,
-      duration: suggestion.value,
-      durationNumber: suggestion.number,
-      durationUnit: suggestion.unit
-    });
-    setShowDurationDropdown(false);
-    setTimeout(() => {
-      addButtonRef.current?.focus();
-    }, 100);
-  };
 
   const fetchPastHistory = async () => {
     const cached = localStorage.getItem("master_past_history");
@@ -123,12 +55,12 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
   const handleSearchInput = (value) => {
     setForm({ ...form, past_history_name: value });
     setHistoryHighlightIndex(-1);
-    
+
     if (value.trim()) {
       const filtered = pastHistoryList.filter(ph =>
         ph.name?.toLowerCase().includes(value.toLowerCase())
       );
-      
+
       const uniqueResults = [];
       const seenNames = new Set();
       filtered.forEach(ph => {
@@ -155,14 +87,14 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
     });
     setShowDropdown(false);
     setTimeout(() => {
-      durationInputRef.current?.focus();
+      addButtonRef.current?.focus();
     }, 100);
   };
 
   const findOrCreatePastHistory = async (name) => {
     const existing = pastHistoryList.find(ph => ph.name.toLowerCase() === name.toLowerCase());
     if (existing) return { id: existing.id };
-    
+
     try {
       const res = await createPastHistory({ name });
       const created = res.data || res;
@@ -186,64 +118,41 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
       if (showDropdown && historyHighlightIndex >= 0 && historyHighlightIndex < searchResults.length) {
         selectPastHistory(searchResults[historyHighlightIndex]);
       } else {
-        durationInputRef.current?.focus();
+        handleAdd();
       }
     }
   };
 
-  const handleDurationKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setDurationHighlightIndex(prev => prev < durationSuggestions.length - 1 ? prev + 1 : prev);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setDurationHighlightIndex(prev => prev > 0 ? prev - 1 : 0);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (showDurationDropdown && durationHighlightIndex >= 0 && durationHighlightIndex < durationSuggestions.length) {
-        selectDuration(durationSuggestions[durationHighlightIndex]);
-      } else {
-        addButtonRef.current?.focus();
-      }
+  const handleAdd = async () => {
+    if (!form.past_history_name.trim()) {
+      alert("Please enter past history name");
+      return;
+    }
+
+    try {
+      setLoading({ add: true });
+      const result = await findOrCreatePastHistory(form.past_history_name);
+
+      const newEntry = {
+        past_history_data: { id: result.id, name: form.past_history_name },
+      };
+
+      const updatedList = [...(data || []), newEntry];
+      onUpdate(updatedList);
+
+      setForm({
+        past_history_name: "",
+        past_history_id: null,
+      });
+      setSearchResults([]);
+      setShowDropdown(false);
+    } catch (error) {
+      console.error("Error adding past history:", error);
+      alert("Failed to add past history");
+    } finally {
+      setLoading({ add: false });
     }
   };
-
-const handleAdd = async () => {
-  if (!form.past_history_name.trim()) {
-    alert("Please enter past history name");
-    return;
-  }
-
-  try {
-    setLoading({ add: true });
-    const result = await findOrCreatePastHistory(form.past_history_name);
-
-    const newEntry = {
-      duration: form.duration,
-      past_history_data: { id: result.id, name: form.past_history_name },
-    };
-
-    const updatedList = [...(data || []), newEntry];
-    onUpdate(updatedList);
-
-    setForm({
-      duration: "",
-      durationNumber: "",
-      durationUnit: "",
-      past_history_name: "",
-      past_history_id: null,
-    });
-    setSearchResults([]);
-    setShowDropdown(false);
-    setDurationSuggestions([]);
-    setShowDurationDropdown(false);
-  } catch (error) {
-    console.error("Error adding past history:", error);
-    alert("Failed to add past history");
-  } finally {
-    setLoading({ add: false });
-  }
-};
 
   const handleDelete = (index) => {
     const updatedList = (data || []).filter((_, i) => i !== index);
@@ -255,7 +164,7 @@ const handleAdd = async () => {
         <div className="flex items-start gap-4">
           <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Past History</h2>
           <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="relative">
+          <div className="relative md:col-span-2">
             <input
               ref={historyInputRef}
               placeholder="Type past history name"
@@ -281,34 +190,9 @@ const handleAdd = async () => {
               </div>
             )}
           </div>
-            <div className="relative">
-              <input
-                ref={durationInputRef}
-                placeholder="Enter Duration"
-                value={form.durationNumber}
-                onChange={(e) => handleDurationInput(e.target.value)}
-                onKeyDown={handleDurationKeyDown}
-                onFocus={() => form.durationNumber && handleDurationInput(form.durationNumber)}
-                onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-                className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-              />
-              {showDurationDropdown && durationSuggestions.length > 0 && (
-                <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
-                  {durationSuggestions.map((suggestion, index) => (
-                    <div
-                      key={index}
-                      onMouseDown={() => selectDuration(suggestion)}
-                      onMouseEnter={() => setDurationHighlightIndex(index)}
-                      className={`px-4 py-2 cursor-pointer border-b last:border-b-0 ${durationHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                    >
-                      <div className="font-medium">{suggestion.display}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-           <div className="ml-3 w-full">
+           <div className="w-full">
             <button
+              type="button"
               ref={addButtonRef}
               onClick={handleAdd}
               disabled={loading.add}

@@ -2,38 +2,24 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Controller } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
-import { pastHistory, createPastHistory } from '../../services/ipd.services';
+import { pastHistory, createPastHistory } from '../../services/opd.services';
 
 const HistoryForm = ({ control, watch, setValue }) => {
   const histories = watch('past_history') || [];
   const [historyList, setHistoryList] = useState([]);
   const [loading, setLoading] = useState(true);
-  
-  const durationUnits = [
-    { value: 'hours', label: 'Hours', singular: 'hour' },
-    { value: 'days', label: 'Days', singular: 'day' },
-    { value: 'weeks', label: 'Weeks', singular: 'week' },
-    { value: 'months', label: 'Months', singular: 'month' },
-    { value: 'years', label: 'Years', singular: 'year' },
-  ];
 
   // State for the add form
   const [addForm, setAddForm] = useState({
     history_name: '',
     history_id: null,
-    durationNumber: '',
-    duration: ''
   });
 
   const [searchResults, setSearchResults] = useState([]);
-  const [durationSuggestions, setDurationSuggestions] = useState([]);
   const [showHistoryDropdown, setShowHistoryDropdown] = useState(false);
-  const [showDurationDropdown, setShowDurationDropdown] = useState(false);
   const [historyHighlightIndex, setHistoryHighlightIndex] = useState(-1);
-  const [durationHighlightIndex, setDurationHighlightIndex] = useState(-1);
 
   const historyInputRef = useRef(null);
-  const durationInputRef = useRef(null);
 
   useEffect(() => {
     fetchHistoryList();
@@ -43,7 +29,7 @@ const HistoryForm = ({ control, watch, setValue }) => {
     try {
       setLoading(true);
       const data = await pastHistory();
-      
+
       // Ensure data is an array, handle different response structures
       if (Array.isArray(data)) {
         setHistoryList(data);
@@ -63,39 +49,12 @@ const HistoryForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Generate duration suggestions
-  const generateDurationSuggestions = (value) => {
-    if (!value.trim() || isNaN(value)) {
-      setDurationSuggestions([]);
-      return;
-    }
-    
-    const num = parseFloat(value);
-    if (num <= 0) {
-      setDurationSuggestions([]);
-      return;
-    }
-    
-    const suggestions = durationUnits.map(unit => {
-      const isPlural = num !== 1;
-      const unitLabel = isPlural ? unit.value : unit.singular;
-      return {
-        value: `${num} ${unitLabel}`,
-        display: `${num} ${unitLabel}`,
-        number: num.toString(),
-        unit: unit.value
-      };
-    });
-    
-    setDurationSuggestions(suggestions);
-  };
-
   // Handle history search in add form
   const handleHistorySearch = (value) => {
-    setAddForm(prev => ({ 
-      ...prev, 
+    setAddForm(prev => ({
+      ...prev,
       history_name: value,
-      history_id: null 
+      history_id: null
     }));
     setHistoryHighlightIndex(-1);
 
@@ -117,44 +76,10 @@ const HistoryForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Handle duration input in add form
-  const handleDurationInput = (value) => {
-    // Check if value already includes a unit
-    const hasUnit = durationUnits.some(unit => 
-      value.toLowerCase().includes(unit.singular) || 
-      value.toLowerCase().includes(unit.value)
-    );
-    
-    setDurationHighlightIndex(-1);
-
-    if (hasUnit) {
-      setAddForm(prev => ({ 
-        ...prev, 
-        duration: value,
-        durationNumber: value
-      }));
-      setDurationSuggestions([]);
-    } else {
-      setAddForm(prev => ({ 
-        ...prev, 
-        durationNumber: value,
-        duration: ''
-      }));
-      
-      if (value.trim()) {
-        generateDurationSuggestions(value);
-        setShowDurationDropdown(true);
-      } else {
-        setDurationSuggestions([]);
-        setShowDurationDropdown(false);
-      }
-    }
-  };
-
   // Select history from dropdown
   const selectHistory = (historyItem) => {
     const historyName = historyItem?.name || historyItem?.history_name || '';
-    
+
     if (historyItem && historyItem.id && historyName) {
       setAddForm(prev => ({
         ...prev,
@@ -162,32 +87,17 @@ const HistoryForm = ({ control, watch, setValue }) => {
         history_id: historyItem.id,
       }));
       setShowHistoryDropdown(false);
-      
-      // Auto shift focus to duration field
-      setTimeout(() => {
-        durationInputRef.current?.focus();
-      }, 0);
     }
-  };
-
-  // Select duration from dropdown
-  const selectDuration = (suggestion) => {
-    setAddForm(prev => ({
-      ...prev,
-      duration: suggestion.value,
-      durationNumber: suggestion.value,
-    }));
-    setShowDurationDropdown(false);
   };
 
   // Create new history if doesn't exist
   const createNewHistory = async (name) => {
     try {
       const response = await createPastHistory({ name });
-      
+
       // Handle different response structures
       const created = response?.data || response;
-      
+
       if (created && created.id) {
         setHistoryList(prev => Array.isArray(prev) ? [...prev, created] : [created]);
         return created.id;
@@ -208,7 +118,6 @@ const HistoryForm = ({ control, watch, setValue }) => {
     }
 
     let historyId = addForm.history_id;
-    const durationToUse = addForm.duration || addForm.durationNumber;
 
     // If no ID selected, check if it exists or create new
     if (!historyId) {
@@ -234,7 +143,6 @@ const HistoryForm = ({ control, watch, setValue }) => {
     // Add to form data
     const newHistory = {
       past_history_data: historyId,
-      duration: durationToUse
     };
 
     setValue('past_history', [...histories, newHistory]);
@@ -243,13 +151,9 @@ const HistoryForm = ({ control, watch, setValue }) => {
     setAddForm({
       history_name: '',
       history_id: null,
-      durationNumber: '',
-      duration: ''
     });
     setShowHistoryDropdown(false);
-    setShowDurationDropdown(false);
     setSearchResults([]);
-    setDurationSuggestions([]);
   };
 
   // Handle Keyboard Navigation for History
@@ -272,24 +176,6 @@ const HistoryForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Handle Keyboard Navigation for Duration
-  const handleDurationKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setDurationHighlightIndex(prev => prev < durationSuggestions.length - 1 ? prev + 1 : prev);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setDurationHighlightIndex(prev => prev > 0 ? prev - 1 : 0);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (showDurationDropdown && durationHighlightIndex >= 0 && durationHighlightIndex < durationSuggestions.length) {
-        selectDuration(durationSuggestions[durationHighlightIndex]);
-      } else {
-        addHistory();
-      }
-    }
-  };
-
   // Remove history from list
   const removeHistory = (index) => {
     setValue('past_history', histories.filter((_, i) => i !== index));
@@ -302,7 +188,7 @@ const HistoryForm = ({ control, watch, setValue }) => {
         <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Past History</h3>
         <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* History Input */}
-        <div className="relative">
+        <div className="relative md:col-span-2">
           <input
             ref={historyInputRef}
             type="text"
@@ -314,7 +200,7 @@ const HistoryForm = ({ control, watch, setValue }) => {
             onKeyDown={handleHistoryKeyDown}
             className="w-full px-3 py-2.5 border rounded-md text-sm"
           />
-          
+
           {showHistoryDropdown && searchResults.length > 0 && (
             <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
               {searchResults.map((h, index) => {
@@ -343,36 +229,6 @@ const HistoryForm = ({ control, watch, setValue }) => {
           )}
         </div>
 
-        {/* Duration Input - Shows selected duration */}
-        <div className="relative">
-          <input
-            ref={durationInputRef}
-            type="text"
-            placeholder="Enter duration (e.g., 2 years)"
-            value={addForm.duration || addForm.durationNumber}
-            onChange={(e) => handleDurationInput(e.target.value)}
-            onFocus={() => (addForm.duration || addForm.durationNumber) && handleDurationInput(addForm.duration || addForm.durationNumber)}
-            onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-            onKeyDown={handleDurationKeyDown}
-            className="w-full px-3 py-2.5 border rounded-md text-sm"
-          />
-          
-          {showDurationDropdown && durationSuggestions.length > 0 && (
-            <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
-              {durationSuggestions.map((suggestion, idx) => (
-                <div
-                  key={idx}
-                  onMouseDown={() => selectDuration(suggestion)}
-                  onMouseEnter={() => setDurationHighlightIndex(idx)}
-                  className={`px-4 py-2 cursor-pointer border-b ${durationHighlightIndex === idx ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                >
-                  <div className="font-medium text-sm">{suggestion.display}</div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
         {/* Add Button */}
         <button
           type="button"
@@ -384,36 +240,6 @@ const HistoryForm = ({ control, watch, setValue }) => {
         </button>
         </div>
       </div>
-
-      {/* Duration unit quick buttons */}
-      {addForm.durationNumber && !addForm.duration && !showDurationDropdown && (
-        <div className="flex flex-wrap gap-2 mb-4">
-          {durationUnits.map(unit => {
-            const num = parseFloat(addForm.durationNumber);
-            if (isNaN(num) || num <= 0) return null;
-            const isPlural = num !== 1;
-            const unitLabel = isPlural ? unit.value : unit.singular;
-            const durationText = `${num} ${unitLabel}`;
-            
-            return (
-              <button
-                key={unit.value}
-                type="button"
-                onClick={() => {
-                  setAddForm(prev => ({
-                    ...prev,
-                    duration: durationText,
-                    durationNumber: durationText
-                  }));
-                }}
-                className="px-3 py-1.5 text-xs bg-blue-50 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-100"
-              >
-                {durationText}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {/* Added History List - One line format */}
       <div className="mt-2">
@@ -439,7 +265,6 @@ const HistoryForm = ({ control, watch, setValue }) => {
                   {/* History Text */}
                   <span className="font-medium text-emerald-800 text-sm">
                     {historyName}
-                    {item.duration && ` : ${item.duration}`}
                   </span>
 
                   {/* Hidden form fields for react-hook-form */}
@@ -451,12 +276,6 @@ const HistoryForm = ({ control, watch, setValue }) => {
                       render={({ field }) => (
                         <input type="hidden" {...field} value={historyId ?? ""} />
                       )}
-                    />
-                    <Controller
-                      name={`past_history.${index}.duration`}
-                      control={control}
-                      defaultValue={item.duration}
-                      render={({ field }) => <input type="hidden" {...field} />}
                     />
                   </div>
 

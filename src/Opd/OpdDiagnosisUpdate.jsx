@@ -12,6 +12,10 @@ export default function OpdDiagnosisUpdate({ id }) {
       return [];
     }
   });
+
+  useEffect(()=>{
+    console.log(opd, "opd diagnosis detail"); // Debugging log
+  },[opd])
   const [isDiagnosisLoading, setIsDiagnosisLoading] = useState(false);
   const [loading, setLoading] = useState({});
 
@@ -20,9 +24,6 @@ export default function OpdDiagnosisUpdate({ id }) {
 
   // ADD FORM
   const [form, setForm] = useState({
-    duration: "",
-    durationNumber: "",
-    durationUnit: "",
     diagnosis_name: "",
     diagnosis_id: null,
   });
@@ -30,49 +31,20 @@ export default function OpdDiagnosisUpdate({ id }) {
   // SEARCH RESULTS
   const [searchResults, setSearchResults] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
-  const [durationSuggestions, setDurationSuggestions] = useState([]);
-  const [showDurationDropdown, setShowDurationDropdown] = useState(false);
 
   // Keyboard navigation states
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
-  const [selectedDurationIndex, setSelectedDurationIndex] = useState(-1);
 
   // Refs for input fields
   const diagnosisInputRef = useRef(null);
-  const durationInputRef = useRef(null);
   const addButtonRef = useRef(null);
   const dropdownRef = useRef(null);
-  const durationDropdownRef = useRef(null);
   const suggestionRefs = useRef([]);
-  const durationSuggestionRefs = useRef([]);
-
-  const durationUnits = [
-    { value: "hours", label: "Hours", singular: "hour" },
-    { value: "days", label: "Days", singular: "day" },
-    { value: "weeks", label: "Weeks", singular: "week" },
-    { value: "months", label: "Months", singular: "month" },
-    { value: "years", label: "Years", singular: "year" }
-  ];
 
   useEffect(() => {
     fetchOpd();
     fetchDiagnosis();
   }, [id]);
-
-  // Parse existing duration string to number and unit
-  useEffect(() => {
-    if (opd.diagnosis_detail.length > 0) {
-      const parsedComplaints = opd.diagnosis_detail.map(item => {
-        const { number, unit } = parseDuration(item.duration);
-        return {
-          ...item,
-          durationNumber: number,
-          durationUnit: unit
-        };
-      });
-      setOpd(prev => ({ ...prev, diagnosis_detail: parsedComplaints }));
-    }
-  }, [opd.diagnosis_detail.length]);
 
   // Reset selected index when search results change
   useEffect(() => {
@@ -80,12 +52,6 @@ export default function OpdDiagnosisUpdate({ id }) {
     // Reset refs array when search results change
     suggestionRefs.current = suggestionRefs.current.slice(0, searchResults.length);
   }, [searchResults]);
-
-  // Reset selected duration index when duration suggestions change
-  useEffect(() => {
-    setSelectedDurationIndex(-1);
-    durationSuggestionRefs.current = durationSuggestionRefs.current.slice(0, durationSuggestions.length);
-  }, [durationSuggestions]);
 
   // Scroll selected suggestion into view for diagnosis
   useEffect(() => {
@@ -97,99 +63,13 @@ export default function OpdDiagnosisUpdate({ id }) {
     }
   }, [selectedSuggestionIndex]);
 
-  // Scroll selected duration suggestion into view
-  useEffect(() => {
-    if (selectedDurationIndex >= 0 && durationSuggestionRefs.current[selectedDurationIndex]) {
-      durationSuggestionRefs.current[selectedDurationIndex].scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth'
-      });
-    }
-  }, [selectedDurationIndex]);
-
-  // Parse duration string into number and unit
-  const parseDuration = (duration) => {
-    if (!duration) return { number: "", unit: "" };
-
-    const match = duration.match(/^(\d+(?:\.\d+)?)\s*(hour|day|week|month|year|hours|days|weeks|months|years)s?$/i);
-    if (match) {
-      const number = match[1];
-      const rawUnit = match[2].toLowerCase();
-
-      // Normalize unit to singular form
-      let unit = rawUnit;
-      if (rawUnit.endsWith('s')) {
-        unit = rawUnit.slice(0, -1);
-      }
-
-      return { number, unit };
-    }
-    return { number: "", unit: "" };
-  };
-
-  // Generate duration suggestions
-  const generateDurationSuggestions = (value) => {
-    if (!value.trim() || isNaN(value)) {
-      setDurationSuggestions([]);
-      return;
-    }
-
-    const num = parseFloat(value);
-    if (num <= 0) {
-      setDurationSuggestions([]);
-      return;
-    }
-
-    const suggestions = durationUnits.map(unit => {
-      const isPlural = num === 1 ? false : true;
-      const unitLabel = isPlural ? unit.value : unit.singular;
-      return {
-        value: `${num} ${unitLabel}`,
-        display: `${num} ${unitLabel}`,
-        number: num.toString(),
-        unit: unit.value
-      };
-    });
-
-    setDurationSuggestions(suggestions);
-  };
-
-  // Handle duration input for add form
-  const handleDurationInput = (value) => {
-    setForm(prev => ({ ...prev, durationNumber: value }));
-
-    if (value.trim()) {
-      generateDurationSuggestions(value);
-      setShowDurationDropdown(true);
-      setSelectedDurationIndex(-1);
-    } else {
-      setDurationSuggestions([]);
-      setShowDurationDropdown(false);
-      setSelectedDurationIndex(-1);
-    }
-  };
-
-  // Select duration from dropdown for add form
-  const selectDuration = (suggestion) => {
-    setForm({
-      ...form,
-      duration: suggestion.value,
-      durationNumber: suggestion.number,
-      durationUnit: suggestion.unit
-    });
-    setShowDurationDropdown(false);
-    setSelectedDurationIndex(-1);
-    // Focus on add button after selecting duration
-    setTimeout(() => {
-      addButtonRef.current?.focus();
-    }, 100);
-  };
-
   // 🔹 FETCH OPD
   const fetchOpd = async () => {
     const currentFetchId = ++fetchIdRef.current;
     try {
       const res = await getOpdById(id);
+
+      console.log(res, "Fetched OPD data"); // Debugging log
       const opdData = Array.isArray(res.data) ? res.data[0] : res.data;
 
       // If a newer fetch has started since this one began, ignore this stale result
@@ -198,13 +78,10 @@ export default function OpdDiagnosisUpdate({ id }) {
       // Transform the data
       const transformedDiagnosis = (opdData?.diagnosis_detail || []).map((item, index) => ({
         index: index,
-        duration: item.duration,
-        durationNumber: "",
-        durationUnit: "",
         diagnosis_id: item.diagnosis_data?.id,
         diagnosis_name: item.diagnosis_data?.diagnosis_name
       }));
-
+console.log(transformedDiagnosis, "Transformed diagnosis detail"); // Debugging log
       setOpd({
         ...opdData,
         diagnosis_detail: transformedDiagnosis,
@@ -254,11 +131,11 @@ export default function OpdDiagnosisUpdate({ id }) {
       const filtered = diagnosisList.filter(d =>
         d.diagnosis_name?.toLowerCase().includes(value.toLowerCase())
       );
-      
+
       // Filter out duplicates by name
       const uniqueResults = [];
       const seenNames = new Set();
-      
+
       filtered.forEach(d => {
         const name = d.diagnosis_name?.toLowerCase().trim();
         if (name && !seenNames.has(name)) {
@@ -284,19 +161,19 @@ export default function OpdDiagnosisUpdate({ id }) {
     });
     setShowDropdown(false);
     setSelectedSuggestionIndex(-1);
-    // Focus on duration input after selecting diagnosis
+    // Focus on add button after selecting diagnosis
     setTimeout(() => {
-      durationInputRef.current?.focus();
+      addButtonRef.current?.focus();
     }, 100);
   };
 
   // 🔹 KEYBOARD NAVIGATION FOR DIAGNOSIS DROPDOWN
   const handleDiagnosisKeyDown = (e) => {
     if (!showDropdown || searchResults.length === 0) {
-      // If no dropdown, handle Enter to move to duration field
+      // If no dropdown, handle Enter to trigger add
       if (e.key === 'Enter' && form.diagnosis_name.trim()) {
         e.preventDefault();
-        durationInputRef.current?.focus();
+        handleAdd();
       }
       return;
     }
@@ -319,8 +196,7 @@ export default function OpdDiagnosisUpdate({ id }) {
         if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex < searchResults.length) {
           selectDiagnosis(searchResults[selectedSuggestionIndex]);
         } else if (form.diagnosis_name.trim()) {
-          // If no suggestion selected, move to duration field
-          durationInputRef.current?.focus();
+          handleAdd();
         }
         break;
 
@@ -334,57 +210,6 @@ export default function OpdDiagnosisUpdate({ id }) {
         // Allow tab to work normally
         setShowDropdown(false);
         setSelectedSuggestionIndex(-1);
-        break;
-
-      default:
-        break;
-    }
-  };
-
-  // 🔹 KEYBOARD NAVIGATION FOR DURATION DROPDOWN
-  const handleDurationKeyDown = (e) => {
-    if (!showDurationDropdown || durationSuggestions.length === 0) {
-      // If no dropdown, handle Enter to move to add button
-      if (e.key === 'Enter' && form.durationNumber) {
-        e.preventDefault();
-        addButtonRef.current?.focus();
-      }
-      return;
-    }
-
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        setSelectedDurationIndex(prev =>
-          prev < durationSuggestions.length - 1 ? prev + 1 : prev
-        );
-        break;
-
-      case 'ArrowUp':
-        e.preventDefault();
-        setSelectedDurationIndex(prev => prev > 0 ? prev - 1 : -1);
-        break;
-
-      case 'Enter':
-        e.preventDefault();
-        if (selectedDurationIndex >= 0 && selectedDurationIndex < durationSuggestions.length) {
-          selectDuration(durationSuggestions[selectedDurationIndex]);
-        } else if (form.durationNumber) {
-          // If no suggestion selected, move to add button
-          addButtonRef.current?.focus();
-        }
-        break;
-
-      case 'Escape':
-        e.preventDefault();
-        setShowDurationDropdown(false);
-        setSelectedDurationIndex(-1);
-        break;
-
-      case 'Tab':
-        // Allow tab to work normally
-        setShowDurationDropdown(false);
-        setSelectedDurationIndex(-1);
         break;
 
       default:
@@ -418,28 +243,6 @@ export default function OpdDiagnosisUpdate({ id }) {
     }
   };
 
-  // 🔹 ENTER KEY HANDLER FOR OTHER FIELDS
-  const handleKeyDown = (e, nextField) => {
-    if (e.key === 'Enter') {
-      e.preventDefault(); // Prevent form submission
-
-      switch (nextField) {
-        case 'duration':
-          durationInputRef.current?.focus();
-          break;
-        case 'add':
-          addButtonRef.current?.click();
-          // After adding, focus back to diagnosis input
-          setTimeout(() => {
-            diagnosisInputRef.current?.focus();
-          }, 100);
-          break;
-        default:
-          diagnosisInputRef.current?.focus();
-      }
-    }
-  };
-
   // 🔹 ADD NEW DIAGNOSIS ENTRY
   const handleAdd = async () => {
     if (!form.diagnosis_name.trim()) {
@@ -455,7 +258,6 @@ export default function OpdDiagnosisUpdate({ id }) {
 
       // 2️⃣ build new entry
       const newEntry = {
-        duration: form.duration || "",
         diagnosis_data: result.id,
       };
 
@@ -468,18 +270,12 @@ export default function OpdDiagnosisUpdate({ id }) {
 
       // 5️⃣ reset UI
       setForm({
-        duration: "",
-        durationNumber: "",
-        durationUnit: "",
         diagnosis_name: "",
         diagnosis_id: null,
       });
       setSearchResults([]);
       setShowDropdown(false);
-      setDurationSuggestions([]);
-      setShowDurationDropdown(false);
       setSelectedSuggestionIndex(-1);
-      setSelectedDurationIndex(-1);
 
       await fetchOpd();
     } catch (error) {
@@ -534,7 +330,7 @@ export default function OpdDiagnosisUpdate({ id }) {
             <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
 
               {/* Diagnosis Input with Dropdown */}
-              <div className="relative">
+              <div className="relative md:col-span-2">
                 <input
                   ref={diagnosisInputRef}
                   placeholder="Type diagnosis name"
@@ -581,7 +377,7 @@ export default function OpdDiagnosisUpdate({ id }) {
                 {showDropdown && form.diagnosis_name && searchResults.length === 0 && !isDiagnosisLoading && (
                   <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg p-3">
                     <div className="text-gray-500">
-                      No matches found. Press "Enter" to move to duration, or click "Add" to create "{form.diagnosis_name}"
+                      No matches found. Press "Enter" or click "Add" to create "{form.diagnosis_name}"
                     </div>
                   </div>
                 )}
@@ -597,66 +393,13 @@ export default function OpdDiagnosisUpdate({ id }) {
                 )}
               </div>
 
-              {/* Duration Input with Suggestions */}
-              <div className="relative">
-                <input
-                  ref={durationInputRef}
-                  placeholder="Enter Duration"
-                  value={form.durationNumber}
-                  onChange={(e) => handleDurationInput(e.target.value)}
-                  onKeyDown={handleDurationKeyDown}
-                  onFocus={() => {
-                    if (form.durationNumber) {
-                      handleDurationInput(form.durationNumber);
-                    }
-                  }}
-                  onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-                  className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                />
-
-                {/* Duration Suggestions Dropdown */}
-                {showDurationDropdown && durationSuggestions.length > 0 && (
-                  <div
-                    ref={durationDropdownRef}
-                    className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto"
-                  >
-                    {durationSuggestions.map((suggestion, idx) => (
-                      <div
-                        key={idx}
-                        ref={el => durationSuggestionRefs.current[idx] = el}
-                        onMouseDown={() => selectDuration(suggestion)}
-                        onMouseEnter={() => setSelectedDurationIndex(idx)}
-                        className={`duration-suggestion-item px-4 py-2 cursor-pointer border-b last:border-b-0 transition-colors ${idx === selectedDurationIndex
-                            ? 'bg-blue-100'
-                            : 'hover:bg-blue-50'
-                          }`}
-                      >
-                        <div className="font-medium">{suggestion.display}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Display selected duration */}
-                {form.duration && (
-                  <div className="mt-1 text-sm text-gray-600">
-                    Selected: <span className="font-medium">{form.duration}</span>
-                  </div>
-                )}
-              </div>
-
               {/* Add Button */}
-              <div className="ml-3 w-full">
+              <div className="w-full">
                 <button
+                  type="button"
                   ref={addButtonRef}
                   onClick={handleAdd}
                   disabled={loading.add}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAdd();
-                    }
-                  }}
                   className="w-full bg-blue-600 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-700 shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 >
                   {loading.add ? (
@@ -689,11 +432,6 @@ export default function OpdDiagnosisUpdate({ id }) {
                 >
                   <span className="font-medium text-blue-800 text-sm">
                     {item.diagnosis_name}
-                    {item.duration && (
-                      <span className="text-blue-600 ml-2">
-                        : {item.duration}
-                      </span>
-                    )}
                   </span>
 
                   <button

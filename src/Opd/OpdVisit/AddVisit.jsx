@@ -1,24 +1,35 @@
 // pages/AddOpdVisit.jsx
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate,useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import OpdVisitForm from './AddUpdateForm';
 import { createOpdVisit, getOpdById } from '../../services/opd.services';
 
-const AddOpdVisit = () => {
+const AddOpdVisit = ({ opdId: opdIdProp, patientName: patientNameProp, prefillData: prefillDataProp }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [fetchingPatient, setFetchingPatient] = useState(true);
   const [patientName, setPatientName] = useState("");
   const [prefillData, setPrefillData] = useState(null);
-  
-  // Extract opdId from query parameters
-  let {id} = useParams();
-  const opdId = id;
+
+  let { id } = useParams();
+  const opdId = opdIdProp ?? id;
+
+  // If opdId came in as a prop, we're embedded inside a parent page that already
+  // owns the fetch — never self-fetch in that case, just wait for the prop to arrive.
+  const isEmbedded = opdIdProp != null;
 
   useEffect(() => {
-    // 🔹 If data is passed via navigation state, use it immediately to avoid "loading"
-    if (location.state?.prefillData) {
+    if (isEmbedded) {
+      if (prefillDataProp) {
+        setPatientName(patientNameProp || "");
+        setPrefillData(prefillDataProp);
+        setFetchingPatient(false);
+      } else {
+        // Parent hasn't finished fetching yet — keep waiting, don't fire our own call.
+        setFetchingPatient(true);
+      }
+    } else if (location.state?.prefillData) {
       setPatientName(location.state.patientName);
       setPrefillData(location.state.prefillData);
       setFetchingPatient(false);
@@ -27,7 +38,7 @@ const AddOpdVisit = () => {
     } else {
       setFetchingPatient(false);
     }
-  }, [opdId, location.state]);
+  }, [opdId, location.state, isEmbedded, prefillDataProp, patientNameProp]);
 
   const fetchPatientInfo = async () => {
     try {
@@ -35,8 +46,7 @@ const AddOpdVisit = () => {
       const res = await getOpdById(opdId);
       const data = Array.isArray(res.data) ? res.data[0] : res.data;
       setPatientName(data?.patient_name || "");
-      
-      // Extract data for pre-filling
+
       setPrefillData(prev => ({
         opd_data: parseInt(opdId),
         diagnosis_detail: (prev && prev.diagnosis_detail && prev.diagnosis_detail.length) ? prev.diagnosis_detail : (data.diagnosis_detail || []),
@@ -61,16 +71,14 @@ const AddOpdVisit = () => {
   const handleSubmit = async (formData) => {
     try {
       setLoading(true);
-      // If opdId is available from URL, use it
       if (opdId) {
         formData.opd_data = parseInt(opdId);
       }
-      
+
       console.log('Submitting OPD Visit:', formData);
       const res = await createOpdVisit(formData);
       console.log('Server response:', res);
       alert('Visit created successfully!');
-      // Navigate to prescription page with print flag
       const visitId = res.data?.id || res.id || res.visit_id || res.opd_visit_id || '';
       navigate(`/opd-prescription/${opdId}?visit_id=${visitId}&print=true`);
     } catch (error) {
@@ -82,9 +90,9 @@ const AddOpdVisit = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-6">
+    <div className="py-6">
       <OpdVisitForm
-        opdId={opdId} 
+        opdId={opdId}
         patientName={patientName}
         initialData={prefillData}
         isEdit={false}

@@ -40,7 +40,7 @@
 - [ ] Remove unwanted "Ek Aur Notes" column
 - [ ] RS BL CLEAR CVS CNS P formatting issue
 - [ ] RX visit pad issue
-- [ ] Advice should work on single click 
+- [x] Advice should work on single click 
 - [ ] Visit pad print issue
 - [ ] Timeline issue
 - [ ] Discharge certificate RS CVS CNS PA issue
@@ -55,6 +55,11 @@
 - [x] opd -> wrong collection details
 - [x] opd -> update -> added save and print button 
 - [x] opd -> update -> advice should submit on enter
+- [x] opd -> update -> chief complaint  - > removed extra inputs / complaint add problem
+- [x] opd -> search with uhid and mobile number 
+- [x] opd -> visit pad --> sequence same as update opd
+- [x] opd -> visit pad -> add visit form should be in same page 
+
 
 
 

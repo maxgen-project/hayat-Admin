@@ -158,6 +158,8 @@ export const complaint = async () => {
 };
 
 export const createComplaint = async (payload) => {
+
+  console.log(payload, "payload in createComplaint"); // Debugging log
   const response = await api.post(`/complaint/`, payload);
   return response.data;
 };

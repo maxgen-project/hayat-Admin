@@ -6,18 +6,18 @@ const ExaminationForm = ({ control }) => {
   const inputRefs = useRef([]);
 
   const fields = [
-    { name: 'examination.RS', label: 'RS', placeholder: '90' },
-    { name: 'examination.CVS', label: 'CVS', placeholder: '90' },
-    { name: 'examination.CNS', label: 'CNS', placeholder: '90' },
-    { name: 'examination.PA', label: 'PA', placeholder: '90' },
-    { name: 'examination.Others', label: 'Others', placeholder: 'Additional notes' },
+    { name: 'examination.RS', label: 'RS', placeholder: 'BL CLEAR', defaultValue: 'BL CLEAR' },
+    { name: 'examination.CVS', label: 'CVS', placeholder: 'S1 S2+', defaultValue: 'S1 S2+' },
+    { name: 'examination.CNS', label: 'CNS', placeholder: 'CONSCIOUS', defaultValue: 'CONSCIOUS' },
+    { name: 'examination.PA', label: 'PA', placeholder: 'SOFT NON TENDER', defaultValue: 'SOFT NON TENDER' },
+    { name: 'examination.Others', label: 'Others', placeholder: 'Additional notes', defaultValue: '' },
   ];
 
   // Handle Enter key press - move to next field
   const handleKeyPress = (e, currentIndex) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      
+
       // Find next input field
       const nextIndex = currentIndex + 1;
       if (nextIndex < inputRefs.current.length) {
@@ -34,7 +34,7 @@ const ExaminationForm = ({ control }) => {
       {/* All fields in one row - Inline title + fields */}
       <div className="flex items-start gap-4">
         <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Examination</h3>
-      
+
         <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-3">
         {fields.map((field, index) => (
           <div key={field.name}>
@@ -44,6 +44,7 @@ const ExaminationForm = ({ control }) => {
             <Controller
               name={field.name}
               control={control}
+              defaultValue={field.defaultValue}
               render={({ field: controllerField }) => (
                 <input
                   {...controllerField}

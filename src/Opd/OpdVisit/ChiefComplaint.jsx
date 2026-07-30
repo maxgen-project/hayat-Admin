@@ -2,40 +2,24 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Controller } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
-import { complaint, createComplaint } from '../../services/ipd.services';
+import { complaint, createComplaint } from '../../services/opd.services';
 
 const ChiefComplaintsForm = ({ control, watch, setValue }) => {
   const complaints = watch('chief_complaints') || [];
   const [complaintList, setComplaintList] = useState([]);
   const [loading, setLoading] = useState(true);
-  
-  const durationUnits = [
-    { value: 'hours', label: 'Hours', singular: 'hour' },
-    { value: 'days', label: 'Days', singular: 'day' },
-    { value: 'weeks', label: 'Weeks', singular: 'week' },
-    { value: 'months', label: 'Months', singular: 'month' },
-    { value: 'years', label: 'Years', singular: 'year' },
-  ];
 
   // State for the add form
   const [addForm, setAddForm] = useState({
     complaint_name: '',
     complaint_id: null,
-    durationNumber: '',
-    duration: '',
-    optional: 'No Opinion'
   });
 
   const [searchResults, setSearchResults] = useState([]);
-  const [durationSuggestions, setDurationSuggestions] = useState([]);
   const [showComplaintDropdown, setShowComplaintDropdown] = useState(false);
-  const [showDurationDropdown, setShowDurationDropdown] = useState(false);
   const [complaintHighlightIndex, setComplaintHighlightIndex] = useState(-1);
-  const [durationHighlightIndex, setDurationHighlightIndex] = useState(-1);
 
   const complaintInputRef = useRef(null);
-  const durationInputRef = useRef(null);
-  const severityInputRef = useRef(null);
 
   useEffect(() => {
     fetchComplaintList();
@@ -60,39 +44,12 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Generate duration suggestions
-  const generateDurationSuggestions = (value) => {
-    if (!value.trim() || isNaN(value)) {
-      setDurationSuggestions([]);
-      return;
-    }
-    
-    const num = parseFloat(value);
-    if (num <= 0) {
-      setDurationSuggestions([]);
-      return;
-    }
-    
-    const suggestions = durationUnits.map(unit => {
-      const isPlural = num !== 1;
-      const unitLabel = isPlural ? unit.value : unit.singular;
-      return {
-        value: `${num} ${unitLabel}`,
-        display: `${num} ${unitLabel}`,
-        number: num.toString(),
-        unit: unit.value
-      };
-    });
-    
-    setDurationSuggestions(suggestions);
-  };
-
   // Handle complaint search in add form
   const handleComplaintSearch = (value) => {
-    setAddForm(prev => ({ 
-      ...prev, 
+    setAddForm(prev => ({
+      ...prev,
       complaint_name: value,
-      complaint_id: null 
+      complaint_id: null
     }));
     setComplaintHighlightIndex(-1);
 
@@ -101,48 +58,12 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
       const filtered = complaintList
         .filter(c => (c?.name || '').toLowerCase().includes(searchTerm))
         .slice(0, 50); // Limit to 50 for instant performance
-      
+
       setSearchResults(filtered);
       setShowComplaintDropdown(true);
     } else {
       setSearchResults([]);
       setShowComplaintDropdown(false);
-    }
-  };
-
-  // Handle duration input in add form
-  const handleDurationInput = (value) => {
-    // Check if value already includes a unit (e.g., "7 days")
-    const hasUnit = durationUnits.some(unit => 
-      value.toLowerCase().includes(unit.singular) || 
-      value.toLowerCase().includes(unit.value)
-    );
-    
-    setDurationHighlightIndex(-1);
-
-    if (hasUnit) {
-      // If it already has a unit, set it as the duration
-      setAddForm(prev => ({ 
-        ...prev, 
-        duration: value,
-        durationNumber: value
-      }));
-      setDurationSuggestions([]);
-    } else {
-      // Otherwise, treat as number and show suggestions
-      setAddForm(prev => ({ 
-        ...prev, 
-        durationNumber: value,
-        duration: ''
-      }));
-      
-      if (value.trim()) {
-        generateDurationSuggestions(value);
-        setShowDurationDropdown(true);
-      } else {
-        setDurationSuggestions([]);
-        setShowDurationDropdown(false);
-      }
     }
   };
 
@@ -154,26 +75,6 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
       complaint_id: complaintItem.id,
     }));
     setShowComplaintDropdown(false);
-    
-    // Auto shift focus to duration field
-    setTimeout(() => {
-      durationInputRef.current?.focus();
-    }, 0);
-  };
-
-  // Select duration from dropdown
-  const selectDuration = (suggestion) => {
-    setAddForm(prev => ({
-      ...prev,
-      duration: suggestion.value,
-      durationNumber: suggestion.value, // Show full duration in input
-    }));
-    setShowDurationDropdown(false);
-    
-    // Auto shift focus to severity field
-    setTimeout(() => {
-      severityInputRef.current?.focus();
-    }, 0);
   };
 
   // Create new complaint if doesn't exist
@@ -197,7 +98,6 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
     }
 
     let complaintId = addForm.complaint_id;
-    const durationToUse = addForm.duration || addForm.durationNumber;
 
     // If no ID selected, check if it exists or create new
     if (!complaintId) {
@@ -221,8 +121,6 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
     const newComplaint = {
       complaints_data: complaintId,
       complaint_name: addForm.complaint_name,
-      duration: durationToUse,
-      optional: addForm.optional || 'No Opinion'
     };
 
     setValue('chief_complaints', [...complaints, newComplaint]);
@@ -231,14 +129,9 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
     setAddForm({
       complaint_name: '',
       complaint_id: null,
-      durationNumber: '',
-      duration: '',
-      optional: 'No Opinion'
     });
     setShowComplaintDropdown(false);
-    setShowDurationDropdown(false);
     setSearchResults([]);
-    setDurationSuggestions([]);
   };
 
   // Handle Keyboard Navigation for Complaint
@@ -261,32 +154,6 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Handle Keyboard Navigation for Duration
-  const handleDurationKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setDurationHighlightIndex(prev => prev < durationSuggestions.length - 1 ? prev + 1 : prev);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setDurationHighlightIndex(prev => prev > 0 ? prev - 1 : 0);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (showDurationDropdown && durationHighlightIndex >= 0 && durationHighlightIndex < durationSuggestions.length) {
-        selectDuration(durationSuggestions[durationHighlightIndex]);
-      } else {
-        addComplaint();
-      }
-    }
-  };
-
-  // Handle Enter key press in any other input field
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addComplaint();
-    }
-  };
-
   // Remove complaint from list
   const removeComplaint = (index) => {
     setValue('chief_complaints', complaints.filter((_, i) => i !== index));
@@ -297,9 +164,9 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
       {/* Add Complaint Form - Inline title + fields */}
       <div className="flex items-start gap-4 mb-4">
         <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Chief Complaints</h3>
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Complaint Input */}
-        <div className="relative">
+        <div className="relative md:col-span-2">
           <input
             ref={complaintInputRef}
             type="text"
@@ -311,7 +178,7 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
             onKeyDown={handleComplaintKeyDown}
             className="w-full px-3 py-2.5 border rounded-md text-sm"
           />
-          
+
           {showComplaintDropdown && searchResults.length > 0 && (
             <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
               {searchResults.map((c, index) => (
@@ -337,52 +204,6 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
           )}
         </div>
 
-        {/* Duration Input - Shows selected duration */}
-        <div className="relative">
-          <input
-            ref={durationInputRef}
-            type="text"
-            placeholder="Enter duration (e.g., 7 days)"
-            value={addForm.duration || addForm.durationNumber}
-            onChange={(e) => handleDurationInput(e.target.value)}
-            onFocus={() => (addForm.duration || addForm.durationNumber) && handleDurationInput(addForm.duration || addForm.durationNumber)}
-            onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-            onKeyDown={handleDurationKeyDown}
-            className="w-full px-3 py-2.5 border rounded-md text-sm"
-          />
-          
-          {showDurationDropdown && durationSuggestions.length > 0 && (
-            <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
-              {durationSuggestions.map((suggestion, idx) => (
-                <div
-                  key={idx}
-                  onMouseDown={() => selectDuration(suggestion)}
-                  onMouseEnter={() => setDurationHighlightIndex(idx)}
-                  className={`px-4 py-2 cursor-pointer border-b ${durationHighlightIndex === idx ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                >
-                  <div className="font-medium text-sm">{suggestion.display}</div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Severity */}
-        <div>
-          <input
-            ref={severityInputRef}
-            type="text"
-            placeholder="Enter Severity"
-            value={addForm.optional}
-            onChange={(e) => setAddForm(prev => ({ 
-              ...prev, 
-              optional: e.target.value 
-            }))}
-            onKeyPress={handleKeyPress}
-            className="w-full px-3 py-2.5 border rounded-md text-sm"
-          />
-        </div>
-
         {/* Add Button */}
         <button
           type="button"
@@ -394,36 +215,6 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
         </button>
         </div>
       </div>
-
-      {/* Duration unit quick buttons */}
-      {addForm.durationNumber && !addForm.duration && !showDurationDropdown && (
-        <div className="flex flex-wrap gap-2 mb-4">
-          {durationUnits.map(unit => {
-            const num = parseFloat(addForm.durationNumber);
-            if (isNaN(num) || num <= 0) return null;
-            const isPlural = num !== 1;
-            const unitLabel = isPlural ? unit.value : unit.singular;
-            const durationText = `${num} ${unitLabel}`;
-            
-            return (
-              <button
-                key={unit.value}
-                type="button"
-                onClick={() => {
-                  setAddForm(prev => ({
-                    ...prev,
-                    duration: durationText,
-                    durationNumber: durationText
-                  }));
-                }}
-                className="px-3 py-1.5 text-xs bg-blue-50 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-100"
-              >
-                {durationText}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {/* Added Complaints List - In one line format */}
       <div className="mt-2">
@@ -449,8 +240,6 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
                   {/* Text */}
                   <span className="font-medium text-blue-800 text-sm">
                     {complaintName}
-                    {item.duration && ` : ${item.duration}`}
-                    {item.optional && ` : ${item.optional}`}
                   </span>
 
                   {/* Hidden fields (IMPORTANT – DO NOT REMOVE) */}
@@ -462,16 +251,6 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
                     />
                     <Controller
                       name={`chief_complaints.${index}.complaint_name`}
-                      control={control}
-                      render={({ field }) => <input type="hidden" {...field} />}
-                    />
-                    <Controller
-                      name={`chief_complaints.${index}.duration`}
-                      control={control}
-                      render={({ field }) => <input type="hidden" {...field} />}
-                    />
-                    <Controller
-                      name={`chief_complaints.${index}.optional`}
                       control={control}
                       render={({ field }) => <input type="hidden" {...field} />}
                     />

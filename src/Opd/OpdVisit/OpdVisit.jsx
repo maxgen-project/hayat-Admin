@@ -3,6 +3,8 @@ import OpdPatientInfo from "../OpdCommonInfo";
 import VisitPad from "./OpdVisitPad";
 import { useParams, useNavigate } from "react-router-dom";
 import { getOpdById } from "../../services/opd.services";
+import AddOpdVisit from "./AddVisit";
+import OpdSummarySidebar from "../OpdSummarySidebar";
 
 function OpdVisit() {
   const { id } = useParams();
@@ -25,35 +27,48 @@ function OpdVisit() {
     }
   };
 
-  const handleAddVisit = () => {
-    navigate(`/add-opd-visit/${id}`, {
-      state: {
-        patientName: opdData?.patient_name,
-        prefillData: opdData ? {
-          opd_data: parseInt(id),
-          diagnosis_detail: opdData.diagnosis_detail || [],
-          past_history: opdData.past_history || [],
-          given_medicine: opdData.given_medicine || [],
-        } : null
-      }
-    });
+  const handleLocalUpdate = (newData) => {
+    setOpdData(prev => ({ ...prev, ...newData }));
   };
 
   return (
     <div>
       <div className="flex justify-between">
         <h2 className="text-2xl font-semibold mb-4">OPD Visit Pad</h2>
-        <button onClick={() => navigate(-1)} className=" mb-4 border rounded-full py-1 px-4">Back</button>
-      </div>
-      <OpdPatientInfo opdId={id} data={opdData} />
-      <div className="m-2 text-end">
         <button
-          onClick={handleAddVisit}
-          className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm hover:shadow"
+          onClick={() => navigate(-1)}
+          className=" mb-4 border rounded-full py-1 px-4"
         >
-          + Add Visit Pad
+          Back
         </button>
       </div>
+      <OpdPatientInfo opdId={id} data={opdData} />
+
+      <div className="flex flex-col lg:flex-row gap-6">
+        {/* Main Column */}
+        <div className="flex-1 w-full">
+          <AddOpdVisit
+            opdId={id}
+            patientName={opdData?.patient_name}
+            prefillData={
+              opdData
+                ? {
+                    opd_data: parseInt(id),
+                    diagnosis_detail: opdData.diagnosis_detail || [],
+                    past_history: opdData.past_history || [],
+                    given_medicine: opdData.given_medicine || [],
+                  }
+                : null
+            }
+          />
+        </div>
+
+        {/* Sidebar Column */}
+        <div className="w-full lg:w-80 shrink-0">
+          <OpdSummarySidebar id={id} localOpd={opdData} onUpdate={handleLocalUpdate} />
+        </div>
+      </div>
+
       <VisitPad opdId={id} />
     </div>
   );

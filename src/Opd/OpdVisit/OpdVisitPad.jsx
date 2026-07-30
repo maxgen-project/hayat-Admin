@@ -135,7 +135,7 @@ const VisitPad = ({ opdId }) => {
       <div className="flex flex-col lg:flex-row gap-4">
 
         {/* ---------- Vertical Visit Timeline (sidebar) ---------- */}
-        <div className="lg:w-64 flex-shrink-0">
+        <div className="lg:w-48 flex-shrink-0">
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm lg:sticky lg:top-3">
             <div className="flex items-center gap-1.5 px-3 py-2.5 border-b border-gray-100">
               <CalendarDays className="w-4 h-4 text-blue-600" />
@@ -194,6 +194,64 @@ const VisitPad = ({ opdId }) => {
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               {/* Left Column */}
               <div className="space-y-4">
+                <CompactCard title="Complaints" icon={AlertCircle}>
+                  <div className="space-y-1">
+                    {selectedVisit.chief_complaints?.map((complaint, index) => (
+                      <div key={index} className="text-sm">
+                        <span className="font-medium text-gray-700">{complaint.complaints_data?.name}</span>
+                        {complaint.duration && (
+                          <span className="text-gray-600 ml-2 text-xs">({complaint.duration})</span>
+                        )}
+                        {complaint.optional && complaint.optional !== 'No Opinion' && (
+                          <div className="text-xs text-gray-500 mt-0.5">{complaint.optional}</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </CompactCard>
+                 <CompactCard title="Vitals" icon={Activity}>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      ['BP', selectedVisit.vitals?.BP],
+                      ['PR', selectedVisit.vitals?.PR],
+                      ['SPO₂', selectedVisit.vitals?.SPO],
+                      ['Sugar', selectedVisit.vitals?.Sugar],
+                      ['Weight', selectedVisit.vitals?.Weight],
+                      ['Temperature', selectedVisit.vitals?.Temp],
+                    ].map(([label, val]) => (
+                      <div key={label} className="text-center p-2 bg-gray-50 rounded">
+                        <div className="text-xs text-gray-600">{label}</div>
+                        <div className="font-semibold">{val || '--'}</div>
+                      </div>
+                    ))}
+                  </div>
+                </CompactCard>
+                 <CompactCard title="Examination" icon={Stethoscope}>
+                  <div className="grid grid-cols-5 gap-2 text-sm">
+                    <div>
+                      <div className="text-xs text-gray-600">RS</div>
+                      <div className="font-medium">{selectedVisit.examination?.RS || '--'}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-600">CVS</div>
+                      <div className="font-medium">{selectedVisit.examination?.CVS || '--'}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-600">CNS</div>
+                      <div className="font-medium">{selectedVisit.examination?.CNS || '--'}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-600">PA</div>
+                      <div className="font-medium">{selectedVisit.examination?.PA || '--'}</div>
+                    </div>
+                    {selectedVisit.examination?.Others && (
+                      <div>
+                        <div className="text-xs text-gray-600">Other</div>
+                        <div className="font-medium">{selectedVisit.examination.Others}</div>
+                      </div>
+                    )}
+                  </div>
+                </CompactCard>
                 <CompactCard
                   title="Visit Info"
                   icon={Clock}
@@ -230,66 +288,11 @@ const VisitPad = ({ opdId }) => {
                   </div>
                 </CompactCard>
 
-                <CompactCard title="Complaints" icon={AlertCircle}>
-                  <div className="space-y-1">
-                    {selectedVisit.chief_complaints?.map((complaint, index) => (
-                      <div key={index} className="text-sm">
-                        <span className="font-medium text-gray-700">{complaint.complaints_data?.name}</span>
-                        {complaint.duration && (
-                          <span className="text-gray-600 ml-2 text-xs">({complaint.duration})</span>
-                        )}
-                        {complaint.optional && complaint.optional !== 'No Opinion' && (
-                          <div className="text-xs text-gray-500 mt-0.5">{complaint.optional}</div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </CompactCard>
+                
 
-                <CompactCard title="Vitals" icon={Activity}>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      ['BP', selectedVisit.vitals?.BP],
-                      ['PR', selectedVisit.vitals?.PR],
-                      ['SPO₂', selectedVisit.vitals?.SPO],
-                      ['Sugar', selectedVisit.vitals?.Sugar],
-                      ['Weight', selectedVisit.vitals?.Weight],
-                      ['Temperature', selectedVisit.vitals?.Temp],
-                    ].map(([label, val]) => (
-                      <div key={label} className="text-center p-2 bg-gray-50 rounded">
-                        <div className="text-xs text-gray-600">{label}</div>
-                        <div className="font-semibold">{val || '--'}</div>
-                      </div>
-                    ))}
-                  </div>
-                </CompactCard>
+               
 
-                <CompactCard title="Examination" icon={Stethoscope}>
-                  <div className="grid grid-cols-5 gap-2 text-sm">
-                    <div>
-                      <div className="text-xs text-gray-600">RS</div>
-                      <div className="font-medium">{selectedVisit.examination?.RS || '--'}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-gray-600">CVS</div>
-                      <div className="font-medium">{selectedVisit.examination?.CVS || '--'}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-gray-600">CNS</div>
-                      <div className="font-medium">{selectedVisit.examination?.CNS || '--'}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-gray-600">PA</div>
-                      <div className="font-medium">{selectedVisit.examination?.PA || '--'}</div>
-                    </div>
-                    {selectedVisit.examination?.Others && (
-                      <div>
-                        <div className="text-xs text-gray-600">Other</div>
-                        <div className="font-medium">{selectedVisit.examination.Others}</div>
-                      </div>
-                    )}
-                  </div>
-                </CompactCard>
+               
               </div>
 
               {/* Right Column */}

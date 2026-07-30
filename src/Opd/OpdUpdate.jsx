@@ -41,7 +41,7 @@ export default function OpdUpdate() {
   };
 
   const handleLocalUpdate = (newData) => {
-    setOpd(prev => ({ ...prev, ...newData }));
+    setOpd((prev) => ({ ...prev, ...newData }));
   };
 
   if (loading || !opd) {
@@ -64,43 +64,86 @@ export default function OpdUpdate() {
         <div className="flex-1 w-full lg:max-w-5xl">
           <div className="bg-white rounded-xl shadow-sm border border-black overflow-hidden">
             <div className="divide-y divide-gray-100">
-
               {/* Chief Complaints Section */}
               <div className="py-4 border-b border-gray-100">
-                <OpdComplaintsUpdate id={id} data={opd.chief_complaints} onUpdate={(val) => handleLocalUpdate({ chief_complaints: val })} />
+                <OpdComplaintsUpdate
+                  id={id}
+                  data={opd.chief_complaints}
+                  onUpdate={(val) =>
+                    handleLocalUpdate({ chief_complaints: val })
+                  }
+                />
               </div>
 
               {/* Vitals Section */}
               <div className="py-4 border-b border-gray-100 bg-gray-50/50">
-                <OpdVitalsUpdate id={id} data={opd.vitals} onUpdate={(val) => handleLocalUpdate({ vitals: val })} />
+                <OpdVitalsUpdate
+                  id={id}
+                  data={opd.vitals}
+                  onUpdate={(val) => handleLocalUpdate({ vitals: val })}
+                />
               </div>
 
               {/* Examination Section */}
               <div className="py-4 border-b border-gray-100">
-                <OpdExaminationUpdate id={id} data={opd.examination} onUpdate={(val) => handleLocalUpdate({ examination: val })} />
+                <OpdExaminationUpdate
+                  id={id}
+                  data={opd.examination}
+                  onUpdate={(val) => handleLocalUpdate({ examination: val })}
+                />
               </div>
 
               {/* Past History Section */}
               <div className="py-4 border-b border-gray-100 bg-gray-50/50">
-                <OpdPastHistoryUpdate id={id} data={opd.past_history} onUpdate={(val) => handleLocalUpdate({ past_history: val })} />
+                <OpdPastHistoryUpdate
+                  id={id}
+                  data={opd.past_history}
+                  onUpdate={(val) => handleLocalUpdate({ past_history: val })}
+                />
               </div>
 
               {/* Diagnosis Section */}
               <div className="py-4 border-b border-gray-100">
-                <OpdDiagnosisUpdate id={id} data={opd.diagnosis_detail} onUpdate={(val) => handleLocalUpdate({ diagnosis_detail: val })} />
+                <OpdDiagnosisUpdate
+                  id={id}
+                  data={opd.diagnosis_detail}
+                  onUpdate={(val) =>
+                    handleLocalUpdate({ diagnosis_detail: val })
+                  }
+                />
               </div>
 
               {/* Medicine Section */}
               <div className="py-4 border-b border-gray-100 bg-blue-50/20">
-                <OpdMedicineUpdate id={id} data={opd.given_medicine} onUpdate={(val) => handleLocalUpdate({ given_medicine: val })} />
+                <OpdMedicineUpdate
+                  id={id}
+                  data={opd.given_medicine}
+                  onUpdate={(val) => handleLocalUpdate({ given_medicine: val })}
+                />
               </div>
 
               {/* Additional Details - Stacked Compact Flow */}
               <div className="">
-                <OpdNextVisitUpdate id={id} data={opd.nextVisit} onUpdate={(val) => handleLocalUpdate({ nextVisit: val })} />
-                <OpdNotesUpdate id={id} data={opd.Note} onUpdate={(val) => handleLocalUpdate({ Note: val })} />
-                <OpdDietUpdate id={id} data={opd.suggested_diet} onUpdate={(val) => handleLocalUpdate({ suggested_diet: val })} />
-                <OpdAdviceUpdate id={id} data={opd.adviced} onUpdate={(val) => handleLocalUpdate({ adviced: val })} />
+                <OpdNextVisitUpdate
+                  id={id}
+                  data={opd.nextVisit}
+                  onUpdate={(val) => handleLocalUpdate({ nextVisit: val })}
+                />
+                <OpdNotesUpdate
+                  id={id}
+                  data={opd.Note}
+                  onUpdate={(val) => handleLocalUpdate({ Note: val })}
+                />
+                <OpdDietUpdate
+                  id={id}
+                  data={opd.suggested_diet}
+                  onUpdate={(val) => handleLocalUpdate({ suggested_diet: val })}
+                />
+                <OpdAdviceUpdate
+                  id={id}
+                  data={opd.adviced}
+                  onUpdate={(val) => handleLocalUpdate({ adviced: val })}
+                />
               </div>
 
               {/* Visit Pad Section - Integrated into bottom of form */}
@@ -140,7 +183,11 @@ export default function OpdUpdate() {
 
         {/* 4. Side Summary - Right Column */}
         <div className="w-full lg:w-80 shrink-0">
-          <OpdSummarySidebar id={id} localOpd={opd} onUpdate={handleLocalUpdate} />
+          <OpdSummarySidebar
+            id={id}
+            localOpd={opd}
+            onUpdate={handleLocalUpdate}
+          />
         </div>
       </div>
     </div>

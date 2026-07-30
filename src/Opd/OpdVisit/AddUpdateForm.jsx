@@ -31,17 +31,15 @@ const normalizeInitialData = (data) => {
     chief_complaints: (data.chief_complaints || []).map(c => ({
       complaints_data: normalizeId(c.complaints_data),
       complaint_name: c.complaint_name || c.complaints_data?.name || '',
-      duration: c.duration || '',
-      optional: c.optional || 'No Opinion',
     })),
 
-    vitals: data.vitals || {
-      BP: '', PR: '', SPO: '', Temp: '', Sugar: '', Weight: ''
-    },
+    // 🔹 Only include vitals if it actually exists — otherwise let VitalsForm's
+    // own per-field defaultValue apply instead of forcing empty strings here.
+    ...(data.vitals ? { vitals: data.vitals } : {}),
 
-    examination: data.examination || {
-      RS: '', CVS: '', CNS: '', PA: '', Others: ''
-    },
+    // 🔹 Same for examination — don't force empty strings, let ExaminationForm's
+    // per-field defaultValue ("BL CLEAR", "S1 S2+", etc.) apply.
+    ...(data.examination ? { examination: data.examination } : {}),
 
     given_medicine: (data.given_medicine || []).map(m => ({
       medicine_data: normalizeId(m.medicine_data),
@@ -54,7 +52,6 @@ const normalizeInitialData = (data) => {
     diagnosis_detail: (data.diagnosis_detail || []).map(d => ({
       diagnosis_data: normalizeId(d.diagnosis_data),
       name: d.name || d.diagnosis_data?.diagnosis_name || d.diagnosis_data?.name || '',
-      duration: d.duration || '',
     })),
 
     adviced: (data.adviced || []).map(a => ({
@@ -68,7 +65,6 @@ const normalizeInitialData = (data) => {
     past_history: (data.past_history || []).map(p => ({
       past_history_data: normalizeId(p.past_history_data),
       name: p.name || p.past_history_data?.name || '',
-      duration: p.duration || '',
     })),
 
     suggested_diet: (data.suggested_diet || [])
@@ -129,8 +125,6 @@ const OpdVisitForm = ({
 
       chief_complaints: (data.chief_complaints || []).map(cc => ({
         complaints_data: Number(cc.complaints_data),
-        duration: cc.duration,
-        optional: cc.optional,
       })),
 
       vitals: {
@@ -153,7 +147,6 @@ const OpdVisitForm = ({
 
       diagnosis_detail: (data.diagnosis_detail || []).map(d => ({
         diagnosis_data: Number(d.diagnosis_data),
-        duration: d.duration,
       })),
 
       adviced: (data.adviced || []).map(a => ({
@@ -166,7 +159,6 @@ const OpdVisitForm = ({
 
       past_history: (data.past_history || []).map(p => ({
         past_history_data: Number(p.past_history_data),
-        duration: p.duration,
       })),
 
       suggested_diet: (data.suggested_diet || []).map(id => Number(id)),
@@ -207,11 +199,11 @@ const OpdVisitForm = ({
             />
 
             {/* SECTIONS */}
-            <VitalsForm control={control} />
             <ChiefComplaintsForm control={control} watch={watch} setValue={setValue} />
+            <VitalsForm control={control} />
             <ExaminationForm control={control} />
-            <DiagnosisForm control={control} watch={watch} setValue={setValue} />
             <HistoryForm control={control} watch={watch} setValue={setValue} />
+            <DiagnosisForm control={control} watch={watch} setValue={setValue} />
             
             <MedicationsForm control={control} watch={watch} setValue={setValue} />
             <AdviceForm control={control} watch={watch} setValue={setValue} />
