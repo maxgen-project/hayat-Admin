@@ -7,8 +7,12 @@ import {
   Printer,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { getOpds, getOpdById, updateOpd } from "../services/opd.services";
-
+import {
+  getOpds,
+  getOpdById,
+  updateOpd,
+  opdPaymentDetails,
+} from "../services/opd.services";
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
 
@@ -38,7 +42,7 @@ const toBackendDate = (isoDate) => {
 const SEARCH_PARAM_MAP = {
   patient_name: "patient_name",
   mobile_number: "mobile_number",
-  hid: "search", // matches sr_no, not opd.id — see chat note
+  hid: "id", // matches sr_no, not opd.id — see chat note
 };
 
 export default function Opd() {
@@ -80,6 +84,10 @@ export default function Opd() {
     upi: 0,
     remaining: 0,
   });
+
+  // Payment details fetched from /opd_payment_details/
+  const [paymentDetails, setPaymentDetails] = useState([]);
+  const [paymentDetailsLoading, setPaymentDetailsLoading] = useState(false);
 
   /* ------------------------------------------------------------------
    * Build query params for a single-page request.
@@ -153,6 +161,25 @@ export default function Opd() {
     fetchPage(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, searchType, fromDate, toDate]);
+
+  /* ------------------------------------------------------------------
+   * Fetch OPD payment details and store them in state.
+   * ------------------------------------------------------------------ */
+  const fetchOpdPaymentDetails = useCallback(async () => {
+    setPaymentDetailsLoading(true);
+    try {
+      const data = await opdPaymentDetails();
+      setPaymentDetails(data);
+    } catch (err) {
+      console.error("Failed to fetch OPD payment details", err);
+    } finally {
+      setPaymentDetailsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOpdPaymentDetails();
+  }, [fetchOpdPaymentDetails]);
 
   /* ------------------ Pagination Handlers ------------------ */
   const handlePageChange = (newPage) => {
@@ -255,7 +282,7 @@ export default function Opd() {
             }
             body { 
               font-family: Arial, Helvetica, sans-serif; 
-              font-size: 12px; 
+              font-size: 14px; 
               color: #000; 
               padding: 15px; 
             }
@@ -265,7 +292,7 @@ export default function Opd() {
               border: 1px solid #000 !important;
             }
             .header-row { display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #000 !important; }
-            .header-left, .header-right { font-size: 12px; font-weight: 700; color: #000; }
+            .header-left, .header-right { font-size: 14px; font-weight: 500; color: #000; }
             .header-right { text-align: right; }
             .header-left div, .header-right div { margin-bottom: 2px; }
 
@@ -283,14 +310,14 @@ export default function Opd() {
               color: #000 !important;
               padding: 8px;
               border: 1px solid #000 !important;
-              font-weight: 700;
-              font-size: 12px;
+              font-weight: 500;
+              font-size: 14px;
             }
             td {
               padding: 8px;
               border: 1px solid #000 !important;
               text-align: center;
-              font-size: 12px;
+              font-size: 14px;
               color: #000;
             }
             tbody tr:last-child td {
@@ -298,8 +325,8 @@ export default function Opd() {
             }
             .text-left { text-align: left; }
 
-            .details-section { padding: 10px 14px; font-size: 12px; border-top: 1px solid #000 !important; }
-            .details-section div { margin-bottom: 4px; font-weight: 700; color: #000; }
+            .details-section { padding: 10px 14px; font-size: 14px; border-top: 1px solid #000 !important; }
+            .details-section div { margin-bottom: 4px; font-weight: 500; color: #000; }
 
            .signature-area { 
               position: fixed;
@@ -308,7 +335,7 @@ export default function Opd() {
               text-align: right;
             }
             .signature-line { display: inline-block; border-top: 1.5px solid #000; width: 160px; margin-bottom: 4px; }
-            .signature-label { font-weight: 700; color: #000; font-size: 11px; letter-spacing: 0.5px; }
+            .signature-label { font-weight: 500; color: #000; font-size: 14px; letter-spacing: 0.5px; }
           </style>
         </head>
         <body onload="window.print(); window.close();">
@@ -428,6 +455,9 @@ export default function Opd() {
     },
   ];
 
+  useEffect(()=>{
+    console.log(paymentDetails) 
+  },[paymentDetails])
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -624,7 +654,7 @@ export default function Opd() {
                   Remaining
                 </p>
                 <h3 className="text-red-700 text-xl font-bold leading-none mt-1">
-                  ₹{apiSummary.remaining.toLocaleString("en-IN")}
+                 ₹{Math.floor(paymentDetails[0]?.remaining_amount) || 0}
                 </h3>
               </div>
             </div>

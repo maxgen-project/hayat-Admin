@@ -6,7 +6,7 @@ const PRINT_STYLES = `
     margin: 0; 
   }
     .top-space-div{
-    height:50pt;
+    height:70pt;
     }
   body { 
     font-family: Arial, Helvetica, sans-serif; 

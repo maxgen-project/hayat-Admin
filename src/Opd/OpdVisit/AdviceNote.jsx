@@ -5,30 +5,26 @@ import { Plus, Trash2 } from 'lucide-react';
 import { opinion, createOpinion } from '../../services/opd.services';
 
 const AdviceForm = ({ control, watch, setValue }) => {
-  const advices = watch('adviced') || [];
   const notes = watch('Note') || [];
+  const nextVisits = watch('nextVisit') || [];
   const [opinionList, setOpinionList] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // State for the add forms
-  const [adviceForm, setAdviceForm] = useState({
-    opinion_name: '',
-    opinion_id: null
-  });
+  // ---- Next Visit state ----
+  const [nextVisitInput, setNextVisitInput] = useState('');
+  const [visitSuggestions, setVisitSuggestions] = useState([]);
+  const [showVisitSuggestions, setShowVisitSuggestions] = useState(false);
+  const visitInputRef = useRef(null);
+  const timeUnits = ["hours", "days", "weeks", "months", "years"];
 
+  // ---- Notes state ----
   const [noteForm, setNoteForm] = useState({
     opinion_name: '',
     opinion_id: null
   });
-
-  const [adviceSearchResults, setAdviceSearchResults] = useState([]);
   const [noteSearchResults, setNoteSearchResults] = useState([]);
-  const [showAdviceDropdown, setShowAdviceDropdown] = useState(false);
   const [showNoteDropdown, setShowNoteDropdown] = useState(false);
-  const [adviceHighlightIndex, setAdviceHighlightIndex] = useState(-1);
   const [noteHighlightIndex, setNoteHighlightIndex] = useState(-1);
-
-  const adviceInputRef = useRef(null);
   const noteInputRef = useRef(null);
 
   useEffect(() => {
@@ -39,7 +35,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
     try {
       setLoading(true);
       const data = await opinion();
-      
+
       if (Array.isArray(data)) {
         setOpinionList(data);
       } else if (Array.isArray(data?.data)) {
@@ -57,7 +53,6 @@ const AdviceForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Get current datetime in required format
   const getCurrentDateTime = () => {
     const now = new Date();
     const day = String(now.getDate()).padStart(2, '0');
@@ -66,40 +61,113 @@ const AdviceForm = ({ control, watch, setValue }) => {
     const hours = String(now.getHours()).padStart(2, '0');
     const minutes = String(now.getMinutes()).padStart(2, '0');
     const ampm = now.getHours() >= 12 ? 'PM' : 'AM';
-    
+
     return `${month}/${day}/${year} ${hours}:${minutes} ${ampm}`;
   };
 
-  // Handle advice search
-  const handleAdviceSearch = (value) => {
-    setAdviceForm(prev => ({ 
-      ...prev, 
-      opinion_name: value,
-      opinion_id: null 
-    }));
-    setAdviceHighlightIndex(-1);
+  // ---- Next Visit logic ----
+  const calculateFutureDate = (value, unit) => {
+    const now = new Date();
+    const futureDate = new Date(now);
 
-    if (value.trim()) {
-      if (Array.isArray(opinionList)) {
-        const filtered = opinionList.filter(o => {
-          const opinionName = o?.opinion_name || o?.name || '';
-          return opinionName.toLowerCase().includes(value.toLowerCase());
-        });
-        setAdviceSearchResults(filtered);
-      }
-      setShowAdviceDropdown(true);
-    } else {
-      setAdviceSearchResults([]);
-      setShowAdviceDropdown(false);
+    switch (unit.toLowerCase()) {
+      case 'hours':
+        futureDate.setHours(now.getHours() + parseInt(value));
+        break;
+      case 'days':
+        futureDate.setDate(now.getDate() + parseInt(value));
+        break;
+      case 'weeks':
+        futureDate.setDate(now.getDate() + (parseInt(value) * 7));
+        break;
+      case 'months':
+        futureDate.setMonth(now.getMonth() + parseInt(value));
+        break;
+      case 'years':
+        futureDate.setFullYear(now.getFullYear() + parseInt(value));
+        break;
+      default:
+        return now;
+    }
+
+    return futureDate;
+  };
+
+  const handleVisitSelect = (suggestion) => {
+    const futureDate = calculateFutureDate(suggestion.value, suggestion.unit);
+    const dateString = futureDate.toISOString().split('T')[0];
+    addNextVisit(dateString, suggestion.text);
+    setNextVisitInput('');
+    setShowVisitSuggestions(false);
+  };
+
+  const formatVisitDate = (dateString) => {
+    if (!dateString) return { visit: '', datetime: '' };
+
+    const date = new Date(dateString);
+
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const dayName = days[date.getDay()];
+    const visit = `${day}/${month}/${year} (${dayName})`;
+
+    const datetimeMonth = String(date.getMonth() + 1).padStart(2, '0');
+    const datetimeDay = String(date.getDate()).padStart(2, '0');
+    const datetimeYear = date.getFullYear();
+    let hours = date.getHours();
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const datetime = `${datetimeMonth}/${datetimeDay}/${datetimeYear} ${hours}:${minutes} ${ampm}`;
+
+    return { visit, datetime };
+  };
+
+  const addNextVisit = (dateString = '', visitLabel = '') => {
+    const formattedDate = dateString ? formatVisitDate(dateString) : { visit: '', datetime: '' };
+
+    if (visitLabel) {
+      formattedDate.visit = visitLabel;
+    }
+
+    setValue('nextVisit', [...nextVisits, formattedDate]);
+  };
+
+  const updateNextVisit = (index, dateString) => {
+    if (!dateString) return;
+
+    const formattedDate = formatVisitDate(dateString);
+    const updatedVisits = [...nextVisits];
+    updatedVisits[index] = formattedDate;
+    setValue('nextVisit', updatedVisits);
+  };
+
+  const removeNextVisit = (index) => {
+    setValue('nextVisit', nextVisits.filter((_, i) => i !== index));
+  };
+
+  const getMinDate = () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().split('T')[0];
+  };
+
+  const handleDateKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addNextVisit();
     }
   };
 
-  // Handle note search
+  // ---- Notes logic ----
   const handleNoteSearch = (value) => {
-    setNoteForm(prev => ({ 
-      ...prev, 
+    setNoteForm(prev => ({
+      ...prev,
       opinion_name: value,
-      opinion_id: null 
+      opinion_id: null
     }));
     setNoteHighlightIndex(-1);
 
@@ -118,24 +186,9 @@ const AdviceForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Select advice from dropdown
-  const selectAdvice = (opinionItem) => {
-    const opinionName = opinionItem?.opinion_name || opinionItem?.name || '';
-    
-    if (opinionItem && opinionItem.id && opinionName) {
-      setAdviceForm(prev => ({
-        ...prev,
-        opinion_name: opinionName,
-        opinion_id: opinionItem.id,
-      }));
-      setShowAdviceDropdown(false);
-    }
-  };
-
-  // Select note from dropdown
   const selectNote = (opinionItem) => {
     const opinionName = opinionItem?.opinion_name || opinionItem?.name || '';
-    
+
     if (opinionItem && opinionItem.id && opinionName) {
       setNoteForm(prev => ({
         ...prev,
@@ -146,12 +199,11 @@ const AdviceForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Create new opinion if doesn't exist
   const createNewOpinion = async (name) => {
     try {
       const response = await createOpinion({ opinion_name: name });
       const created = response?.data || response;
-      
+
       if (created && created.id) {
         setOpinionList(prev => Array.isArray(prev) ? [...prev, created] : [created]);
         return created.id;
@@ -163,55 +215,6 @@ const AdviceForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Add new advice to the list
-  const addAdvice = async () => {
-    if (!adviceForm.opinion_name.trim()) {
-      alert('Please enter advice');
-      return;
-    }
-
-    let opinionId = adviceForm.opinion_id;
-
-    // If no ID selected, check if it exists or create new
-    if (!opinionId) {
-      const existing = Array.isArray(opinionList) ? opinionList.find(
-        o => {
-          const opinionName = o?.opinion_name || o?.name || '';
-          return opinionName.toLowerCase() === adviceForm.opinion_name.toLowerCase();
-        }
-      ) : null;
-
-      if (existing) {
-        opinionId = existing.id;
-      } else {
-        try {
-          opinionId = await createNewOpinion(adviceForm.opinion_name);
-        } catch (error) {
-          alert('Failed to create new advice');
-          return;
-        }
-      }
-    }
-
-    // Add to form data with datetime
-    const newAdvice = {
-      datetime: getCurrentDateTime(),
-      opinion_details_data: opinionId,
-      opinion_name: adviceForm.opinion_name
-    };
-
-    setValue('adviced', [...advices, newAdvice]);
-
-    // Reset advice form
-    setAdviceForm({
-      opinion_name: '',
-      opinion_id: null
-    });
-    setShowAdviceDropdown(false);
-    setAdviceSearchResults([]);
-  };
-
-  // Add new note to the list
   const addNote = async () => {
     if (!noteForm.opinion_name.trim()) {
       alert('Please enter note');
@@ -220,7 +223,6 @@ const AdviceForm = ({ control, watch, setValue }) => {
 
     let opinionId = noteForm.opinion_id;
 
-    // If no ID selected, check if it exists or create new
     if (!opinionId) {
       const existing = Array.isArray(opinionList) ? opinionList.find(
         o => {
@@ -241,7 +243,6 @@ const AdviceForm = ({ control, watch, setValue }) => {
       }
     }
 
-    // Add to form data with datetime
     const newNote = {
       datetime: getCurrentDateTime(),
       opinion_details_data: opinionId,
@@ -250,7 +251,6 @@ const AdviceForm = ({ control, watch, setValue }) => {
 
     setValue('Note', [...notes, newNote]);
 
-    // Reset note form
     setNoteForm({
       opinion_name: '',
       opinion_id: null
@@ -259,27 +259,6 @@ const AdviceForm = ({ control, watch, setValue }) => {
     setNoteSearchResults([]);
   };
 
-  // Handle Keyboard Navigation for Advice
-  const handleAdviceKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setAdviceHighlightIndex(prev => prev < adviceSearchResults.length ? prev + 1 : prev);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setAdviceHighlightIndex(prev => prev > 0 ? prev - 1 : 0);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (showAdviceDropdown && adviceHighlightIndex >= 0 && adviceHighlightIndex < adviceSearchResults.length) {
-        selectAdvice(adviceSearchResults[adviceHighlightIndex]);
-      } else if (showAdviceDropdown && adviceHighlightIndex === adviceSearchResults.length) {
-        setShowAdviceDropdown(false);
-      } else {
-        addAdvice();
-      }
-    }
-  };
-
-  // Handle Keyboard Navigation for Note
   const handleNoteKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -299,120 +278,94 @@ const AdviceForm = ({ control, watch, setValue }) => {
     }
   };
 
-  // Remove advice from list
-  const removeAdvice = (index) => {
-    setValue('adviced', advices.filter((_, i) => i !== index));
-  };
-
-  // Remove note from list
   const removeNote = (index) => {
     setValue('Note', notes.filter((_, i) => i !== index));
   };
 
-  // Find the maximum length to align both sections
-  const maxLength = Math.max(advices.length, notes.length);
-
   return (
     <div className="space-y-6">
-      {/* Advice Section */}
+      {/* Next Visit Section */}
       <div>
         <div className="flex items-start gap-4 mb-3">
-          <h4 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Advice</h4>
+          <h4 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Next Visit</h4>
           <div className="flex-1 flex gap-3">
             <div className="relative flex-1">
               <input
-                ref={adviceInputRef}
+                ref={visitInputRef}
                 type="text"
-                placeholder="Type advice"
-                value={adviceForm.opinion_name}
-                onChange={(e) => handleAdviceSearch(e.target.value)}
-                onFocus={() => adviceForm.opinion_name && handleAdviceSearch(adviceForm.opinion_name)}
-                onBlur={() => setTimeout(() => setShowAdviceDropdown(false), 200)}
-                onKeyDown={handleAdviceKeyDown}
-                className="w-full px-3 py-2.5 border rounded-md text-sm"
+                placeholder="Enter number (e.g., 6)"
+                value={nextVisitInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setNextVisitInput(val);
+                  const num = parseInt(val);
+                  if (val && !isNaN(num) && num > 0) {
+                    setVisitSuggestions(timeUnits.map(u => ({ text: `${num} ${u}`, unit: u, value: num })));
+                    setShowVisitSuggestions(true);
+                  } else {
+                    setShowVisitSuggestions(false);
+                  }
+                }}
+                onBlur={() => setTimeout(() => setShowVisitSuggestions(false), 200)}
+                className="w-full px-3 py-2.5 border rounded-md text-sm focus:ring-2 focus:ring-blue-500/20 outline-none"
               />
-              
-              {showAdviceDropdown && adviceSearchResults.length > 0 && (
-                <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
-                  {adviceSearchResults.map((o, index) => {
-                    const opinionName = o?.opinion_name || o?.name || 'Unknown';
-                    return (
-                      <div
-                        key={o.id}
-                        onMouseDown={() => selectAdvice(o)}
-                        onMouseEnter={() => setAdviceHighlightIndex(index)}
-                        className={`px-4 py-2 cursor-pointer border-b ${adviceHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                      >
-                        <div className="font-medium text-sm">{opinionName}</div>
-                      </div>
-                    );
-                  })}
-                  <div
-                    onMouseDown={() => setShowAdviceDropdown(false)}
-                    onMouseEnter={() => setAdviceHighlightIndex(adviceSearchResults.length)}
-                    className={`px-4 py-2 cursor-pointer border-t ${adviceHighlightIndex === adviceSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
-                  >
-                    <div className="font-medium text-sm text-emerald-600">
-                      Or create new: "{adviceForm.opinion_name}"
+
+              {showVisitSuggestions && visitSuggestions.length > 0 && (
+                <div className="absolute z-30 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+                  {visitSuggestions.map((s, i) => (
+                    <div
+                      key={i}
+                      onMouseDown={() => handleVisitSelect(s)}
+                      className="px-4 py-2.5 hover:bg-blue-50 cursor-pointer border-b last:border-0 font-medium text-sm"
+                    >
+                      {s.text}
                     </div>
-                  </div>
+                  ))}
                 </div>
               )}
             </div>
-            
-            <button
-              type="button"
-              onClick={addAdvice}
-              className="bg-blue-600 text-white rounded-md px-4 py-2.5 hover:bg-blue-700 text-sm font-medium flex items-center gap-2 whitespace-nowrap"
-            >
-              <Plus size={16} />
-              Add
-            </button>
           </div>
         </div>
-        
-        {/* Advice List */}
-        {advices.length > 0 && (
-          <div className="ml-[156px] space-y-2">
-            {advices.map((item, index) => {
-              const opinionItem = Array.isArray(opinionList) ? opinionList.find(o => o.id === item.opinion_details_data) : null;
-              const opinionName = opinionItem?.opinion_name || item.opinion_details_data.opinion_name || 'Unknown Advice';
+
+        {/* Next Visit Dates List */}
+        {nextVisits.length > 0 && (
+          <div className="ml-[156px] flex flex-wrap gap-2">
+            {nextVisits.map((visit, index) => {
+              const dateValue = visit.datetime ?
+                new Date(
+                  parseInt(visit.datetime.split('/')[2].split(' ')[0]),
+                  parseInt(visit.datetime.split('/')[0]) - 1,
+                  parseInt(visit.datetime.split('/')[1])
+                ).toISOString().split('T')[0] : '';
 
               return (
-                <div key={index} className="flex items-center justify-between bg-white border border-gray-200 rounded-md p-3 hover:bg-gray-50">
-                  <div className="flex items-center space-x-3 flex-1">
-                    <div className="font-medium text-gray-900 flex-1 truncate">{opinionName}</div>
-                    {item.datetime && (
-                      <div className="text-blue-600 text-xs whitespace-nowrap">{item.datetime}</div>
-                    )}
+                <div key={index} className="inline-flex items-center gap-3 bg-purple-50 border border-purple-100 rounded-full px-5 py-2 transition-all hover:bg-purple-100/50">
+                  <div className="flex flex-col leading-tight">
+                    <span className="text-sm font-bold text-gray-800 uppercase">Next Visit : {visit.visit}</span>
+                    <span className="text-[10px] text-purple-600 font-bold">{visit.datetime}</span>
                   </div>
 
-                  <div className="hidden">
-                    <Controller
-                      name={`adviced.${index}.datetime`}
-                      control={control}
-                      render={({ field }) => <input type="hidden" {...field} />}
-                    />
-                    <Controller
-                      name={`adviced.${index}.opinion_details_data`}
-                      control={control}
-                      render={({ field }) => <input type="hidden" {...field} />}
-                    />
-                    <Controller
-                      name={`adviced.${index}.opinion_name`}
-                      control={control}
-                      render={({ field }) => <input type="hidden" {...field} />}
-                    />
-                  </div>
-                  
                   <button
                     type="button"
-                    onClick={() => removeAdvice(index)}
-                    className="ml-2 text-red-500 hover:text-red-700 p-1 hover:bg-red-50 rounded"
-                    title="Remove advice"
+                    onClick={() => removeNextVisit(index)}
+                    className="text-red-400 hover:text-red-600 p-1 transition-colors"
+                    title="Remove date"
                   >
                     <Trash2 size={14} />
                   </button>
+
+                  <div className="hidden">
+                    <Controller
+                      name={`nextVisit.${index}.visit`}
+                      control={control}
+                      render={({ field }) => <input type="hidden" {...field} />}
+                    />
+                    <Controller
+                      name={`nextVisit.${index}.datetime`}
+                      control={control}
+                      render={({ field }) => <input type="hidden" {...field} />}
+                    />
+                  </div>
                 </div>
               );
             })}
@@ -437,7 +390,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                 onKeyDown={handleNoteKeyDown}
                 className="w-full px-3 py-2.5 border rounded-md text-sm"
               />
-              
+
               {showNoteDropdown && noteSearchResults.length > 0 && (
                 <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
                   {noteSearchResults.map((o, index) => {
@@ -465,7 +418,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                 </div>
               )}
             </div>
-            
+
             <button
               type="button"
               onClick={addNote}
@@ -510,7 +463,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                       render={({ field }) => <input type="hidden" {...field} />}
                     />
                   </div>
-                  
+
                   <button
                     type="button"
                     onClick={() => removeNote(index)}

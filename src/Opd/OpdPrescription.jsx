@@ -141,10 +141,10 @@ const capitalizeWords = (str) => {
             display: none !important;
           }
           
-          @page { 
+      @page { 
             margin: 0; 
-            size: auto;
-          }
+            size: A4;
+          } 
           
           body { 
             background: white !important; 
@@ -177,7 +177,7 @@ const capitalizeWords = (str) => {
             width: 100% !important;
             max-width: 100% !important;
             margin: 0 !important;
-            padding: 15mm !important;
+            padding: 8mm 15mm !important;
           }
         }
 
@@ -259,10 +259,10 @@ const capitalizeWords = (str) => {
       </div>
 
       {/* ===== PRESCRIPTION CONTENT ===== */}
-      <div className="prescription-content bg-white shadow-sm border rounded-xl p-8 print:shadow-none print:border-none print:rounded-none">
-        <div style={{ height: "150pt" }} />
+      <div className="prescription-content bg-white shadow-sm border rounded-xl p-6 print:shadow-none print:border-none print:rounded-none flex flex-col print:min-h-[297mm] min-h-[900px]">
+        <div style={{ height: "140pt" }} />
         {/* 1. PATIENT HEADER BOX */}
-        <div className="border border-black rounded-xl p-4 mb-8">
+        <div className="border border-black rounded-xl p-4 mb-4">
           <div className="flex justify-between items-start">
             <div className="space-y-1">
               <h1 className="rx-title flex">
@@ -281,120 +281,64 @@ const capitalizeWords = (str) => {
           </div>
         </div>
 
-        {/* 2. THREE-COLUMN DATA */}
-        {/* 2. THREE-COLUMN DATA - Only show if at least one has data */}
-        {(opd.chief_complaints?.length > 0 ||
-          (opd.vitals &&
-            Object.values(opd.vitals).some((v) => v && v !== "-")) ||
-          (opd.examination &&
-            Object.values(opd.examination).some((v) => v && v !== "-"))) && (
-          <div className="grid grid-cols-3 gap-6 mb-10">
-            {opd.chief_complaints?.length > 0 && (
-              <div>
-                <h4 className="section-label mb-2">CHIEF COMPLAINTS:</h4>
-                <div className="data-text">
-                  {opd.chief_complaints.map((c, i) => (
-                    <p key={i}>{c.complaints_data?.name}</p>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {opd.vitals &&
-              Object.values(opd.vitals).some((v) => v && v !== "-") && (
-                <div>
-                  <h4 className="section-label mb-2">VITALS:</h4>
-                  <div className="data-text">
-                    <p>
-                      BP:{" "}
-                      {opd.vitals?.BP && opd.vitals.BP !== "-"
-                        ? opd.vitals.BP
-                        : "-"}
-                    </p>
-
-                    <p>
-                      PR:{" "}
-                      {opd.vitals?.PR && opd.vitals.PR !== "-"
-                        ? opd.vitals.PR
-                        : "-"}
-                    </p>
-
-                    <p>
-                      SPO2:{" "}
-                      {opd.vitals?.SPO && opd.vitals.SPO !== "-"
-                        ? opd.vitals.SPO
-                        : "-"}
-                    </p>
-
-                    <p>
-                      Sugar:{" "}
-                      {opd.vitals?.Sugar && opd.vitals.Sugar !== "-"
-                        ? opd.vitals.Sugar
-                        : "-"}
-                    </p>
-
-                    <p>
-                      Weight:{" "}
-                      {opd.vitals?.Weight && opd.vitals.Weight !== "-"
-                        ? opd.vitals.Weight
-                        : "-"}
-                    </p>
-                  </div>
-                </div>
+        {/* 2. THREE-COLUMN DATA - titles always shown, values blank if missing */}
+        <div className="grid grid-cols-3 gap-6 mb-1">
+          <div>
+            <h4 className="section-label ">CHIEF COMPLAINTS:</h4>
+            <div className="data-text">
+              {opd.chief_complaints?.length > 0 ? (
+                opd.chief_complaints.map((c, i) => (
+                  <p key={i}>{c.complaints_data?.name}</p>
+                ))
+              ) : (
+                <p></p>
               )}
-
-            {opd.examination &&
-              Object.values(opd.examination).some((v) => v && v !== "-") && (
-                <div>
-                  <h4 className="section-label mb-2">EXAMINATION:</h4>
-                  <div className="data-text">
-                    {opd.examination.RS && opd.examination.RS !== "-" && (
-                      <p>RS: {opd.examination.RS}</p>
-                    )}
-                    {opd.examination.CVS && opd.examination.CVS !== "-" && (
-                      <p>CVS: {opd.examination.CVS}</p>
-                    )}
-                    {opd.examination.CNS && opd.examination.CNS !== "-" && (
-                      <p>CNS: {opd.examination.CNS}</p>
-                    )}
-                    {opd.examination.PA && opd.examination.PA !== "-" && (
-                      <p>PA: {opd.examination.PA}</p>
-                    )}
-                    {opd.examination.Other && opd.examination.Other !== "-" && (
-                      <p>Other: {opd.examination.Other}</p>
-                    )}
-                  </div>
-                </div>
-              )}
+            </div>
           </div>
-        )}
+
+          <div>
+            <h4 className="section-label ">VITALS:</h4>
+            <div className="data-text">
+              <p>BP: {opd.vitals?.BP && opd.vitals.BP !== "-" ? opd.vitals.BP : ""}</p>
+              <p>PR: {opd.vitals?.PR && opd.vitals.PR !== "-" ? opd.vitals.PR : ""}</p>
+              <p>SPO2: {opd.vitals?.SPO && opd.vitals.SPO !== "-" ? opd.vitals.SPO : ""}</p>
+              <p>Sugar: {opd.vitals?.Sugar && opd.vitals.Sugar !== "-" ? opd.vitals.Sugar : ""}</p>
+              <p>Weight: {opd.vitals?.Weight && opd.vitals.Weight !== "-" ? opd.vitals.Weight : ""}</p>
+            </div>
+          </div>
+
+          <div>
+            <h4 className="section-label">EXAMINATION:</h4>
+            <div className="data-text">
+              <p>RS: {opd.examination?.RS && opd.examination.RS !== "-" ? opd.examination.RS : ""}</p>
+              <p>CVS: {opd.examination?.CVS && opd.examination.CVS !== "-" ? opd.examination.CVS : ""}</p>
+              <p>CNS: {opd.examination?.CNS && opd.examination.CNS !== "-" ? opd.examination.CNS : ""}</p>
+              <p>PA: {opd.examination?.PA && opd.examination.PA !== "-" ? opd.examination.PA : ""}</p>
+              <p>Other: {opd.examination?.Other && opd.examination.Other !== "-" ? opd.examination.Other : ""}</p>
+            </div>
+          </div>
+        </div>
 
         {/* 3. PAST HISTORY & DIAGNOSIS */}
-        {(opd.past_history?.length > 0 || opd.diagnosis_detail?.length > 0) && (
-          <div className="mb-10 space-y-4">
-            {opd.past_history?.length > 0 && (
-              <p className="data-text font-bold flex gap-2">
-                <span>PAST HISTORY:</span>
-                <span className="font-normal">
-                  {opd.past_history
-                    .map((p) => p.past_history_data?.name)
-                    .join(", ")}
-                </span>
-              </p>
-            )}
+        <div className="mb-1 space-y-3">
+          <p className="data-text font-bold flex gap-2">
+            <span>PAST HISTORY:</span>
+            <span className="font-normal">
+              {opd.past_history?.length > 0
+                ? opd.past_history.map((p) => p.past_history_data?.name).join(", ")
+                : ""}
+            </span>
+          </p>
 
-            {opd.diagnosis_detail?.length > 0 && (
-              <p className="data-text font-bold flex gap-2">
-                <span>DIAGNOSIS:</span>
-                <span className="font-normal">
-                  {opd.diagnosis_detail
-                    .map((d) => d.diagnosis_data?.diagnosis_name)
-                    .join(", ")}
-                </span>
-              </p>
-            )}
-          </div>
-        )}
+          <p className="data-text font-bold flex gap-2">
+            <span>DIAGNOSIS:</span>
+            <span className="font-normal">
+              {opd.diagnosis_detail?.length > 0
+                ? opd.diagnosis_detail.map((d) => d.diagnosis_data?.diagnosis_name).join(", ")
+                : ""}
+            </span>
+          </p>
+        </div>
 
         {/* 4. MEDICINE SECTION (Matching Image 2) */}
         {opd.given_medicine?.length > 0 && (
@@ -440,37 +384,45 @@ const capitalizeWords = (str) => {
           </div>
         )}
 
-        {/* 6. ADVICE / NEXT VISIT / SIGNATURE — kept together so they never split across a page break */}
+        {/* 6. ADVICE / NEXT VISIT — kept together so they never split across a page break */}
         <div className="keep-together">
-          {opd.adviced?.length > 0 && (
-            <div className="flex">
-              <h4 className="section-label mb-2">ADVICE / OPINION:</h4>
-              <div className="data-text">
-                {opd.adviced.map((a, i) => (
+          <div className="flex">
+            <h4 className="section-label mb-2">ADVICE / OPINION:</h4>
+            <div className="data-text">
+              {opd.adviced?.length > 0 ? (
+                opd.adviced.map((a, i) => (
                   <p key={i}>• {a.opinion_details_data?.opinion_name}</p>
-                ))}
-              </div>
+                ))
+              ) : (
+                <p></p>
+              )}
             </div>
-          )}
-          {opd.nextVisit?.length > 0 && (
-            <div className="mb-10 flex">
-              <h4 className="section-label mb-2">NEXT VISIT:</h4>
-              <div className="data-text">
-                {opd.nextVisit.map((v, i) => (
-                  <p key={i}>• {v.visit}</p>
-                ))}
-              </div>
-            </div>
-          )}
+          </div>
 
-          {/* 5. FOOTER / SIGNATURE */}
-          <div className=" flex flex-col items-end print:mt-20">
-            <div className="w-64 text-center border-t border-black pt-2">
-              <p className="section-label">DOCTOR SIGNATURE</p>
-              <p className="text-[10px] text-gray-500 mt-1">
-                Generated: {currentDateTime}
-              </p>
+          <div className="mb-4 flex">
+            <h4 className="section-label mb-2">NEXT VISIT:</h4>
+            <div className="data-text">
+              {opd.nextVisit?.length > 0 ? (
+                opd.nextVisit.map((v, i) => (
+                  <p key={i}>
+                    • {v.visit}
+                    {v.datetime && ` (${v.datetime.split(" ")[0]})`}
+                  </p>
+                ))
+              ) : (
+                <p></p>
+              )}
             </div>
+          </div>
+        </div>
+
+        {/* 5. FOOTER / SIGNATURE — pinned to the bottom of the page */}
+        <div className="mt-auto flex justify-between items-end">
+          <p className="text-[10px] text-gray-500">
+            Generated: {currentDateTime}
+          </p>
+          <div className="w-64 text-center border-black pt-2">
+            <p className="section-label">DOCTOR SIGNATURE</p>
           </div>
         </div>
       </div>

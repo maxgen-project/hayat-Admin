@@ -60,6 +60,12 @@
 - [x] opd -> visit pad --> sequence same as update opd
 - [x] opd -> visit pad -> add visit form should be in same page 
 
+- [x] certificates -> print -> increased header gap in top
+- [x] opd -> print details -> font size and font weight same as mobile 
+- [x] opd ->Today's Collection -> remaining 
+
+
+
 
 
 

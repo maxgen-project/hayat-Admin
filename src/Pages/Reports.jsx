@@ -7,7 +7,7 @@ import { getOpds } from "../services/opd.services";
 import { getIpds } from "../services/ipd.services";
 import { getLabForms } from "../services/labform.services";
 import { getScalps } from "../services/scalp.services";
-import { getFC } from "../services/certificates.services";
+import { getAllDischarge, getAllFC } from "../services/certificates.services";
 import { createRoot } from "react-dom/client";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
@@ -1117,11 +1117,11 @@ export default function Reports() {
         res = await getScalps();
         console.log("Scalp Response:", res);
       }else if (type === "fitnessCertificate") {
-    res = await getFC();
+    res = await getAllFC();
     console.log("Fitness Certificate Response:", res);
 }
  else if (type === "dischargeCertificate") {
-    res = await getDischarge();
+    res = await getAllDischarge();
     console.log("Discharge Certificate Response:", res);
 }
  else if (type === "bill") {

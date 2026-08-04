@@ -451,3 +451,29 @@ export const deleteOpdPastHistory = (id, index) =>
 
 export const deleteOpdChiefComplaint = (id, index) =>
   api.delete(`/opd_update/${id}/chief_complaints_opd/${index}/`);
+
+export const opdPaymentDetails = async () => {
+  const response = await api.get(`/opd_payment_details/?page=1`);
+  const data = response.data;
+  return Array.isArray(data.data) ? data.data : [];
+};
+
+export const getOpdPaymentDetailsById = async (id) => {
+  const response = await api.get(`/opd_payment_details/${id}/`);
+  return response.data;
+};
+
+export const createOpdPaymentDetails = async (payload) => {
+  const response = await api.post(`/opd_payment_details/`, payload);
+  return response.data;
+};
+
+export const updateOpdPaymentDetails = async (id, payload) => {
+  const response = await api.patch(`/opd_payment_details/${id}/`, payload);
+  return response.data;
+};
+
+export const deleteOpdPaymentDetails = async (id) => {
+  const response = await api.delete(`/opd_payment_details/${id}/`);
+  return response.data;
+};
