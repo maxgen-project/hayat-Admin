@@ -10,7 +10,7 @@ export const getOpdsCount = async () => {
 
 export const getOpds = async (params = {}) => {
 
-// console.log("Fetching OPDs with params:", params); // Debugging log
+  // console.log("Fetching OPDs with params:", params); // Debugging log
   try {
     // If specific search/pagination params are provided, return raw response for Opd.jsx
     if (Object.keys(params).length > 0) {
@@ -35,7 +35,7 @@ export const getOpds = async (params = {}) => {
 
       hasNext = data.next !== null;
       page++;
-      
+
       // Safety break to prevent infinite loops if API is misbehaving
       if (page > 1000) break;
     }
@@ -130,7 +130,7 @@ export const complaint = async () => {
 
   isFetching = true;
   let allResults = [];
-  
+
   try {
     // Phase 1: Fetch first 10 pages in parallel for instant results
     const initialPages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -452,10 +452,10 @@ export const deleteOpdPastHistory = (id, index) =>
 export const deleteOpdChiefComplaint = (id, index) =>
   api.delete(`/opd_update/${id}/chief_complaints_opd/${index}/`);
 
-export const opdPaymentDetails = async () => {
-  const response = await api.get(`/opd_payment_details/?page=1`);
-  const data = response.data;
-  return Array.isArray(data.data) ? data.data : [];
+export const opdPaymentDetails = async (params = {}) => {
+  const queryString = new URLSearchParams(params).toString();
+  const url = queryString ? `/opd_payment_details/?${queryString}` : `/opd_payment_details/?page=1`;
+  return await api.get(url); // full response chahiye: { count, next, previous, data }
 };
 
 export const getOpdPaymentDetailsById = async (id) => {

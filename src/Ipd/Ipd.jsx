@@ -475,24 +475,25 @@ const handleTabChange = (tab) => {
                         {ipd.doctor_data?.doctor_name || ipd.doctor_name || "-"}
                       </td>
 
-                      <td className="px-6 py-4">
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 min-w-max">
-                          {actionButtons(ipd).map((btn, i) => {
-                            const Icon = btn.icon;
-                            return (
-                              <button
-                                key={i}
-                                onClick={btn.onClick}
-                                className={`${btn.color} text-white text-xs font-medium px-3 py-1 rounded-lg shadow-sm transition-all duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap hover:shadow-md`}
-                                title={btn.label}
-                              >
-                                <Icon size={14} />
-                                <span>{btn.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </td>
+                     <td className="px-6 py-4">
+  <div className="grid grid-cols-4 gap-2 min-w-max">
+    {actionButtons(ipd).map((btn, i) => {
+      const Icon = btn.icon;
+
+      return (
+        <button
+          key={i}
+          onClick={btn.onClick}
+          className={`${btn.color} text-white text-xs font-medium px-3 py-1 rounded-lg shadow-sm transition-all duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap hover:shadow-md`}
+          title={btn.label}
+        >
+          <Icon size={14} />
+          <span>{btn.label}</span>
+        </button>
+      );
+    })}
+  </div>
+</td>
                     </tr>
                   ))
                 )}

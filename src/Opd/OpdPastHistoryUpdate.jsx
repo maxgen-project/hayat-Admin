@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { pastHistory, createPastHistory } from "../services/opd.services";
 import { Plus, Trash2 } from "lucide-react";
 
-export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
+export default function OpdPastHistoryUpdate({ id, data, onUpdate }) {
 
   const [pastHistoryList, setPastHistoryList] = useState(() => {
     const cached = localStorage.getItem("master_past_history");
@@ -85,12 +85,11 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
       past_history_name: history.name,
       past_history_id: history.id,
     });
-    setShowDropdown(false);
-    setTimeout(() => {
-      addButtonRef.current?.focus();
-    }, 100);
-  };
 
+    setShowDropdown(false);
+    setSearchResults([]);
+    setHistoryHighlightIndex(-1);
+  };
   const findOrCreatePastHistory = async (name) => {
     const existing = pastHistoryList.find(ph => ph.name.toLowerCase() === name.toLowerCase());
     if (existing) return { id: existing.id };
@@ -107,53 +106,106 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
   };
 
   const handleHistoryKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
-      setHistoryHighlightIndex(prev => prev < searchResults.length ? prev + 1 : prev);
-    } else if (e.key === 'ArrowUp') {
+
+      if (!searchResults.length) return;
+
+      setHistoryHighlightIndex((prev) =>
+        prev < searchResults.length - 1 ? prev + 1 : 0
+      );
+
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setHistoryHighlightIndex(prev => prev > 0 ? prev - 1 : 0);
-    } else if (e.key === 'Enter') {
+
+      if (!searchResults.length) return;
+
+      setHistoryHighlightIndex((prev) =>
+        prev > 0 ? prev - 1 : searchResults.length - 1
+      );
+
+    } else if (e.key === "Enter") {
       e.preventDefault();
-      if (showDropdown && historyHighlightIndex >= 0 && historyHighlightIndex < searchResults.length) {
-        selectPastHistory(searchResults[historyHighlightIndex]);
-      } else {
-        handleAdd();
+
+      // Highlighted option hai → direct Add
+      if (
+        showDropdown &&
+        historyHighlightIndex >= 0 &&
+        historyHighlightIndex < searchResults.length
+      ) {
+        const selectedHistory = searchResults[historyHighlightIndex];
+
+        // Directly selected value ke saath add karo
+        handleAdd({
+          name: selectedHistory.name,
+          id: selectedHistory.id,
+        });
+
+        return;
       }
+
+      // Koi option highlighted nahi hai → normal Add
+      handleAdd();
     }
   };
+  const handleAdd = async (selectedHistory = null) => {
+    const name = selectedHistory?.name || form.past_history_name.trim();
+    const selectedId = selectedHistory?.id || form.past_history_id;
 
-  const handleAdd = async () => {
-    if (!form.past_history_name.trim()) {
+    if (!name) {
       alert("Please enter past history name");
+      requestAnimationFrame(() => {
+        historyInputRef.current?.focus();
+      });
       return;
     }
 
     try {
       setLoading({ add: true });
-      const result = await findOrCreatePastHistory(form.past_history_name);
+
+      let result;
+
+      // Dropdown se existing option select hua hai
+      if (selectedId) {
+        result = { id: selectedId };
+      } else {
+        // Manually typed value hai
+        result = await findOrCreatePastHistory(name);
+      }
 
       const newEntry = {
-        past_history_data: { id: result.id, name: form.past_history_name },
+        past_history_data: {
+          id: result.id,
+          name: name,
+        },
       };
 
       const updatedList = [...(data || []), newEntry];
       onUpdate(updatedList);
 
+      // Clear everything
       setForm({
         past_history_name: "",
         past_history_id: null,
       });
+
       setSearchResults([]);
       setShowDropdown(false);
+      setHistoryHighlightIndex(-1);
+
     } catch (error) {
       console.error("Error adding past history:", error);
       alert("Failed to add past history");
+
     } finally {
       setLoading({ add: false });
+
+      // Input clear hone ke baad wapas focus
+      requestAnimationFrame(() => {
+        historyInputRef.current?.focus();
+      });
     }
   };
-
   const handleDelete = (index) => {
     const updatedList = (data || []).filter((_, i) => i !== index);
     onUpdate(updatedList);
@@ -161,9 +213,9 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
 
   return (
     <div className="w-full px-6 py-1">
-        <div className="flex items-start gap-4">
-          <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Past History</h2>
-          <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="flex items-start gap-4">
+        <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Past History</h2>
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="relative md:col-span-2">
             <input
               ref={historyInputRef}
@@ -190,7 +242,7 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
               </div>
             )}
           </div>
-           <div className="w-full">
+          <div className="w-full">
             <button
               type="button"
               ref={addButtonRef}
@@ -201,8 +253,8 @@ export default function OpdPastHistoryUpdate({id, data, onUpdate}) {
               {loading.add ? "Adding..." : "Add"}
             </button>
           </div>
-          </div>
         </div>
+      </div>
     </div>
   );
 }

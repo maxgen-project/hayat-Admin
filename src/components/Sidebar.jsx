@@ -18,8 +18,8 @@ import { clearAuth } from "../services/auth.services";
 const ALL_MENUS = [
   { name: "Dashboard", path: "/dashboard", icon: Home, roles: ["superadmin", "accountant", "subadmin"] },
   { name: "Home", path: "/home", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
-    { name: "OPD", path: "/opd", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
-    { name: "Payment History", path: "/payment-history", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
+  { name: "OPD", path: "/opd", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
+  { name: "Payment Details", path: "/payment-history", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
   { name: "IPD", path: "/ipd", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
   { name: "Certificates", path: "/certificates", icon: Users, roles: ["superadmin"] },
 
@@ -39,7 +39,7 @@ const ALL_MENUS = [
 
 
 
-  { name: "Settings", path: "/settings", icon: Settings, roles: ["superadmin", "accountant", "subadmin","lab"] },
+  { name: "Settings", path: "/settings", icon: Settings, roles: ["superadmin", "accountant", "subadmin", "lab"] },
 
 ];
 
@@ -63,18 +63,16 @@ export default function Sidebar({ open = false, onClose }) {
       {/* Overlay (Mobile) */}
       <button
         type="button"
-        className={`md:hidden fixed inset-0 bg-black/40 transition-opacity z-40 ${
-          open ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
+        className={`md:hidden fixed inset-0 bg-black/40 transition-opacity z-40 ${open ? "opacity-100" : "opacity-0 pointer-events-none"
+          }`}
         aria-label="Close menu"
         onClick={onClose}
       />
 
       {/* Sidebar */}
       <div
-        className={`w-50 bg-indigo-800 text-white flex flex-col md:sticky md:top-0 md:h-screen md:translate-x-0 fixed inset-y-0 left-0 z-50 transform transition-transform duration-200 print:hidden print-hidden ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`w-50 bg-indigo-800 text-white flex flex-col md:sticky md:top-0 md:h-screen md:translate-x-0 fixed inset-y-0 left-0 z-50 transform transition-transform duration-200 print:hidden print-hidden ${open ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         {/* Header */}
         <div className="h-16 flex flex-col items-center justify-center border-b border-indigo-700">
@@ -93,10 +91,9 @@ export default function Sidebar({ open = false, onClose }) {
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-lg mb-2 transition ${
-                    isActive
-                      ? "bg-indigo-900 shadow-lg"
-                      : "hover:bg-indigo-700"
+                  `flex items-center gap-3 px-4 py-3 rounded-lg mb-2 transition ${isActive
+                    ? "bg-indigo-900 shadow-lg"
+                    : "hover:bg-indigo-700"
                   }`
                 }
                 onClick={onClose}

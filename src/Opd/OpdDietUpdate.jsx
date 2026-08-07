@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { ChevronUp, ChevronDown, Trash2, Plus} from "lucide-react";
+import { ChevronUp, ChevronDown, Trash2, Plus } from "lucide-react";
 import { getOpdById, diet, updateOpd, createDiet } from "../services/opd.services";
 
 export default function OpdDietUpdate({ id }) {
@@ -32,14 +32,14 @@ export default function OpdDietUpdate({ id }) {
     try {
       const res = await getOpdById(id);
       const opdData = Array.isArray(res.data) ? res.data[0] : res.data;
-      
+
       // Transform the data - suggested_diet is array of objects {id, name}
       const transformedDiet = (opdData?.suggested_diet || []).map((item, index) => ({
         index: index,
         diet_id: item.id,
         diet_name: item.name
       }));
-      
+
       setOpd({
         ...opdData,
         suggested_diet: transformedDiet,
@@ -74,7 +74,7 @@ export default function OpdDietUpdate({ id }) {
   const handleSearchInput = (value) => {
     setForm({ ...form, diet_name: value });
     setDietHighlightIndex(-1);
-    
+
     if (value.trim()) {
       const filtered = dietList.filter(d =>
         d.name?.toLowerCase().includes(value.toLowerCase())
@@ -94,52 +94,81 @@ export default function OpdDietUpdate({ id }) {
       diet_name: diet.name,
       diet_id: diet.id,
     });
+
     setShowDropdown(false);
-    setTimeout(() => {
-      addButtonRef.current?.focus();
-    }, 100);
+    setDietHighlightIndex(-1);
   };
 
   // 🔹 KEYBOARD NAVIGATION HANDLERS
   const handleDietKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
-      setDietHighlightIndex(prev => prev < searchResults.length ? prev + 1 : prev);
-    } else if (e.key === 'ArrowUp') {
+
+      setDietHighlightIndex((prev) =>
+        prev < searchResults.length - 1 ? prev + 1 : 0
+      );
+
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setDietHighlightIndex(prev => prev > 0 ? prev - 1 : 0);
-    } else if (e.key === 'Enter') {
+
+      setDietHighlightIndex((prev) =>
+        prev > 0 ? prev - 1 : searchResults.length - 1
+      );
+
+    } else if (e.key === "Enter") {
       e.preventDefault();
-      if (showDropdown && dietHighlightIndex >= 0 && dietHighlightIndex < searchResults.length) {
-        selectDiet(searchResults[dietHighlightIndex]);
-      } else if (showDropdown && dietHighlightIndex === searchResults.length) {
+
+      // Highlighted option hai
+      if (
+        showDropdown &&
+        dietHighlightIndex >= 0 &&
+        dietHighlightIndex < searchResults.length
+      ) {
+        const selectedDiet = searchResults[dietHighlightIndex];
+
+        // Pehle option select karo
+        setForm({
+          diet_name: selectedDiet.name,
+          diet_id: selectedDiet.id,
+        });
+
         setShowDropdown(false);
-        addButtonRef.current?.focus();
+        setDietHighlightIndex(-1);
+
+        // Selected option ke saath directly Add
+        handleAdd(selectedDiet.name);
+
       } else {
-        addButtonRef.current?.focus();
+        // Koi option highlighted nahi hai
+        handleAdd();
       }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+
+      setShowDropdown(false);
+      setDietHighlightIndex(-1);
     }
   };
-  
+
   // 🔹 FIND OR CREATE DIET
   const findOrCreateDiet = async (name) => {
     // Check if it exists locally
     const existing = dietList.find(
       d => d.name?.toLowerCase() === name.toLowerCase()
     );
-    
+
     if (existing) {
       return { id: existing.id, name: existing.name, isNew: false };
     }
-    
+
     // Create new
     try {
       const newDiet = await createDiet({ name });
       const createdDiet = newDiet.data || newDiet;
-      
+
       // Add to local list
       setDietList(prev => [...prev, createdDiet]);
-      
+
       return { id: createdDiet.id, name: createdDiet.name, isNew: true };
     } catch (error) {
       console.error("Error creating diet:", error);
@@ -148,98 +177,111 @@ export default function OpdDietUpdate({ id }) {
   };
 
   // 🔹 ADD NEW DIET ENTRY
-  const handleAdd = async () => {
-  if (!form.diet_name.trim()) {
-    alert("Please enter diet suggestion");
-    return;
-  }
+  const handleAdd = async (selectedName = null) => {
+    const dietName = (selectedName ?? form.diet_name).trim();
 
-  try {
-    setLoading({ add: true });
-
-    // 1️⃣ find or create diet
-    const result = await findOrCreateDiet(form.diet_name);
-
-    // 2️⃣ extract ONLY ids from existing OPD diets
-    const existingIds = opd.suggested_diet.map(
-      item => item.diet_id
-    );
-
-    // 3️⃣ avoid duplicates
-    if (existingIds.includes(result.id)) {
-      alert("Diet already added");
+    if (!dietName) {
+      alert("Please enter diet suggestion");
+      dietInputRef.current?.focus();
       return;
     }
-    
 
-    // 4️⃣ final payload (ARRAY OF NUMBERS)
-    const updatedDiet = [...existingIds, result.id];
+    try {
+      setLoading({ add: true });
 
-    // 5️⃣ PATCH
-    await updateOpd(id, {
-      suggested_diet: updatedDiet,
-    });
+      // 1️⃣ find or create diet
+      const result = await findOrCreateDiet(dietName);
 
-    // reset UI
-    setForm({ diet_name: "", diet_id: null });
-    setSearchResults([]);
-    setShowDropdown(false);
+      // 2️⃣ extract ONLY ids from existing OPD diets
+      const existingIds = opd.suggested_diet.map(
+        (item) => item.diet_id
+      );
 
-    await fetchOpd();
-    
-    // Focus back on input after adding
-    setTimeout(() => {
-      dietInputRef.current?.focus();
-    }, 100);
-  } catch (error) {
-    console.error("Error adding diet:", error);
-    alert("Failed to add diet");
-  } finally {
-    setLoading({ add: false });
-  }
-};
+      // 3️⃣ avoid duplicates
+      if (existingIds.includes(result.id)) {
+        alert("Diet already added");
+        return;
+      }
+
+      // 4️⃣ final payload
+      const updatedDiet = [...existingIds, result.id];
+
+      // 5️⃣ PATCH
+      await updateOpd(id, {
+        suggested_diet: updatedDiet,
+      });
+
+      // 6️⃣ reset UI
+      setForm({
+        diet_name: "",
+        diet_id: null,
+      });
+
+      setSearchResults([]);
+      setShowDropdown(false);
+      setDietHighlightIndex(-1);
+
+      await fetchOpd();
+
+      // 7️⃣ focus input again
+      requestAnimationFrame(() => {
+        dietInputRef.current?.focus();
+      });
+
+    } catch (error) {
+      console.error("Error adding diet:", error);
+      alert("Failed to add diet");
+
+      requestAnimationFrame(() => {
+        dietInputRef.current?.focus();
+      });
+
+    } finally {
+      setLoading({ add: false });
+    }
+  };
 
 
-const handleDelete = async (index) => {
-  try {
-    setLoading({ [index]: true });
+  const handleDelete = async (index) => {
+    try {
+      setLoading({ [index]: true });
 
-    // 1️⃣ build new id list without deleted index
-    const updatedIds = opd.suggested_diet
-      .filter((_, i) => i !== index)
-      .map(item => item.diet_id);
+      // 1️⃣ build new id list without deleted index
+      const updatedIds = opd.suggested_diet
+        .filter((_, i) => i !== index)
+        .map(item => item.diet_id);
 
-    // 2️⃣ PATCH updated list
-    console.log("Updating OPD with new diet list:", updatedIds);
-    const result = await updateOpd(id, {
-      suggested_diet: updatedIds,
-    });
+      // 2️⃣ PATCH updated list
+      console.log("Updating OPD with new diet list:", updatedIds);
+      const result = await updateOpd(id, {
+        suggested_diet: updatedIds,
+      });
 
-    console.log("Diet deleted successfully:", result);
+      console.log("Diet deleted successfully:", result);
 
-    // 3️⃣ refresh
-    await fetchOpd();
-  } catch (error) {
-    console.error("Error deleting diet:", error);
-    alert("Failed to delete diet");
-  } finally {
-    setLoading({ [index]: false });
-  }
-};
+      // 3️⃣ refresh
+      await fetchOpd();
+    } catch (error) {
+      console.error("Error deleting diet:", error);
+      alert("Failed to delete diet");
+    } finally {
+      setLoading({ [index]: false });
+    }
+  };
 
 
 
   return (
     <div className="w-full px-6 py-1">
-        <>
-          {/* ADD SECTION - Inline title + fields */}
-          <div className="">
-            <div className="flex items-start gap-4 w-full">
-              {/* Title - inline */}
-              <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Suggested Diet</h2>
+      <>
+        {/* ADD SECTION - Inline title + fields */}
+        <div className="">
+          <div className="flex items-start gap-4 w-full">
+            {/* Title - inline */}
+            <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Suggested Diet</h2>
 
-              {/* Input + Button row */}
-              <div className="flex-1 flex flex-col md:flex-row gap-3 items-center w-full">
+            {/* Input + Button row */}
+            <div className="flex-1 flex flex-col md:flex-row gap-3 items-center w-full">
               {/* Diet Input with Dropdown */}
               <div className="relative w-full md:w-4/5">
                 <input
@@ -252,7 +294,7 @@ const handleDelete = async (index) => {
                   onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
                   className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 />
-                
+
                 {/* Dropdown Suggestions */}
                 {showDropdown && searchResults.length > 0 && (
                   <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
@@ -295,50 +337,50 @@ const handleDelete = async (index) => {
                   </>
                 )}
               </button>
-              </div>
             </div>
           </div>
+        </div>
 
-          {/* LIST OF DIETS */}
-          <div className="mt-2">
-            {opd.suggested_diet.length === 0 ? (
-              ""
-            ) : (
-              <div className="space-y-3">
-                {opd.suggested_diet.map((item) => (
-                  <div
-                    key={item.index}
-                  >
-                      <div className="flex justify-between items-center">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 flex-wrap">
-                            <div className="font-medium text-gray-900">
-                              {item.diet_name}
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => handleDelete(item.index)}
-                            disabled={loading[item.index]}
-                            className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Delete"
-                          >
-                            {loading[item.index] ? (
-                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-500"></div>
-                            ) : (
-                              <Trash2 size={18} />
-                            )}
-                          </button>
+        {/* LIST OF DIETS */}
+        <div className="mt-2">
+          {opd.suggested_diet.length === 0 ? (
+            ""
+          ) : (
+            <div className="space-y-3">
+              {opd.suggested_diet.map((item) => (
+                <div
+                  key={item.index}
+                >
+                  <div className="flex justify-between items-center">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <div className="font-medium text-gray-900">
+                          {item.diet_name}
                         </div>
                       </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleDelete(item.index)}
+                        disabled={loading[item.index]}
+                        className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Delete"
+                      >
+                        {loading[item.index] ? (
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-500"></div>
+                        ) : (
+                          <Trash2 size={18} />
+                        )}
+                      </button>
+                    </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </>
     </div>
   );
 }

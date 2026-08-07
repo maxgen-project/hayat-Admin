@@ -81,102 +81,118 @@ export default function OpdVitalsUpdate({ id, data, onUpdate }) {
   };
 
   return (
-    <div className="border-b pb-4 px-[24px]">
-      <div className="flex items-start gap-4">
-        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">
+    <div className="w-full px-6">
+      {/* Vitals Header */}
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-base font-bold text-gray-800">
           Vitals
-        </h3>
+        </h2>
+      </div>
 
-        <div className="flex-1 grid grid-cols-3 gap-x-6 gap-y-3">
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              BP (mmHg)
-            </label>
-            <input
-              ref={bpRef}
-              type="text"
-              placeholder="120/80"
-              value={vitals.BP}
-              onChange={(e) => handleInputChange("BP", e.target.value)}
-              onKeyDown={handleBPKeyDown}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
-            />
-          </div>
+      {/* All Vitals - Single Row */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
 
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              PR (bpm)
-            </label>
-            <input
-              ref={prRef}
-              type="text"
-              placeholder="80"
-              value={vitals.PR}
-              onChange={(e) => handleInputChange("PR", e.target.value)}
-              onKeyDown={(e) => handleKeyDown(e, "spo")}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
-            />
-          </div>
+        {/* BP */}
+        <div className="min-w-0">
+          <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+            BP <span className="font-normal text-gray-400">(mmHg)</span>
+          </label>
 
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              SPO₂ (%)
-            </label>
-            <input
-              ref={spoRef}
-              type="text"
-              placeholder="98"
-              value={vitals.SPO}
-              onChange={(e) => handleInputChange("SPO", e.target.value)}
-              onKeyDown={(e) => handleKeyDown(e, "sugar")}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              Blood Sugar
-            </label>
-            <input
-              ref={sugarRef}
-              type="text"
-              placeholder="R:110"
-              value={vitals.Sugar}
-              onChange={(e) => handleInputChange("Sugar", e.target.value)}
-              onKeyDown={(e) => handleKeyDown(e, "temp")}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              Temperature
-            </label>
-            <input
-              ref={tempRef}
-              type="text"
-              placeholder="98"
-              value={vitals.Temp}
-              onChange={(e) => handleInputChange("Temp", e.target.value)}
-              onKeyDown={(e) => handleKeyDown(e, "weight")}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              Weight
-            </label>
-            <input
-              ref={weightRef}
-              type="text"
-              placeholder="72"
-              value={vitals.Weight}
-              onChange={(e) => handleInputChange("Weight", e.target.value)}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-base font-bold text-blue-700 bg-blue-50/30"
-            />
-          </div>
+          <input
+            ref={bpRef}
+            type="text"
+            placeholder="120/80"
+            value={vitals.BP}
+            onChange={(e) => handleInputChange("BP", e.target.value)}
+            onKeyDown={handleBPKeyDown}
+            className="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm font-bold text-blue-700 bg-blue-50/30 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+          />
         </div>
+
+        {/* PR */}
+        <div className="min-w-0">
+          <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+            PR <span className="font-normal text-gray-400">(bpm)</span>
+          </label>
+
+          <input
+            ref={prRef}
+            type="text"
+            placeholder="80"
+            value={vitals.PR}
+            onChange={(e) => handleInputChange("PR", e.target.value)}
+            onKeyDown={(e) => handleKeyDown(e, "spo")}
+            className="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm font-bold text-blue-700 bg-blue-50/30 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+          />
+        </div>
+
+        {/* SPO2 */}
+        <div className="min-w-0">
+          <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+            SPO₂ <span className="font-normal text-gray-400">(%)</span>
+          </label>
+
+          <input
+            ref={spoRef}
+            type="text"
+            placeholder="98"
+            value={vitals.SPO}
+            onChange={(e) => handleInputChange("SPO", e.target.value)}
+            onKeyDown={(e) => handleKeyDown(e, "sugar")}
+            className="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm font-bold text-blue-700 bg-blue-50/30 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+          />
+        </div>
+
+        {/* Blood Sugar */}
+        <div className="min-w-0">
+          <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+            Blood Sugar
+          </label>
+
+          <input
+            ref={sugarRef}
+            type="text"
+            placeholder="R:110"
+            value={vitals.Sugar}
+            onChange={(e) => handleInputChange("Sugar", e.target.value)}
+            onKeyDown={(e) => handleKeyDown(e, "temp")}
+            className="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm font-bold text-blue-700 bg-blue-50/30 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+          />
+        </div>
+
+        {/* Temperature */}
+        <div className="min-w-0">
+          <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+            Temperature
+          </label>
+
+          <input
+            ref={tempRef}
+            type="text"
+            placeholder="98"
+            value={vitals.Temp}
+            onChange={(e) => handleInputChange("Temp", e.target.value)}
+            onKeyDown={(e) => handleKeyDown(e, "weight")}
+            className="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm font-bold text-blue-700 bg-blue-50/30 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+          />
+        </div>
+
+        {/* Weight */}
+        <div className="min-w-0">
+          <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+            Weight <span className="font-normal text-gray-400">(kg)</span>
+          </label>
+
+          <input
+            ref={weightRef}
+            type="text"
+            placeholder="72"
+            value={vitals.Weight}
+            onChange={(e) => handleInputChange("Weight", e.target.value)}
+            className="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm font-bold text-blue-700 bg-blue-50/30 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+          />
+        </div>
+
       </div>
     </div>
   );

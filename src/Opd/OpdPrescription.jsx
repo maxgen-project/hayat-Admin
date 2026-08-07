@@ -90,13 +90,13 @@ const OpdPrescription = () => {
   }, [opd, printParam]);
 
   if (!opd) return null;
-const capitalizeWords = (str) => {
-  return str
-    ?.toLowerCase()
-    .split(" ")
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-};
+  const capitalizeWords = (str) => {
+    return str
+      ?.toLowerCase()
+      .split(" ")
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  };
   const currentDateTime = new Date().toLocaleString("en-GB", {
     day: "2-digit",
     month: "2-digit",
@@ -218,10 +218,10 @@ const capitalizeWords = (str) => {
   -webkit-print-color-adjust: exact !important;
   print-color-adjust: exact !important;
 }
-        .med-name { font-weight: 800; font-size: 13px; text-transform: uppercase; color: #000; }
+        .med-name { font-weight: 500; font-size: 13px; text-transform: uppercase; color: #000; }
         .med-sub { font-size: 11px; color: #333; margin-top: 4px; font-weight: 500; }
         .medicine-table td { 
-          padding: 8px 10px;
+          padding: 3px 10px;
           font-size: 12px;
           vertical-align: middle;
           color: #000;
@@ -252,7 +252,7 @@ const capitalizeWords = (str) => {
         </button>
         <button
           onClick={() => window.print()}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg shadow-md hover:bg-indigo-700 transition-all text-sm"
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-500 text-white rounded-lg shadow-md hover:bg-indigo-700 transition-all text-sm"
         >
           <Printer size={18} /> Print Prescription
         </button>
@@ -271,7 +271,7 @@ const capitalizeWords = (str) => {
               <p className="data-text font-bold">
                 {capitalizeWords(opd.address)} / {opd.mobile_no}
               </p>
-            </div>  
+            </div>
             <div className="text-right space-y-1">
               <p className="data-text font-bold">
                 {opd.date} {opd.time || ""}
@@ -364,12 +364,7 @@ const capitalizeWords = (str) => {
                         <p className="med-name">
                           {m.medicine_data?.medicine_name}
                         </p>
-                        {doseParts.length === 3 && (
-                          <p className="med-sub">
-                            Morning: {doseParts[0]} | Afternoon: {doseParts[1]}{" "}
-                            | Evening: {doseParts[2]}
-                          </p>
-                        )}
+
                       </td>
                       <td className="text-center font-medium">
                         {m.intake_type}

@@ -35,8 +35,8 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
 
     // Listen for global save
     const handleGlobalSave = async () => {
-        // Data is already in parent state via onUpdate
-        // The Footer handleSave will call updateOpd with all gathered data
+      // Data is already in parent state via onUpdate
+      // The Footer handleSave will call updateOpd with all gathered data
     };
     window.addEventListener('opd_save_all_requested', handleGlobalSave);
     return () => window.removeEventListener('opd_save_all_requested', handleGlobalSave);
@@ -97,15 +97,57 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
       complaints_data_name: complaint.name,
       complaints_data_id: complaint.id,
     });
-    setShowDropdown(false);
-    setTimeout(() => {
-      addButtonRef.current?.focus();
-    }, 100);
-  };
 
+    setShowDropdown(false);
+    setSearchResults([]);
+    setComplaintHighlightIndex(-1);
+  };
+  const addSelectedComplaint = async (complaint) => {
+    if (!complaint) return;
+
+    const name = complaint.name;
+
+    try {
+      setLoading({ add: true });
+
+      // Selected complaint already exists, so no need to create again
+      const newEntry = {
+        complaints_data: {
+          id: complaint.id,
+          name: name,
+        },
+      };
+
+      const updatedList = [...(data || []), newEntry];
+
+      onUpdate(updatedList);
+
+      // Clear everything
+      setForm({
+        complaints_data_name: "",
+        complaints_data_id: null,
+      });
+
+      setSearchResults([]);
+      setShowDropdown(false);
+      setComplaintHighlightIndex(-1);
+
+    } catch (error) {
+      console.error("Error adding complaint:", error);
+      alert("Failed to add complaint");
+
+    } finally {
+      setLoading({ add: false });
+
+      // Focus input again
+      requestAnimationFrame(() => {
+        complaintInputRef.current?.focus();
+      });
+    }
+  };
   const findOrCreateComplaint = async (name) => {
     console.log("Adding complaint2:", form.complaints_data_name); // Debugging log
-    
+
     const existing = complaintList.find(c => (c.name || "").toLowerCase() === name.toLowerCase());
     console.log(data, "existing complaint"); // Debugging log
     if (existing) return { id: existing.id };
@@ -122,17 +164,42 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
   };
 
   const handleComplaintKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
-      setComplaintHighlightIndex(prev => prev < searchResults.length ? prev + 1 : prev);
-    } else if (e.key === 'ArrowUp') {
+
+      if (!showDropdown || searchResults.length === 0) return;
+
+      setComplaintHighlightIndex((prev) => {
+        return prev < searchResults.length - 1 ? prev + 1 : 0;
+      });
+
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setComplaintHighlightIndex(prev => prev > 0 ? prev - 1 : 0);
-    } else if (e.key === 'Enter') {
+
+      if (!showDropdown || searchResults.length === 0) return;
+
+      setComplaintHighlightIndex((prev) => {
+        return prev > 0 ? prev - 1 : searchResults.length - 1;
+      });
+
+    } else if (e.key === "Enter") {
       e.preventDefault();
-      if (showDropdown && complaintHighlightIndex >= 0 && complaintHighlightIndex < searchResults.length) {
-        selectComplaint(searchResults[complaintHighlightIndex]);
-      } else {
+
+      // Highlighted option hai → DIRECT SUBMIT
+      if (
+        showDropdown &&
+        complaintHighlightIndex >= 0 &&
+        complaintHighlightIndex < searchResults.length
+      ) {
+        const selectedComplaint =
+          searchResults[complaintHighlightIndex];
+
+        addSelectedComplaint(selectedComplaint);
+        return;
+      }
+
+      // No highlighted option → normal Add
+      if (!loading.add) {
         handleAdd();
       }
     }
@@ -141,34 +208,50 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
   const handleAdd = async () => {
     if (!form.complaints_data_name.trim()) {
       alert("Please enter complaint name");
+      complaintInputRef.current?.focus();
       return;
     }
 
-    console.log("Adding complaint:", form.complaints_data_name); // Debugging log
-
     try {
       setLoading({ add: true });
-      const result = await findOrCreateComplaint(form.complaints_data_name);
+
+      const name = form.complaints_data_name.trim();
+
+      const result = await findOrCreateComplaint(name);
 
       const newEntry = {
-        complaints_data: { id: result.id, name: form.complaints_data_name }
+        complaints_data: {
+          id: result.id,
+          name: name,
+        },
       };
 
       const updatedList = [...(data || []), newEntry];
+
       onUpdate(updatedList);
 
+      // Clear input
       setForm({
         complaints_data_name: "",
         complaints_data_id: null,
       });
+
+      // Clear dropdown
       setSearchResults([]);
       setShowDropdown(false);
+      setComplaintHighlightIndex(-1);
 
     } catch (error) {
       console.error("Error adding complaint:", error);
       alert("Failed to add complaint");
+
     } finally {
       setLoading({ add: false });
+
+      // Focus input again after add
+      requestAnimationFrame(() => {
+        complaintInputRef.current?.focus();
+      });
     }
   };
 
@@ -179,45 +262,46 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
 
   return (
     <div className="w-full px-6 py-1">
-        <div className="flex items-start gap-4">
-            <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Chief Complaints</h2>
-            <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="relative md:col-span-2">
-                <input
-                ref={complaintInputRef}
-                placeholder="Complaint name"
-                value={form.complaints_data_name}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                onKeyDown={handleComplaintKeyDown}
-                onFocus={() => handleSearchInput(form.complaints_data_name || "")}
-                onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                />
-                {showDropdown && searchResults.length > 0 && (
-                <div className="absolute z-[999] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-auto">
-                    {searchResults.map((c, index) => (
-                    <div
-                        key={c.id}
-                        onMouseDown={() => selectComplaint(c)}
-                        onMouseEnter={() => setComplaintHighlightIndex(index)}
-                        className={`px-4 py-2 cursor-pointer border-b last:border-b-0 ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                    >
-                        <div className="font-medium text-sm">{c.name}</div>
-                    </div>
-                    ))}
-                </div>
-                )}
-            </div>
-            <button
-                ref={addButtonRef}
-                onClick={handleAdd}
-                disabled={loading.add}
-                className="w-full bg-blue-600 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-700 shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-            > <Plus size={16} />
-                {loading.add ? "Adding..." : "Add"}
-            </button>
-            </div>
+      <div className="flex items-start gap-4">
+        <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Chief Complaints</h2>
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="relative md:col-span-2">
+            <input
+              ref={complaintInputRef}
+              placeholder="Complaint name"
+              value={form.complaints_data_name}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              onKeyDown={handleComplaintKeyDown}
+              onFocus={() => handleSearchInput(form.complaints_data_name || "")}
+              onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
+              className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+            />
+            {showDropdown && searchResults.length > 0 && (
+              <div className="absolute z-[999] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-auto">
+                {searchResults.map((c, index) => (
+                  <div
+                    key={c.id}
+                    onMouseDown={() => selectComplaint(c)}
+                    onMouseEnter={() => setComplaintHighlightIndex(index)}
+                    className={`px-4 py-2 cursor-pointer border-b last:border-b-0 ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  >
+                    <div className="font-medium text-sm">{c.name}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            ref={addButtonRef}
+            type="button"
+            onClick={handleAdd}
+            disabled={loading.add}
+            className="bg-blue-600 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-700 shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          >
+            {loading.add ? "Adding..." : "Add"}
+          </button>
         </div>
+      </div>
     </div>
   );
 }

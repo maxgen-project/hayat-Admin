@@ -74,12 +74,12 @@ export default function OpdFooterSummary({ id, localOpd }) {
       const res = await getServices();
       setServices(res.data || res.results || res || []);
     } catch (error) {
-       console.error("Error fetching services:", error);
+      console.error("Error fetching services:", error);
     }
   };
 
   const filteredServices = useMemo(() => {
-    return services.filter(s => 
+    return services.filter(s =>
       s.service_name?.toLowerCase().includes(form.newServiceName.toLowerCase())
     );
   }, [services, form.newServiceName]);
@@ -229,74 +229,189 @@ export default function OpdFooterSummary({ id, localOpd }) {
   return (
     <div className="w-full px-4 py-1 pb-24">
       <div className="">
+        {/* BILLING INFORMATION */}
+        <div className="border-b border-gray-100 py-4">
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
 
-        {/* SECTION 1: SERVICES */}
-        <div className="border-b border-gray-50 py-3">
-          <div className="flex items-start gap-4">
-            <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-1 w-[150px] flex-shrink-0">
-              Services ({form.service_ids.length})
-            </h2>
+            {/* Section Header */}
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-base font-bold text-gray-800">
+                  Billing Information
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Services & payment details
+                </p>
+              </div>
 
-            <div className="flex-1 w-full flex flex-col gap-2">
-              <div className="flex flex-col md:flex-row gap-3 items-center w-full">
-                <div className="relative w-full md:w-3/5">
-                  <div className="flex items-center border border-black rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
-                    <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Service Name</span>
-                    <input
-                      type="text"
-                      value={form.newServiceName}
-                      onChange={(e) => { handleChange("newServiceName", e.target.value); setShowSuggestions(true); }}
-                      placeholder="Type service name..."
-                      className="w-full outline-none text-sm bg-transparent"
-                    />
-                  </div>
+              <span className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                {form.service_ids.length} Service
+                {form.service_ids.length !== 1 ? "s" : ""}
+              </span>
+            </div>
+
+            {/* MAIN BILLING ROW */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+
+              {/* SERVICE NAME */}
+              <div className="relative lg:col-span-3">
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                  Service Name
+                </label>
+
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={form.newServiceName}
+                    onChange={(e) => {
+                      handleChange("newServiceName", e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+                  />
+
+                  {/* Suggestions */}
                   {showSuggestions && filteredServices.length > 0 && (
-                    <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto">
-                      {filteredServices.map(s => (
-                        <div 
-                          key={s.id}
-                          onClick={() => { handleChange("newServiceName", s.service_name); handleChange("newServiceCharge", s.service_price.toString()); setShowSuggestions(false); }}
-                          className="px-4 py-2.5 hover:bg-blue-50 cursor-pointer border-b border-gray-50 last:border-0 flex justify-between"
-                        >
-                          <span className="font-bold text-sm text-gray-800">{s.service_name}</span>
-                          <span className="text-blue-600 font-black text-xs">₹{s.service_price}</span>
-                        </div>
-                      ))}
+                    <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl">
+                      <div className="max-h-48 overflow-y-auto">
+                        {filteredServices.map((s) => (
+                          <div
+                            key={s.id}
+                            onClick={() => {
+                              handleChange("newServiceName", s.service_name);
+                              handleChange(
+                                "newServiceCharge",
+                                s.service_price.toString()
+                              );
+                              setShowSuggestions(false);
+                            }}
+                            className="flex cursor-pointer items-center justify-between border-b border-gray-100 px-3 py-2.5 last:border-0 hover:bg-blue-50"
+                          >
+                            <span className="text-sm font-semibold text-gray-800">
+                              {s.service_name}
+                            </span>
+
+                            <span className="text-xs font-bold text-blue-600">
+                              ₹{s.service_price}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
-
-                <div className="relative w-full md:w-1/5">
-                  <div className="flex items-center border border-black rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
-                    <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Price (₹)</span>
-                    <input
-                      type="text"
-                      value={form.newServiceCharge}
-                      onChange={(e) => handleChange("newServiceCharge", e.target.value)}
-                      placeholder="0.00"
-                      className="w-full outline-none text-sm bg-transparent"
-                    />
-                  </div>
-                </div>
-
-                <button onClick={handleAddService} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl px-4 py-2 transition-all shadow-sm text-sm w-full md:w-1/5 h-[42px] md:h-auto focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
-                  Add Service
-                </button>
               </div>
 
-              {selectedServicesData.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-1">
+              {/* PRICE */}
+              <div className="lg:col-span-2">
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                  Price (₹)
+                </label>
+
+                <input
+                  type="text"
+                  value={form.newServiceCharge}
+                  onChange={(e) =>
+                    handleChange("newServiceCharge", e.target.value)
+                  }
+                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+                />
+              </div>
+
+
+
+              {/* PAYMENT MODE */}
+              <div className="lg:col-span-2">
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                  Payment Mode
+                </label>
+
+                <select
+                  value={form.payment_mode}
+                  onChange={(e) =>
+                    handleChange("payment_mode", e.target.value)
+                  }
+                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+                >
+                  <option value="">Select</option>
+
+                  {paymentModeOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* STATUS */}
+              <div className="lg:col-span-2">
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                  Payment Status
+                </label>
+
+                <select
+                  value={form.is_received}
+                  onChange={(e) =>
+                    handleChange("is_received", parseInt(e.target.value))
+                  }
+                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
+                >
+                  {receivedOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* TOTAL */}
+              <div className="lg:col-span-2 ">
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                  Total
+                </label>
+
+                <div className="flex h-10 items-center justify-center rounded-lg border border-green-200 bg-green-50 px-2">
+                  <span className="text-sm font-bold text-green-700">
+                    ₹{Number(form.total_amount || 0).toLocaleString("en-IN")}
+                  </span>
+                </div>
+              </div>
+              {/* ADD SERVICE */}
+              <div className="lg:col-span-1">
+                <button
+                  onClick={handleAddService}
+                  className="flex h-10 w-full items-center justify-center rounded-lg bg-blue-600 px-3 text-xl font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-[0.98]  focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            {/* SELECTED SERVICES */}
+            {selectedServicesData.length > 0 && (
+              <div className="mt-4 border-t border-gray-100 pt-3">
+                <div className="mb-2 text-xs font-semibold text-gray-500">
+                  Selected Services
+                </div>
+
+                <div className="flex flex-wrap gap-2">
                   {selectedServicesData.map((service) => (
-                    <div 
-                      key={service.id} 
-                      className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-full px-3 py-1 transition-all hover:bg-blue-100/50"
+                    <div
+                      key={service.id}
+                      className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 transition-colors hover:bg-blue-100"
                     >
-                      <span className="text-xs font-medium text-blue-800">
-                        {service.service_name} <span className="mx-1">:</span> ₹{service.service_price}
+                      <span className="text-xs font-semibold text-blue-800">
+                        {service.service_name}
                       </span>
-                      <button 
-                        onClick={() => removeService(service.id)} 
-                        className="text-red-500 hover:text-red-700 transition-colors"
+
+                      <span className="text-xs font-bold text-blue-600">
+                        ₹{service.service_price}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => removeService(service.id)}
+                        className="ml-0.5 rounded-full p-0.5 text-red-500 transition-colors hover:bg-red-100 hover:text-red-700"
                         title="Remove Service"
                       >
                         <Trash2 size={12} />
@@ -304,61 +419,15 @@ export default function OpdFooterSummary({ id, localOpd }) {
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION 2: PAYMENT DETAILS */}
-        <div className="border-b border-gray-50 py-3 bg-gray-50/30">
-          <div className="flex items-start gap-4">
-            <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-1 w-[150px] flex-shrink-0">Payment Details</h2>
-            <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
-
-              <div className="flex items-center border border-black rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
-                <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Mode</span>
-                <select value={form.payment_mode} onChange={(e) => handleChange("payment_mode", e.target.value)} className="w-full outline-none text-sm bg-transparent appearance-none">
-                  <option value="">Select</option>
-                  {paymentModeOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
               </div>
-
-              <div className="flex items-center border border-gray-200 rounded-xl px-3 py-2 bg-gray-50">
-                <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Total</span>
-                <input type="text" readOnly value={form.total_amount} className="w-full outline-none text-sm bg-transparent font-bold text-gray-800 cursor-not-allowed" />
-              </div>
-
-              <div className="flex items-center border border-black rounded-xl px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500 transition-all">
-                <span className="text-xs font-semibold text-gray-500 mr-2 whitespace-nowrap">Status</span>
-                <select value={form.is_received} onChange={(e) => handleChange("is_received", parseInt(e.target.value))} className="w-full outline-none text-sm bg-transparent appearance-none">
-                  {receivedOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </div>
-
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION 3: PRESCRIPTION NOTES */}
-        <div className="border-b border-gray-50 py-3">
-          <div className="flex items-start gap-4">
-            <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-1 w-[150px] flex-shrink-0">Prescription Notes</h2>
-            <div className="flex-1 w-full">
-              <textarea 
-                value={form.prescription} 
-                onChange={(e) => handleChange("prescription", e.target.value)} 
-                placeholder="Enter prescription details" 
-                rows={3} 
-                className="w-full bg-white border border-black rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none" 
-              />
-            </div>
+            )}
           </div>
         </div>
 
         {/* FOOTER ACTIONS - Fixed at bottom, respecting sidebar */}
         <div className="fixed bottom-0 left-0 right-0 z-[9999] py-2 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] md:ml-[200px]">
           <div className="max-w-7xl mx-auto flex justify-end gap-3 px-4">
-            <button 
+            <button
               onClick={handleSaveAndPrint}
               disabled={printLoading}
               className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98] disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"

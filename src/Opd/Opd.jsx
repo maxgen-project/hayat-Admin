@@ -88,7 +88,9 @@ export default function Opd() {
   // Payment details fetched from /opd_payment_details/
   const [paymentDetails, setPaymentDetails] = useState([]);
   const [paymentDetailsLoading, setPaymentDetailsLoading] = useState(false);
-
+  useEffect(() => {
+    console.log("paymentDetails", paymentDetails?.data?.data[0]?.remaining_amount)
+  }, [paymentDetails])
   /* ------------------------------------------------------------------
    * Build query params for a single-page request.
    * ------------------------------------------------------------------ */
@@ -256,8 +258,8 @@ export default function Opd() {
         str +=
           n[5] != 0
             ? (str != "" ? "and " : "") +
-              (a[Number(n[5])] || b[n[5][0]] + " " + a[n[5][1]]) +
-              "Rupees Only"
+            (a[Number(n[5])] || b[n[5][0]] + " " + a[n[5][1]]) +
+            "Rupees Only"
             : "Rupees Only";
         return str;
       };
@@ -367,19 +369,18 @@ export default function Opd() {
                 </tr>
               </thead>
               <tbody>
-                ${
-                  opd.service_id
-                    ?.map(
-                      (service, index) => `
+                ${opd.service_id
+          ?.map(
+            (service, index) => `
                     <tr>
                       <td>${index + 1}</td>
                       <td>${service.service_name}</td>
                       <td>Rs. ${service.service_price?.toFixed(2)}</td>
                     </tr>
                   `,
-                    )
-                    .join("") || ""
-                }
+          )
+          .join("") || ""
+        }
               </tbody>
             </table>
 
@@ -455,9 +456,6 @@ export default function Opd() {
     },
   ];
 
-  useEffect(()=>{
-    console.log(paymentDetails) 
-  },[paymentDetails])
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -537,7 +535,7 @@ export default function Opd() {
               </p>
             </div>
             <div className="flex gap-2">
-              <button className="flex items-center gap-2 text-blue-600 font-semibold text-xs border border-blue-200 bg-white hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-all">
+              <button onClick={() => navigate("/payment-history")} className="flex items-center gap-2 text-blue-600 font-semibold text-xs border border-blue-200 bg-white hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-all">
                 <svg
                   className="w-3 h-3"
                   fill="none"
@@ -654,7 +652,7 @@ export default function Opd() {
                   Remaining
                 </p>
                 <h3 className="text-red-700 text-xl font-bold leading-none mt-1">
-                 ₹{Math.floor(paymentDetails[0]?.remaining_amount) || 0}
+                  ₹{Math.floor(paymentDetails?.data?.data[0]?.remaining_amount) || '00'}
                 </h3>
               </div>
             </div>
@@ -817,11 +815,10 @@ export default function Opd() {
                       <button
                         key={i}
                         onClick={() => handlePageChange(pageNum)}
-                        className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
-                          currentPage === pageNum
-                            ? "bg-indigo-600 text-white"
-                            : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
-                        }`}
+                        className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${currentPage === pageNum
+                          ? "bg-indigo-600 text-white"
+                          : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                          }`}
                       >
                         {pageNum}
                       </button>

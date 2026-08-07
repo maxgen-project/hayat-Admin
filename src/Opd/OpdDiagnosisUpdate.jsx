@@ -13,9 +13,9 @@ export default function OpdDiagnosisUpdate({ id }) {
     }
   });
 
-  useEffect(()=>{
+  useEffect(() => {
     console.log(opd, "opd diagnosis detail"); // Debugging log
-  },[opd])
+  }, [opd])
   const [isDiagnosisLoading, setIsDiagnosisLoading] = useState(false);
   const [loading, setLoading] = useState({});
 
@@ -81,7 +81,7 @@ export default function OpdDiagnosisUpdate({ id }) {
         diagnosis_id: item.diagnosis_data?.id,
         diagnosis_name: item.diagnosis_data?.diagnosis_name
       }));
-console.log(transformedDiagnosis, "Transformed diagnosis detail"); // Debugging log
+      console.log(transformedDiagnosis, "Transformed diagnosis detail"); // Debugging log
       setOpd({
         ...opdData,
         diagnosis_detail: transformedDiagnosis,
@@ -159,61 +159,76 @@ console.log(transformedDiagnosis, "Transformed diagnosis detail"); // Debugging 
       diagnosis_name: diag.diagnosis_name,
       diagnosis_id: diag.id,
     });
+
     setShowDropdown(false);
     setSelectedSuggestionIndex(-1);
-    // Focus on add button after selecting diagnosis
-    setTimeout(() => {
-      addButtonRef.current?.focus();
-    }, 100);
   };
-
   // 🔹 KEYBOARD NAVIGATION FOR DIAGNOSIS DROPDOWN
   const handleDiagnosisKeyDown = (e) => {
-    if (!showDropdown || searchResults.length === 0) {
-      // If no dropdown, handle Enter to trigger add
-      if (e.key === 'Enter' && form.diagnosis_name.trim()) {
-        e.preventDefault();
-        handleAdd();
-      }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+
+      if (!searchResults.length) return;
+
+      setSelectedSuggestionIndex((prev) =>
+        prev < searchResults.length - 1 ? prev + 1 : 0
+      );
+
       return;
     }
 
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        setSelectedSuggestionIndex(prev =>
-          prev < searchResults.length - 1 ? prev + 1 : prev
-        );
-        break;
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
 
-      case 'ArrowUp':
-        e.preventDefault();
-        setSelectedSuggestionIndex(prev => prev > 0 ? prev - 1 : -1);
-        break;
+      if (!searchResults.length) return;
 
-      case 'Enter':
-        e.preventDefault();
-        if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex < searchResults.length) {
-          selectDiagnosis(searchResults[selectedSuggestionIndex]);
-        } else if (form.diagnosis_name.trim()) {
-          handleAdd();
-        }
-        break;
+      setSelectedSuggestionIndex((prev) =>
+        prev > 0 ? prev - 1 : searchResults.length - 1
+      );
 
-      case 'Escape':
-        e.preventDefault();
-        setShowDropdown(false);
-        setSelectedSuggestionIndex(-1);
-        break;
+      return;
+    }
 
-      case 'Tab':
-        // Allow tab to work normally
-        setShowDropdown(false);
-        setSelectedSuggestionIndex(-1);
-        break;
+    if (e.key === "Enter") {
+      e.preventDefault();
 
-      default:
-        break;
+      // Highlighted diagnosis selected hai
+      if (
+        showDropdown &&
+        selectedSuggestionIndex >= 0 &&
+        selectedSuggestionIndex < searchResults.length
+      ) {
+        const selectedDiagnosis =
+          searchResults[selectedSuggestionIndex];
+
+        // Selected diagnosis ko direct Add karo
+        handleAdd({
+          name: selectedDiagnosis.diagnosis_name,
+          id: selectedDiagnosis.id,
+        });
+
+        return;
+      }
+
+      // Normal typed value → Add
+      if (form.diagnosis_name.trim()) {
+        handleAdd();
+      }
+
+      return;
+    }
+
+    if (e.key === "Escape") {
+      e.preventDefault();
+
+      setShowDropdown(false);
+      setSelectedSuggestionIndex(-1);
+      return;
+    }
+
+    if (e.key === "Tab") {
+      setShowDropdown(false);
+      setSelectedSuggestionIndex(-1);
     }
   };
 
@@ -244,45 +259,75 @@ console.log(transformedDiagnosis, "Transformed diagnosis detail"); // Debugging 
   };
 
   // 🔹 ADD NEW DIAGNOSIS ENTRY
-  const handleAdd = async () => {
-    if (!form.diagnosis_name.trim()) {
+  const handleAdd = async (selectedDiagnosis = null) => {
+    const name =
+      selectedDiagnosis?.name ||
+      form.diagnosis_name.trim();
+
+    const selectedId =
+      selectedDiagnosis?.id ||
+      form.diagnosis_id;
+
+    if (!name) {
       alert("Please enter diagnosis");
+
+      requestAnimationFrame(() => {
+        diagnosisInputRef.current?.focus();
+      });
+
       return;
     }
 
     try {
       setLoading({ add: true });
 
-      // 1️⃣ get diagnosis id (existing or new)
-      const result = await findOrCreateDiagnosis(form.diagnosis_name);
+      let result;
 
-      // 2️⃣ build new entry
+      // Dropdown se existing diagnosis select hua hai
+      if (selectedId) {
+        result = {
+          id: selectedId,
+          isNew: false,
+        };
+      } else {
+        // Manually typed diagnosis
+        result = await findOrCreateDiagnosis(name);
+      }
+
       const newEntry = {
         diagnosis_data: result.id,
       };
 
       const updatedDiagnosis = [newEntry];
 
-      // 4️⃣ PATCH whole array
       await updateOpd(id, {
         diagnosis_detail: updatedDiagnosis,
       });
 
-      // 5️⃣ reset UI
+      // Clear form
       setForm({
         diagnosis_name: "",
         diagnosis_id: null,
       });
+
+      // Clear dropdown
       setSearchResults([]);
       setShowDropdown(false);
       setSelectedSuggestionIndex(-1);
 
       await fetchOpd();
+
     } catch (error) {
       console.error("Error adding diagnosis:", error);
       alert("Failed to add diagnosis");
+
     } finally {
       setLoading({ add: false });
+
+      // Add ke baad input par focus
+      requestAnimationFrame(() => {
+        diagnosisInputRef.current?.focus();
+      });
     }
   };
 
@@ -314,6 +359,7 @@ console.log(transformedDiagnosis, "Transformed diagnosis detail"); // Debugging 
       setOpd(prev => ({ ...prev, diagnosis_detail: previousList }));
     } finally {
       setLoading({ [index]: false });
+
     }
   };
 
@@ -360,8 +406,8 @@ console.log(transformedDiagnosis, "Transformed diagnosis detail"); // Debugging 
                         onMouseDown={() => selectDiagnosis(d)}
                         onMouseEnter={() => setSelectedSuggestionIndex(idx)}
                         className={`diagnosis-suggestion-item px-4 py-2 cursor-pointer border-b last:border-b-0 transition-colors ${idx === selectedSuggestionIndex
-                            ? 'bg-blue-100'
-                            : 'hover:bg-blue-50'
+                          ? 'bg-blue-100'
+                          : 'hover:bg-blue-50'
                           }`}
                       >
                         <div className="font-medium">{d.diagnosis_name}</div>

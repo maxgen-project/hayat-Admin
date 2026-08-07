@@ -253,7 +253,7 @@ const router = createBrowserRouter([
       {
         path: "doctor-view/:id",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","subadmin","accountant"]}>
+          <RoleRoute allow={["superadmin", "subadmin", "accountant"]}>
             <DoctorView />
           </RoleRoute>
         )
@@ -341,7 +341,7 @@ const router = createBrowserRouter([
       {
         path: "discharge-ipd",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <DischargeIpd />
           </RoleRoute>
         ),
@@ -349,7 +349,7 @@ const router = createBrowserRouter([
       {
         path: "/discharge-ipd/view/:id",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <DischargeIpdView />
           </RoleRoute>
         ),
@@ -357,7 +357,7 @@ const router = createBrowserRouter([
       {
         path: "home",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <Home />
           </RoleRoute>
         ),
@@ -365,7 +365,7 @@ const router = createBrowserRouter([
       {
         path: "expenses",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <Expenses />
           </RoleRoute>
         ),
@@ -389,7 +389,7 @@ const router = createBrowserRouter([
       {
         path: "scalp",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","subadmin","accountant"]}>
+          <RoleRoute allow={["superadmin", "subadmin", "accountant"]}>
             <Scalp />
           </RoleRoute>
         ),
@@ -397,7 +397,7 @@ const router = createBrowserRouter([
       {
         path: "fitness-certificate",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","subadmin","accountant"]}>
+          <RoleRoute allow={["superadmin", "subadmin", "accountant"]}>
             <Fc />
           </RoleRoute>
         ),
@@ -405,7 +405,7 @@ const router = createBrowserRouter([
       {
         path: "/fitness-view/:id",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","subadmin","accountant"]}>
+          <RoleRoute allow={["superadmin", "subadmin", "accountant"]}>
             <FitnessView />
           </RoleRoute>
         ),
@@ -413,7 +413,7 @@ const router = createBrowserRouter([
       {
         path: "discharge/new",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <DischargeCertificate />
           </RoleRoute>
         ),
@@ -421,7 +421,7 @@ const router = createBrowserRouter([
       {
         path: "discharge/ipd/:ipdId",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <DischargeCertificate />
           </RoleRoute>
         ),
@@ -429,7 +429,7 @@ const router = createBrowserRouter([
       {
         path: "discharge/edit/:dischargeId",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <DischargeCertificate />
           </RoleRoute>
         ),
@@ -437,7 +437,7 @@ const router = createBrowserRouter([
       {
         path: "birth-certificate",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <BirthCertificate />
           </RoleRoute>
         ),
@@ -445,7 +445,7 @@ const router = createBrowserRouter([
       {
         path: "birth-view/:id",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <BirthView />
           </RoleRoute>
         ),
@@ -453,7 +453,7 @@ const router = createBrowserRouter([
       {
         path: "death-certificate",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <DeathManagement />
           </RoleRoute>
         ),
@@ -461,7 +461,7 @@ const router = createBrowserRouter([
       {
         path: "death-view/:id",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <DeathView />
           </RoleRoute>
         ),
@@ -469,7 +469,7 @@ const router = createBrowserRouter([
       {
         path: "expenditure",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <ExpenditureManagement />
           </RoleRoute>
         ),
@@ -477,7 +477,7 @@ const router = createBrowserRouter([
       {
         path: "expenditure-view/:id",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <ExpenditureView />
           </RoleRoute>
         ),
@@ -485,7 +485,7 @@ const router = createBrowserRouter([
       {
         path: "refer",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <ReferManagement />
           </RoleRoute>
         ),
@@ -493,7 +493,7 @@ const router = createBrowserRouter([
       {
         path: "refer-view/:id",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <ReferView />
           </RoleRoute>
         ),
@@ -501,7 +501,7 @@ const router = createBrowserRouter([
       {
         path: "medical-certificate",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <MedicalManagement />
           </RoleRoute>
         ),
@@ -509,7 +509,7 @@ const router = createBrowserRouter([
       {
         path: "medical-view/:id",
         element: withSuspense(
-          <RoleRoute allow={["superadmin","accountant", "subadmin"]}>
+          <RoleRoute allow={["superadmin", "accountant", "subadmin"]}>
             <MedicalView />
           </RoleRoute>
         ),
@@ -534,7 +534,7 @@ const router = createBrowserRouter([
           </RoleRoute>
         ),
       },
-       {
+      {
         path: "payment-history",
         element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
@@ -627,7 +627,7 @@ const router = createBrowserRouter([
       {
         path: "investigation/:id",
         element: withSuspense(
-          <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
+          <RoleRoute allow={["subadmin", "superadmin", "accountant"]}>
             <InvestigationChartTable />
           </RoleRoute>
         ),
@@ -635,7 +635,7 @@ const router = createBrowserRouter([
       {
         path: "ipd-bp-chart/:id",
         element: withSuspense(
-          <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
+          <RoleRoute allow={["subadmin", "superadmin", "accountant"]}>
             <BPSugarChartTable />
           </RoleRoute>
         ),
@@ -643,7 +643,7 @@ const router = createBrowserRouter([
       {
         path: "ipd-bed-switch/:id",
         element: withSuspense(
-          <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
+          <RoleRoute allow={["subadmin", "superadmin", "accountant"]}>
             <BedSwitchSection />
           </RoleRoute>
         ),
@@ -651,7 +651,7 @@ const router = createBrowserRouter([
       {
         path: "ipd-discharge/:id",
         element: withSuspense(
-          <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
+          <RoleRoute allow={["subadmin", "superadmin", "accountant"]}>
             <DischargePatient />
           </RoleRoute>
         ),
@@ -659,7 +659,7 @@ const router = createBrowserRouter([
       {
         path: "ipd-treatment-chart/:id",
         element: withSuspense(
-          <RoleRoute allow={["subadmin", "superadmin","accountant"]}>
+          <RoleRoute allow={["subadmin", "superadmin", "accountant"]}>
             <TreatmentChartTable />
           </RoleRoute>
         ),
@@ -693,7 +693,7 @@ const router = createBrowserRouter([
       {
         path: "settings",
         element: withSuspense(
-          <RoleRoute allow={["accountant", "subadmin", "superadmin","lab"]}>
+          <RoleRoute allow={["accountant", "subadmin", "superadmin", "lab"]}>
             <Settings />
           </RoleRoute>
         ),
