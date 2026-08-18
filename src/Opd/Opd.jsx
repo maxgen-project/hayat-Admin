@@ -410,6 +410,7 @@ export default function Opd() {
 
   /* ------------------ Delete ------------------ */
   const handleDelete = async (opd) => {
+    if (localStorage.getItem("role") === "accountant") return;
     if (!window.confirm("Are you sure you want to delete this Opd?")) return;
     const id = extractId(opd);
 
@@ -423,38 +424,47 @@ export default function Opd() {
     }
   };
 
-  const actionButtons = (opd) => [
-    {
-      label: "Update",
-      icon: Pencil,
-      color: "bg-sky-400 hover:bg-sky-500",
-      onClick: () => navigate(`/opd-update/${extractId(opd)}`),
-    },
-    {
-      label: "Print Detail",
-      icon: Printer,
-      color: "bg-green-500 hover:bg-green-600",
-      onClick: () => handlePrintDetail(extractId(opd)),
-    },
-    {
-      label: "Prescription",
-      icon: Pencil,
-      color: "bg-blue-600 hover:bg-blue-700",
-      onClick: () => navigate(`/opd-prescription/${extractId(opd)}`),
-    },
-    {
-      label: "Visit Pad",
-      icon: Pencil,
-      color: "bg-blue-700 hover:bg-blue-800",
-      onClick: () => navigate(`/opd-visit/${extractId(opd)}`),
-    },
-    {
-      label: "Delete",
-      icon: Trash2,
-      color: "bg-red-500 hover:bg-red-600",
-      onClick: () => handleDelete(opd),
-    },
-  ];
+  const actionButtons = (opd) => {
+    const role = localStorage.getItem("role");
+    const buttons = [
+      {
+        label: "Update",
+        icon: Pencil,
+        color: "bg-sky-400 hover:bg-sky-500",
+        onClick: () => navigate(`/opd-update/${extractId(opd)}`),
+      },
+      {
+        label: "Print Detail",
+        icon: Printer,
+        color: "bg-green-500 hover:bg-green-600",
+        onClick: () => handlePrintDetail(extractId(opd)),
+      },
+      {
+        label: "Prescription",
+        icon: Pencil,
+        color: "bg-blue-600 hover:bg-blue-700",
+        onClick: () => navigate(`/opd-prescription/${extractId(opd)}`),
+      },
+      {
+        label: "Visit Pad",
+        icon: Pencil,
+        color: "bg-blue-700 hover:bg-blue-800",
+        onClick: () => navigate(`/opd-visit/${extractId(opd)}`),
+      },
+      {
+        label: "Delete",
+        icon: Trash2,
+        color: "bg-red-500 hover:bg-red-600",
+        onClick: () => handleDelete(opd),
+      },
+    ];
+
+    if (role === "accountant") {
+      return buttons.filter((btn) => btn.label !== "Delete");
+    }
+
+    return buttons;
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6">

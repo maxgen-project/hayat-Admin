@@ -43,7 +43,7 @@ const normalizeInitialData = (data) => {
 
     given_medicine: (data.given_medicine || []).map(m => ({
       medicine_data: normalizeId(m.medicine_data),
-      name: m.name || m.medicine_data?.medicine_name || m.medicine_data?.name || '',
+      name: m.name || m.medicine_name || m.medicine_data?.medicine_name || m.medicine_data?.name || '',
       quantity: m.quantity || 1,
       doses: m.doses || '',
       intake_type: m.intake_type || 'After Meal',
@@ -51,15 +51,17 @@ const normalizeInitialData = (data) => {
 
     diagnosis_detail: (data.diagnosis_detail || []).map(d => ({
       diagnosis_data: normalizeId(d.diagnosis_data),
-      name: d.name || d.diagnosis_data?.diagnosis_name || d.diagnosis_data?.name || '',
+      name: d.name || d.diagnosis_name || d.diagnosis_data?.diagnosis_name || d.diagnosis_data?.name || '',
     })),
 
     adviced: (data.adviced || []).map(a => ({
       opinion_details_data: normalizeId(a.opinion_details_data),
+      opinion_name: a.opinion_name || a.opinion_details_data?.opinion_name || a.name || '',
     })),
 
     Note: (data.Note || []).map(n => ({
       opinion_details_data: normalizeId(n.opinion_details_data),
+      opinion_name: n.opinion_name || n.opinion_details_data?.opinion_name || n.name || '',
     })),
 
     past_history: (data.past_history || []).map(p => ({

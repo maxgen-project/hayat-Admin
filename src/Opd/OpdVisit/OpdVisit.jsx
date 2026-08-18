@@ -50,16 +50,6 @@ function OpdVisit() {
           <AddOpdVisit
             opdId={id}
             patientName={opdData?.patient_name}
-            prefillData={
-              opdData
-                ? {
-                    opd_data: parseInt(id),
-                    diagnosis_detail: opdData.diagnosis_detail || [],
-                    past_history: opdData.past_history || [],
-                    given_medicine: opdData.given_medicine || [],
-                  }
-                : null
-            }
           />
         </div>
 

@@ -401,7 +401,7 @@ const VisitPad = ({ opdId }) => {
                     </div>
                   </CompactCard>
                 )}
- <CompactCard title="Prescriptions" icon={Pill}>
+                <CompactCard title="Prescriptions" icon={Pill}>
                   {selectedVisit.given_medicine?.length > 0 ? (
                     <table className="w-full text-xs border-collapse">
                       <thead>
@@ -431,7 +431,7 @@ const VisitPad = ({ opdId }) => {
                     </div>
                   )}
                 </CompactCard>
-                 {selectedVisit.nextVisit?.length > 0 && (
+                {selectedVisit.nextVisit?.length > 0 && (
                   <CompactCard title="Next Visit" icon={CalendarDays}>
                     <div className="bg-blue-50 p-2 rounded border border-blue-100">
                       {selectedVisit.nextVisit.map((visit, index) => (
@@ -479,7 +479,7 @@ const VisitPad = ({ opdId }) => {
                   </CompactCard>
                 )}
 
-               
+
 
                 {selectedVisit.adviced?.length > 0 && (
                   <CompactCard title="Advice" icon={ClipboardList}>
@@ -498,7 +498,7 @@ const VisitPad = ({ opdId }) => {
                   </CompactCard>
                 )}
 
-               
+
               </div>
             </div>
           )}

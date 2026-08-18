@@ -21,7 +21,7 @@ const OpdPrescription = () => {
       try {
         // 1. Fetch OPD record for patient info (name, age, gender, address, mobile)
         const opdRes = await getOpdById(id);
-        const opdData = opdRes.data || opdRes;
+        const opdData = Array.isArray(opdRes.data) ? opdRes.data[0] : (opdRes.data || opdRes);
 
         // 2. Fetch specific visit if visit_id is provided, else fallback to latest visit
         let visitData = null;
@@ -31,9 +31,9 @@ const OpdPrescription = () => {
             visitData = specificVisit.data || specificVisit;
           } else {
             const visitRes = await opdVisitById(id);
-            if (visitRes && visitRes.data && visitRes.data.length > 0) {
-              // Sort by datetime descending → pick the latest visit
-              const sortedVisits = [...visitRes.data].sort(
+            const visitsList = Array.isArray(visitRes.data) ? visitRes.data : (Array.isArray(visitRes) ? visitRes : []);
+            if (visitsList.length > 0) {
+              const sortedVisits = [...visitsList].sort(
                 (a, b) =>
                   new Date(b.datetime || b.created_at) -
                   new Date(a.datetime || a.created_at),
@@ -48,36 +48,66 @@ const OpdPrescription = () => {
           );
         }
 
-        // 3. Merge: patient info from OPD + medical data from latest visit
-        setOpd({
-          id: opdData.id,
-          patient_name: opdData.patient_name,
-          age: opdData.age,
-          gender: opdData.gender,
-          address: opdData.address,
-          mobile_no: opdData.mobile_no,
-          date: opdData.date,
-          time: opdData.time,
+        // 3. Merge: patient demographics from OPD + medical data strictly from visit (if present)
+        if (visitData) {
+          let visitDateStr = opdData.date;
+          let visitTimeStr = opdData.time;
+          if (visitData.datetime) {
+            const dt = new Date(visitData.datetime);
+            if (!isNaN(dt.getTime())) {
+              visitDateStr = dt.toLocaleDateString("en-GB");
+              visitTimeStr = dt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+            }
+          }
 
-          chief_complaints:
-            visitData?.chief_complaints || opdData.chief_complaints || [],
-          vitals: visitData?.vitals || opdData.vitals || {},
-          examination: visitData?.examination || opdData.examination || {},
-          past_history: visitData?.past_history || opdData.past_history || [],
-          diagnosis_detail:
-            visitData?.diagnosis_detail || opdData.diagnosis_detail || [],
-          given_medicine:
-            visitData?.given_medicine || opdData.given_medicine || [],
-          adviced: visitData?.adviced || opdData.adviced || [],
-          nextVisit: visitData?.nextVisit || opdData.nextVisit || [],
-        });
+          setOpd({
+            id: opdData.id,
+            patient_name: opdData.patient_name,
+            age: opdData.age,
+            gender: opdData.gender,
+            address: opdData.address,
+            mobile_no: opdData.mobile_no,
+            date: visitDateStr,
+            time: visitTimeStr,
+
+            chief_complaints: visitData.chief_complaints || [],
+            vitals: visitData.vitals || {},
+            examination: visitData.examination || {},
+            past_history: visitData.past_history || [],
+            diagnosis_detail: visitData.diagnosis_detail || [],
+            given_medicine: visitData.given_medicine || [],
+            adviced: visitData.adviced || [],
+            nextVisit: visitData.nextVisit || [],
+          });
+        } else {
+          // No visits exist yet — use baseline OPD registration data
+          setOpd({
+            id: opdData.id,
+            patient_name: opdData.patient_name,
+            age: opdData.age,
+            gender: opdData.gender,
+            address: opdData.address,
+            mobile_no: opdData.mobile_no,
+            date: opdData.date,
+            time: opdData.time,
+
+            chief_complaints: opdData.chief_complaints || [],
+            vitals: opdData.vitals || {},
+            examination: opdData.examination || {},
+            past_history: opdData.past_history || [],
+            diagnosis_detail: opdData.diagnosis_detail || [],
+            given_medicine: opdData.given_medicine || [],
+            adviced: opdData.adviced || [],
+            nextVisit: opdData.nextVisit || [],
+          });
+        }
       } catch (err) {
         console.error("Error fetching prescription data:", err);
       }
     };
 
     fetchData();
-  }, [id]);
+  }, [id, visitIdParam, search]);
 
   // Auto-print if print parameter is true
   useEffect(() => {

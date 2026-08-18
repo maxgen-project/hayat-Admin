@@ -163,56 +163,56 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
     <div>
       {/* Add Complaint Form - Inline title + fields */}
       <div className="flex items-start gap-4 mb-4">
-        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Chief Complaints</h3>
+        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]"> </h3>
         <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
-        {/* Complaint Input */}
-        <div className="relative md:col-span-2">
-          <input
-            ref={complaintInputRef}
-            type="text"
-            placeholder="Type complaint name"
-            value={addForm.complaint_name}
-            onChange={(e) => handleComplaintSearch(e.target.value)}
-            onFocus={() => handleComplaintSearch(addForm.complaint_name || '')}
-            onBlur={() => setTimeout(() => setShowComplaintDropdown(false), 200)}
-            onKeyDown={handleComplaintKeyDown}
-            className="w-full px-3 py-2.5 border rounded-md text-sm"
-          />
+          {/* Complaint Input */}
+          <div className="relative md:col-span-2">
+            <input
+              ref={complaintInputRef}
+              type="text"
+              placeholder="Type complaint name"
+              value={addForm.complaint_name}
+              onChange={(e) => handleComplaintSearch(e.target.value)}
+              onFocus={() => handleComplaintSearch(addForm.complaint_name || '')}
+              onBlur={() => setTimeout(() => setShowComplaintDropdown(false), 200)}
+              onKeyDown={handleComplaintKeyDown}
+              className="w-full px-3 py-2.5 border rounded-md text-sm"
+            />
 
-          {showComplaintDropdown && searchResults.length > 0 && (
-            <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
-              {searchResults.map((c, index) => (
+            {showComplaintDropdown && searchResults.length > 0 && (
+              <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+                {searchResults.map((c, index) => (
+                  <div
+                    key={c.id}
+                    onMouseDown={() => selectComplaint(c)}
+                    onMouseEnter={() => setComplaintHighlightIndex(index)}
+                    className={`px-4 py-2 cursor-pointer border-b ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  >
+                    <div className="font-medium text-sm">{c.name}</div>
+                  </div>
+                ))}
                 <div
-                  key={c.id}
-                  onMouseDown={() => selectComplaint(c)}
-                  onMouseEnter={() => setComplaintHighlightIndex(index)}
-                  className={`px-4 py-2 cursor-pointer border-b ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  onMouseDown={() => setShowComplaintDropdown(false)}
+                  onMouseEnter={() => setComplaintHighlightIndex(searchResults.length)}
+                  className={`px-4 py-2 cursor-pointer border-t ${complaintHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                 >
-                  <div className="font-medium text-sm">{c.name}</div>
-                </div>
-              ))}
-              <div
-                onMouseDown={() => setShowComplaintDropdown(false)}
-                onMouseEnter={() => setComplaintHighlightIndex(searchResults.length)}
-                className={`px-4 py-2 cursor-pointer border-t ${complaintHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
-              >
-                <div className="font-medium text-sm text-emerald-600">
-                  Or create new: "{addForm.complaint_name}"
+                  <div className="font-medium text-sm text-emerald-600">
+                    Or create new: "{addForm.complaint_name}"
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
 
-        {/* Add Button */}
-        <button
-          type="button"
-          onClick={addComplaint}
-          className="bg-blue-600 text-white rounded-md px-4 py-2.5 hover:bg-blue-700 text-sm font-medium flex items-center justify-center gap-2"
-        >
-          <Plus size={16} />
-          Add Complaint
-        </button>
+          {/* Add Button */}
+          <button
+            type="button"
+            onClick={addComplaint}
+            className="bg-blue-600 text-white rounded-md px-4 py-2.5 hover:bg-blue-700 text-sm font-medium flex items-center justify-center gap-2"
+          >
+            <Plus size={16} />
+            Add Complaint
+          </button>
         </div>
       </div>
 
@@ -228,8 +228,8 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
               );
 
               const complaintName =
-                complaintItem?.name ||
                 item.complaint_name ||
+                complaintItem?.name ||
                 'Unknown Complaint';
 
               return (

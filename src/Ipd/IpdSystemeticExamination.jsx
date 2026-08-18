@@ -2,6 +2,16 @@ import { useEffect, useState, useRef } from "react";
 import { getIpdById, updateIpd, updateSystemeticExamination, deleteSystemeticExamination } from "../services/ipd.services";
 import { Trash2, Edit2, X, Check, Plus } from "lucide-react";
 
+// Default findings pre-filled into the Add form — still fully editable,
+// and whatever is in these fields at the time of Add is what gets saved
+// (and therefore what any later print/view of this record will show).
+const DEFAULT_EXAM_VALUES = {
+  RS: "BL Clear",
+  CVS: "S1 S2+",
+  CNS: "Conscious",
+  PA: "Soft non tender",
+};
+
 export default function SystemeticExaminationUpdate({ id }) {
   const [systemeticExaminations, setSystemeticExaminations] = useState([]);
   const [loading, setLoading] = useState({});
@@ -19,10 +29,7 @@ export default function SystemeticExaminationUpdate({ id }) {
 
   // ADD FORM
   const [form, setForm] = useState({
-    PA: "",
-    RS: "",
-    CNS: "",
-    CVS: "",
+    ...DEFAULT_EXAM_VALUES,
     date_time: new Date().toISOString().slice(0, 16) // Current datetime for form
   });
 
@@ -117,12 +124,9 @@ export default function SystemeticExaminationUpdate({ id }) {
         systemetic_examination: currentExams
       });
 
-      // Reset form and refresh
+      // Reset form back to the default findings (not blank) and refresh
       setForm({
-        PA: "",
-        RS: "",
-        CNS: "",
-        CVS: "",
+        ...DEFAULT_EXAM_VALUES,
         date_time: new Date().toISOString().slice(0, 16)
       });
       await fetchSystemeticExaminations();
@@ -226,10 +230,7 @@ export default function SystemeticExaminationUpdate({ id }) {
   // 🔹 RESET ADD FORM
   const resetAddForm = () => {
     setForm({
-      PA: "",
-      RS: "",
-      CNS: "",
-      CVS: "",
+      ...DEFAULT_EXAM_VALUES,
       date_time: new Date().toISOString().slice(0, 16)
     });
   };

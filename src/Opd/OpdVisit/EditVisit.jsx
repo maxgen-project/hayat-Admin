@@ -1,12 +1,14 @@
 // pages/EditOpdVisit.jsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import OpdVisitForm from './AddUpdateForm';
 import { opdVisitByVisitId, updateOpdVisit, deleteOpdVisit } from '../../services/opd.services';
 
 const EditOpdVisit = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [initialData, setInitialData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -42,15 +44,16 @@ const EditOpdVisit = () => {
       const response = await updateOpdVisit(id, formData);
       console.log('Update response:', response);
       
-      // Some APIs return status: 'success', others return the object directly.
-      if (response && (response.status === 'success' || response.id || response.opd_data || response.data)) {
-        alert('Visit updated successfully!');
-        navigate(`/opd-prescription/${initialData.opd_data}?visit_id=${id}&print=true`);
-      } else {
-        // Fallback for unexpected response structures
-        alert('Visit updated!');
-        navigate(`/opd-prescription/${initialData.opd_data}?visit_id=${id}&print=true`);
+      const opdId = initialData?.opd_data;
+      if (opdId) {
+        queryClient.invalidateQueries({ queryKey: ["opdVisitsList", opdId] });
+        queryClient.invalidateQueries({ queryKey: ["opdVisitsList", String(opdId)] });
+        queryClient.invalidateQueries({ queryKey: ["opdVisitsList", Number(opdId)] });
+        queryClient.invalidateQueries({ queryKey: ["opdVisit", id] });
       }
+
+      alert('Visit updated successfully!');
+      navigate(`/opd-prescription/${initialData.opd_data}?visit_id=${id}&print=true`);
     } catch (error) {
       console.error('Error updating visit:', error);
       alert(error.message || 'Failed to update visit. Please try again.');
@@ -63,10 +66,15 @@ const EditOpdVisit = () => {
     try {
       setDeleteLoading(true);
       const response = await deleteOpdVisit(visitId);
-      if (response.status === 'success') {
-        alert('Visit deleted successfully!');
-        navigate(`/opd-visit/${initialData.opd_data}`); // Navigate back to OPD visit page
+      const opdId = initialData?.opd_data;
+      if (opdId) {
+        queryClient.invalidateQueries({ queryKey: ["opdVisitsList", opdId] });
+        queryClient.invalidateQueries({ queryKey: ["opdVisitsList", String(opdId)] });
+        queryClient.invalidateQueries({ queryKey: ["opdVisitsList", Number(opdId)] });
+        queryClient.invalidateQueries({ queryKey: ["opdVisit", visitId] });
       }
+      alert('Visit deleted successfully!');
+      navigate(`/opd-visit/${opdId}`); // Navigate back to OPD visit page
     } catch (error) {
       console.error('Error deleting visit:', error);
       alert(error.message || 'Failed to delete visit. Please try again.');

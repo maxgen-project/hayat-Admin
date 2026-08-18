@@ -174,6 +174,7 @@ const handleTabChange = (tab) => {
 
   /* ------------------ Delete ------------------ */
   const handleDelete = async (ipd) => {
+    if (localStorage.getItem("role") === "accountant") return;
     if (!window.confirm("Are you sure you want to delete this IPD record?")) return;
 
     const id = extractId(ipd);
@@ -305,6 +306,11 @@ const handleTabChange = (tab) => {
       },
     ];
 
+    const role = localStorage.getItem("role");
+    if (role === "accountant") {
+      return commonButtons.filter((btn) => btn.label !== "Delete");
+    }
+
     return commonButtons;
   };
 
@@ -423,10 +429,10 @@ const handleTabChange = (tab) => {
                     Patient
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Mobile
+                    Bed No.
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Doctor
+                    Doa - Toa
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     Actions
@@ -469,10 +475,10 @@ const handleTabChange = (tab) => {
                         {ipd.patient_name || "-"}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-600">
-                        {ipd.mobile || ipd.mobile_no || "-"}
+                        {ipd?.bed_data?.bed_number || "-"}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-600 font-medium">
-                        {ipd.doctor_data?.doctor_name || ipd.doctor_name || "-"}
+                        {ipd?.datetime_admission || "-"}
                       </td>
 
                      <td className="px-6 py-4">
