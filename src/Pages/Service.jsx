@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2, ChevronLeft, ChevronRight, X, Pencil, ArrowLeft } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { getServices,updateService, createService, deleteService } from "../services/service.services"; // Adjust the import path as needed
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
@@ -23,10 +24,11 @@ export default function Service() {
 
   // search & filter
   const [search, setSearch] = useState("");
-
-  // pagination
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   // Add this inside your component, before the return statement
   const resetForm = () => {
@@ -130,6 +132,10 @@ export default function Service() {
   }, [search]);
 
   async function handleDelete(id) {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     try{
       if(window.confirm("Are you sure you want to delete this service?")){
         await deleteService(id);
@@ -336,6 +342,13 @@ export default function Service() {
             </button>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete services."
+        />
       </div>
     </div>
   );

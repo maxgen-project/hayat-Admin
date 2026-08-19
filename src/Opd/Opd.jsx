@@ -13,6 +13,7 @@ import {
   updateOpd,
   opdPaymentDetails,
 } from "../services/opd.services";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
 
@@ -88,6 +89,7 @@ export default function Opd() {
   // Payment details fetched from /opd_payment_details/
   const [paymentDetails, setPaymentDetails] = useState([]);
   const [paymentDetailsLoading, setPaymentDetailsLoading] = useState(false);
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   useEffect(() => {
     console.log("paymentDetails", paymentDetails?.data?.data[0]?.remaining_amount)
   }, [paymentDetails])
@@ -410,7 +412,10 @@ export default function Opd() {
 
   /* ------------------ Delete ------------------ */
   const handleDelete = async (opd) => {
-    if (localStorage.getItem("role") === "accountant") return;
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm("Are you sure you want to delete this Opd?")) return;
     const id = extractId(opd);
 
@@ -458,10 +463,6 @@ export default function Opd() {
         onClick: () => handleDelete(opd),
       },
     ];
-
-    if (role === "accountant") {
-      return buttons.filter((btn) => btn.label !== "Delete");
-    }
 
     return buttons;
   };
@@ -545,29 +546,33 @@ export default function Opd() {
               </p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => navigate("/payment-history")} className="flex items-center gap-2 text-blue-600 font-semibold text-xs border border-blue-200 bg-white hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-all">
-                <svg
-                  className="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
+              {localStorage.getItem("role") !== "accountant" && (
+                <button onClick={() => navigate("/payment-history")} className="flex items-center gap-2 text-blue-600 font-semibold text-xs border border-blue-200 bg-white hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-all">
+                  <svg
+                    className="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    ></path>
+                  </svg>
+                  Payments
+                </button>
+              )}
+              {localStorage.getItem("role") !== "accountant" && (
+                <button
+                  onClick={() => navigate("/payment-history")}
+                  className="flex items-center gap-1 text-gray-500 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 transition-all"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  ></path>
-                </svg>
-                Payments
-              </button>
-              <button
-                onClick={() => navigate("/payment-history")}
-                className="flex items-center gap-1 text-gray-500 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 transition-all"
-              >
-                Full History &rarr;
-              </button>
+                  Full History &rarr;
+                </button>
+              )}
             </div>
           </div>
 
@@ -858,6 +863,13 @@ export default function Opd() {
           )}
         </div>
       </div>
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Accountant and Lab roles do not have permission to delete OPD records."
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { getIpdById, updateIpd, updateSystemeticExamination, deleteSystemeticExamination } from "../services/ipd.services";
 import { Trash2, Edit2, X, Check, Plus } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 
 // Default findings pre-filled into the Add form — still fully editable,
 // and whatever is in these fields at the time of Add is what gets saved
@@ -15,6 +16,7 @@ const DEFAULT_EXAM_VALUES = {
 export default function SystemeticExaminationUpdate({ id }) {
   const [systemeticExaminations, setSystemeticExaminations] = useState([]);
   const [loading, setLoading] = useState({});
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const [editMode, setEditMode] = useState(null);
 
 
@@ -146,6 +148,10 @@ export default function SystemeticExaminationUpdate({ id }) {
 
   // 🔹 DELETE SYSTEMETIC EXAMINATION
   const handleDelete = async (index) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (window.confirm("Are you sure you want to delete this systematic examination?")) {
       try {
         setLoading({ [`delete-${index}`]: true });
@@ -492,18 +498,18 @@ export default function SystemeticExaminationUpdate({ id }) {
                             >
                               <Edit2 size={18} />
                             </button>
-                            <button
-                              onClick={() => handleDelete(exam.index)}
-                              disabled={loading[`delete-${exam.index}`]}
-                              className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded-lg transition-colors"
-                              title="Delete"
-                            >
-                              {loading[`delete-${exam.index}`] ? (
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-500"></div>
-                              ) : (
-                                <Trash2 size={18} />
-                              )}
-                            </button>
+                              <button
+                                onClick={() => handleDelete(exam.index)}
+                                disabled={loading[`delete-${exam.index}`]}
+                                className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Delete"
+                              >
+                                {loading[`delete-${exam.index}`] ? (
+                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-500"></div>
+                                ) : (
+                                  <Trash2 size={18} />
+                                )}
+                              </button>
                           </div>
                         </div>
                       </>
@@ -512,6 +518,13 @@ export default function SystemeticExaminationUpdate({ id }) {
                 ))}
               </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete systemic examination records."
+        />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState} from "react";
 import { Eye, Pencil, Trash2, ChevronLeft, ChevronRight, Printer, User } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { useNavigate } from "react-router-dom";
 import { getStaff, deleteStaff } from "../services/staff.services";
 
@@ -22,6 +23,9 @@ export default function Staff() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
+
   /* ------------------ Fetch staff ------------------ */
   useEffect(() => {
     fetchStaffs();
@@ -42,6 +46,10 @@ export default function Staff() {
 
   /* ------------------ Delete ------------------ */
   const handleDelete = async (staffItem) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm(`Are you sure you want to delete ${staffItem.staff_name}?`)) return;
     try {
       await deleteStaff(extractId(staffItem));
@@ -273,6 +281,13 @@ export default function Staff() {
             </button>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete staff records."
+        />
       </div>
     </div>
   );

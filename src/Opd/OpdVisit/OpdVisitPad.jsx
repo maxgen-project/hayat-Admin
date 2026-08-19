@@ -10,6 +10,7 @@ import {
   opdVisitByVisitId,
   deleteOpdVisit,
 } from "../../services/opd.services";
+import AccessRestrictedModal from "../../components/AccessRestrictedModal";
 import {
   CalendarDays,
   Trash2,
@@ -28,6 +29,9 @@ import {
 
 const VisitPad = ({ opdId }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -123,6 +127,10 @@ const VisitPad = ({ opdId }) => {
   };
 
   const handleDeleteVisit = async (visitId) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm("Are you sure you want to delete this visit?")) return;
     try {
       await deleteOpdVisit(visitId);
@@ -169,6 +177,13 @@ const VisitPad = ({ opdId }) => {
 
   return (
     <div className="max-w-6xl mx-auto p-3">
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Accountant and Lab roles do not have permission to delete OPD visits."
+      />
       <div className="flex flex-col lg:flex-row gap-4">
         {/* ---------- Vertical Visit Timeline (sidebar) ---------- */}
         <div className="lg:w-48 flex-shrink-0">

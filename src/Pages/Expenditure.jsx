@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { getExpenditure, updateExpenditure, createExpenditure } from "../services/certificates.services";
 import { getDoctors } from "../services/doctor.services";
 import { handleExpenditurePrint } from "../utils/expenditurePrint";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
@@ -44,6 +45,9 @@ export default function ExpenditureManagement() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
 
@@ -116,6 +120,11 @@ export default function ExpenditureManagement() {
   };
 
   async function handleDelete(item) {
+    const userRole = localStorage.getItem("role");
+    if (["accountant", "lab"].includes(userRole)) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) return;
         try {  
           const id = extractId(item);
@@ -242,6 +251,13 @@ export default function ExpenditureManagement() {
             </div>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete expenditure records."
+        />
       </div>
     </div>
   );

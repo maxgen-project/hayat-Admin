@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Eye, Trash2, ChevronLeft, ChevronRight, X, Edit, ArrowLeft, Printer } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { useNavigate } from "react-router-dom";
 import { getDeath, updateDeath, createDeath } from "../services/certificates.services";
 import { getDoctors } from "../services/doctor.services";
@@ -18,7 +19,7 @@ const formatToApiDate = (dateTimeStr) => {
   let hours = dateObj.getHours();
   const minutes = String(dateObj.getMinutes()).padStart(2, '0');
   const ampm = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12 || 12; 
+  hours = hours % 12 || 12;
   return `${day}-${month}-${year} ${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
 };
 
@@ -51,7 +52,7 @@ export default function DeathManagement() {
   const [formData, setFormData] = useState({
     sr_no: "",
     doctor_data: "",
-    date: "", 
+    date: "",
     name: "",
     age: "",
     gender: "Female",
@@ -64,6 +65,9 @@ export default function DeathManagement() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const itemsPerPage = 8;
 
   /* ------------------ Fetching ------------------ */
@@ -113,7 +117,7 @@ export default function DeathManagement() {
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     const localNow = now.toISOString().slice(0, 16);
-    
+
     setFormData({
       sr_no: "",
       doctor_data: "",
@@ -142,6 +146,10 @@ export default function DeathManagement() {
   };
 
   const handleDelete = async (item) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) return;
     try {
       await updateDeath(extractId(item), { is_delete: true });
@@ -169,7 +177,7 @@ export default function DeathManagement() {
       }
       setIsModalOpen(false);
       fetchDeaths(currentPage, debouncedSearch);
-    } catch (error) { alert("Error saving record"); } 
+    } catch (error) { alert("Error saving record"); }
     finally { setLoading(false); }
   };
 
@@ -180,12 +188,12 @@ export default function DeathManagement() {
     <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         <button
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4 bg-white px-4 py-2 rounded-lg shadow-sm hover:shadow-md transition-all"
-      >
-        <ArrowLeft size={18} />
-        <span>Back</span>
-      </button>
+          onClick={() => navigate(-1)}
+          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4 bg-white px-4 py-2 rounded-lg shadow-sm hover:shadow-md transition-all"
+        >
+          <ArrowLeft size={18} />
+          <span>Back</span>
+        </button>
         {/* Header */}
         <div className="flex justify-between items-center">
           <h1 className="text-4xl font-bold text-gray-800">Death Management</h1>
@@ -227,10 +235,10 @@ export default function DeathManagement() {
                     <td className="px-4 py-4 text-sm text-red-600 font-bold">{item.expired_datetime}</td>
                     <td className="px-4 py-4 text-sm">{item.doctor_data?.doctor_name}</td>
                     <td className="px-4 py-4 flex gap-2">
-                      <button onClick={() => navigate(`/death-view/${extractId(item)}`)} className="bg-blue-600 text-white p-2 rounded-lg" title="View"><Eye size={18}/></button>
-                      <button onClick={() => handleDeathPrint(item)} className="bg-[#008080] text-white p-2 rounded-lg" title="Print"><Printer size={18}/></button>
-                      <button onClick={() => handleEditClick(item)} className="bg-green-600 text-white p-2 rounded-lg" title="Edit"><Edit size={18}/></button>
-                      <button onClick={() => handleDelete(item)} className="bg-red-600 text-white p-2 rounded-lg" title="Delete"><Trash2 size={18}/></button>
+                      <button onClick={() => navigate(`/death-view/${extractId(item)}`)} className="bg-blue-600 text-white p-2 rounded-lg" title="View"><Eye size={18} /></button>
+                      <button onClick={() => handleDeathPrint(item)} className="bg-[#008080] text-white p-2 rounded-lg" title="Print"><Printer size={18} /></button>
+                      <button onClick={() => handleEditClick(item)} className="bg-green-600 text-white p-2 rounded-lg" title="Edit"><Edit size={18} /></button>
+                      <button onClick={() => handleDelete(item)} className="bg-red-600 text-white p-2 rounded-lg" title="Delete"><Trash2 size={18} /></button>
                     </td>
                   </tr>
                 ))}
@@ -259,42 +267,42 @@ export default function DeathManagement() {
               <form onSubmit={handleSubmit} className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-sm font-medium">SR Number</label>
-                  <input type="text" name="sr_no" value={formData.sr_no} onChange={(e) => setFormData({...formData, sr_no: e.target.value})} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  <input type="text" name="sr_no" value={formData.sr_no} onChange={(e) => setFormData({ ...formData, sr_no: e.target.value })} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-medium">Patient Name</label>
-                  <input type="text" name="name" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  <input type="text" name="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-medium">Date & Time</label>
-                  <input type="datetime-local" name="date" value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  <input type="datetime-local" name="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-medium">Age</label>
-                  <input type="number" name="age" value={formData.age} onChange={(e) => setFormData({...formData, age: e.target.value})} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  <input type="number" name="age" value={formData.age} onChange={(e) => setFormData({ ...formData, age: e.target.value })} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-medium">Gender</label>
-                  <select name="gender" value={formData.gender} onChange={(e) => setFormData({...formData, gender: e.target.value})} className="w-full rounded-lg border p-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                  <select name="gender" value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })} className="w-full rounded-lg border p-2 outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
                   </select>
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-medium">Address</label>
-                  <input type="text" name="address" value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  <input type="text" name="address" value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-medium">Admitted Date & Time</label>
-                  <input type="datetime-local" name="admitted_datetime" value={formData.admitted_datetime} onChange={(e) => setFormData({...formData, admitted_datetime: e.target.value})} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  <input type="datetime-local" name="admitted_datetime" value={formData.admitted_datetime} onChange={(e) => setFormData({ ...formData, admitted_datetime: e.target.value })} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-medium">Expired Date & Time</label>
-                  <input type="datetime-local" name="expired_datetime" value={formData.expired_datetime} onChange={(e) => setFormData({...formData, expired_datetime: e.target.value})} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  <input type="datetime-local" name="expired_datetime" value={formData.expired_datetime} onChange={(e) => setFormData({ ...formData, expired_datetime: e.target.value })} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-medium">Doctor</label>
-                  <select name="doctor_data" value={formData.doctor_data} onChange={(e) => setFormData({...formData, doctor_data: e.target.value})} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                  <select name="doctor_data" value={formData.doctor_data} onChange={(e) => setFormData({ ...formData, doctor_data: e.target.value })} required className="w-full rounded-lg border p-2 focus:ring-2 focus:ring-indigo-500 outline-none">
                     <option value="">Select Doctor</option>
                     {doctors.map(doc => <option key={extractId(doc)} value={extractId(doc)}>{doc.doctor_name}</option>)}
                   </select>
@@ -307,6 +315,13 @@ export default function DeathManagement() {
             </div>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete death certificate records."
+        />
       </div>
     </div>
   );

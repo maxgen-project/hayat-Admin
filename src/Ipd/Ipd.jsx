@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { Eye, Pencil, Trash2, ChevronLeft, ChevronRight, FileText, Activity, Bed, Stethoscope, Receipt, CreditCard, TrendingUp, FileCheck } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getIpdss, getIpdById, checkDischargeExists, updateIpd } from "../services/ipd.services";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
@@ -42,6 +43,9 @@ const toBackendDate = (isoDate) => {
 export default function Ipd() {
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   /* ------------------ State ------------------ */
   const [ipds, setIpds] = useState([]);
@@ -174,7 +178,10 @@ const handleTabChange = (tab) => {
 
   /* ------------------ Delete ------------------ */
   const handleDelete = async (ipd) => {
-    if (localStorage.getItem("role") === "accountant") return;
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm("Are you sure you want to delete this IPD record?")) return;
 
     const id = extractId(ipd);
@@ -272,6 +279,10 @@ const handleTabChange = (tab) => {
         color: activeTab === "active" ? "bg-orange-600 hover:bg-orange-700" : "bg-purple-600 hover:bg-purple-700",
         onClick: async () => {
           if (activeTab === "discharged") {
+            if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+              setIsAccessModalOpen(true);
+              return;
+            }
             if (window.confirm("Are you sure you want to undischarge this patient?")) {
               try {
                 await updateIpd(targetIpdId, { is_discharge: 0 });
@@ -302,14 +313,15 @@ const handleTabChange = (tab) => {
         label: "Payment",
         icon: CreditCard,
         color: "bg-orange-700 hover:bg-orange-800",
-        onClick: () => navigate(`/ipd-payment/${targetIpdId}`)
+        onClick: () => {
+          if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+            setIsAccessModalOpen(true);
+            return;
+          }
+          navigate(`/ipd-payment/${targetIpdId}`);
+        }
       },
     ];
-
-    const role = localStorage.getItem("role");
-    if (role === "accountant") {
-      return commonButtons.filter((btn) => btn.label !== "Delete");
-    }
 
     return commonButtons;
   };
@@ -572,6 +584,13 @@ const handleTabChange = (tab) => {
           </div>
         )}
       </div>
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Accountant and Lab roles do not have permission to delete IPD records."
+      />
     </div>
   );
 }

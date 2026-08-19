@@ -1,13 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { getIpdDailyRoundById } from '../../services/ipd.services';
+import React, { useState, useEffect, useMemo } from 'react';
+import { getIpdDailyRoundById, deleteIpdDailyRound } from '../../services/ipd.services';
 import DailyRoundForm from './DailyRoundForm';
 import { useParams, useNavigate } from 'react-router-dom';
 import DailyRoundDetail from './DailyRoundDetail';
+import { Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import AccessRestrictedModal from '../../components/AccessRestrictedModal';
 
 const DailyRoundManagement = () => {
   const [dailyRounds, setDailyRounds] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 8;
   let {id} = useParams();
   const navigate = useNavigate();
 
@@ -19,9 +24,15 @@ const DailyRoundManagement = () => {
     setLoading(true);
     try {
       const response = await getIpdDailyRoundById(id);
-      const data = response.data;
-      // Handle both array and single object responses
-      setDailyRounds(Array.isArray(data) ? data : [data].filter(Boolean));
+      const data = response?.data || response;
+      const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.data)
+        ? data.data
+        : Array.isArray(data?.results)
+        ? data.results
+        : [data].filter(Boolean);
+      setDailyRounds(list);
     } catch (error) {
       console.error('Error fetching daily rounds:', error);
       setDailyRounds([]);
@@ -38,9 +49,42 @@ const DailyRoundManagement = () => {
     setShowForm(false);
   };
 
+  const totalPages = Math.ceil(dailyRounds.length / itemsPerPage);
+
+  const paginatedDailyRounds = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return dailyRounds.slice(start, start + itemsPerPage);
+  }, [dailyRounds, currentPage, itemsPerPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [dailyRounds.length]);
+
   const handleSubmitSuccess = () => {
     setShowForm(false);
     fetchDailyRounds();
+  };
+
+  const handleDeleteRound = async (roundId) => {
+    const userRole = localStorage.getItem("role");
+    if (["accountant", "lab"].includes(userRole)) {
+      setIsAccessModalOpen(true);
+      return;
+    }
+
+    if (!window.confirm("Are you sure you want to delete this daily round?")) return;
+
+    try {
+      setLoading(true);
+      await deleteIpdDailyRound(roundId);
+      fetchDailyRounds();
+    } catch (error) {
+      console.error("Error deleting daily round:", error);
+      alert("Failed to delete daily round");
+      fetchDailyRounds();
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -112,10 +156,12 @@ const DailyRoundManagement = () => {
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-44">Vitals</th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Treatment</th>
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Special Notes</th>
+                  <th className="px-4 py-3 text-center text-xs font-bold text-gray-600 uppercase tracking-wider w-24">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-100">
-                {dailyRounds.map((round, index) => {
+                {paginatedDailyRounds.map((round, index) => {
+                  const globalIndex = (currentPage - 1) * itemsPerPage + index + 1;
                   const treatments = round.daily_given_treatment?.flatMap(g => g.given_treatment || []) || [];
                   const complaints = round.daily_chief_complaints || [];
                   const vitals = round.daily_examination?.[0] || {};
@@ -123,7 +169,7 @@ const DailyRoundManagement = () => {
                   return (
                     <tr key={round.id || index} className="hover:bg-blue-50/50 transition-colors group">
                       <td className="px-4 py-4 test-md text-gray-500 font-medium text-center">
-                        {index + 1}
+                        {globalIndex}
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap">
                         <div className="text-xs text-gray-500 font-medium">
@@ -203,6 +249,15 @@ const DailyRoundManagement = () => {
                           {round.special_notes || '-'}
                         </p>
                       </td>
+                      <td className="px-4 py-4 text-center">
+                        <button
+                          onClick={() => handleDeleteRound(round.id)}
+                          className="bg-red-600 hover:bg-red-700 text-white p-1.5 rounded-lg shadow-sm transition-all duration-200 hover:scale-105 active:scale-95 inline-flex items-center justify-center"
+                          title="Delete Daily Round"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -211,6 +266,38 @@ const DailyRoundManagement = () => {
           </div>
         )}
 
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex justify-center items-center gap-3 py-4 mt-2 animate-fadeIn">
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((p) => p - 1)}
+              className="p-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+              title="Previous Page"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <span className="text-sm font-semibold text-gray-700 bg-white px-5 py-2 rounded-xl shadow-sm border border-gray-100">
+              Page {currentPage} of {totalPages}
+            </span>
+            <button
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage((p) => p + 1)}
+              className="p-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+              title="Next Page"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        )}
+
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete daily rounds."
+        />
       </div>
     </div>
   );

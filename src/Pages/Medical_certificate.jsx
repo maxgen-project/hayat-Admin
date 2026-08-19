@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Eye, X, Edit, Search, Plus, Trash2, ArrowLeft, Printer } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { useNavigate } from "react-router-dom";
 import { getMedical, updateMedical, createMedical } from "../services/certificates.services";
 import { getDoctors } from "../services/doctor.services";
@@ -31,6 +32,10 @@ export default function MedicalManagement() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     sr_no: "", doctor_data: "", date: "", name: "", age: "", gender: "Male",
@@ -103,6 +108,10 @@ export default function MedicalManagement() {
   };
 
   async function handleDelete(item) {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) return;
         try {  
           const id = extractId(item);
@@ -254,6 +263,13 @@ export default function MedicalManagement() {
             </div>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete medical certificate records."
+        />
       </div>
     </div>
   );

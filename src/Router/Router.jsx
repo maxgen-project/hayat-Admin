@@ -120,21 +120,47 @@ const roleAccess = {
   lab: {
     allowedRoutes: [
       'dashboard',
+      'opd',
+      'ipd',
       'lab',
       'profile'
     ],
-    exactRoutes: ['/lab'] // Add any specific routes that should be accessible
+    exactRoutes: [
+      '/lab',
+      '/opd',
+      '/add-opd',
+      '/opd-visit/:id',
+      '/add-opd-visit/:id',
+      '/edit-opd-visit/:id',
+      '/opd-update/:id',
+      '/opd-prescription/:id',
+      '/ipd',
+      '/add-ipd',
+      '/view-ipd/:id',
+      '/ipd-update/:id',
+      '/investigation/:id',
+      '/ipd-bp-chart/:id',
+      '/ipd-bed-switch/:id',
+      '/ipd-discharge/:id',
+      '/ipd-treatment-chart/:id',
+      '/ipd-payment/:id',
+      '/ipd-bill/:id',
+      '/ipd-daily-round/:id',
+      '/ipd-discharge-certificate/:ipdId'
+    ]
   },
 
-  // Accountant role - home, opd, ipd, settings
+  // Accountant role - home, opd, ipd, lab, settings
   accountant: {
     allowedRoutes: [
       'dashboard',
       'opd',
       'ipd',
+      'lab',
       // 'settings'
     ],
     exactRoutes: [
+      '/lab',
       '/opd',
       '/add-opd',
       '/opd-visit/:id',

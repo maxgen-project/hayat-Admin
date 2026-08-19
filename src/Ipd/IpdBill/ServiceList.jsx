@@ -1,12 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { formatCurrency } from './serviceUtils';
+import AccessRestrictedModal from '../../components/AccessRestrictedModal';
 
 const ServiceList = ({ 
   services = [], 
   onDeleteService,
   loading = false
 }) => {
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
+
   const handleDelete = (index, serviceName) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (window.confirm(`Are you sure you want to delete "${serviceName}" service?`)) {
       onDeleteService(index);
     }
@@ -83,6 +90,13 @@ console.log(services ,'dhadkan')
           </tbody>
         </table>
       </div>
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Accountant and Lab roles do not have permission to delete services."
+      />
     </div>
   );
 };

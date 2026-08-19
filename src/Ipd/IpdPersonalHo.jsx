@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { getIpdById,personalHo,updateIpd,createPersonalHo,deletePersonalHo,updatePersonalHo} from "../services/ipd.services";
 import { Trash2, Edit2, X, Check, Plus } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 
 export default function IpdPersonalHoUpdate({id}) {
 
@@ -8,6 +9,7 @@ export default function IpdPersonalHoUpdate({id}) {
   const [personalHoList, setPersonalHoList] = useState([]);
   const [loading, setLoading] = useState({});
   const [editMode, setEditMode] = useState(null);
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   // ADD FORM
   const [form, setForm] = useState({
@@ -416,6 +418,10 @@ export default function IpdPersonalHoUpdate({id}) {
 
   // 🔹 DELETE PAST HISTORY ENTRY
   const handleDelete = async (index) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (window.confirm("Are you sure you want to delete this past history?")) {
       try {
         setLoading({ [index]: true });
@@ -643,6 +649,13 @@ export default function IpdPersonalHoUpdate({id}) {
         ))}
         {(!ipd.personal_H_O || ipd.personal_H_O.length === 0) && (
 ""        )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete personal history records."
+        />
       </div>
     </div>
   );

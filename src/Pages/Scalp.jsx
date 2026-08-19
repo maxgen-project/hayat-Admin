@@ -3,6 +3,7 @@ import { Eye, Trash2, ChevronLeft, ChevronRight, X, ArrowLeft, DollarSign } from
 import { useNavigate } from "react-router-dom";
 import { getScalps, updateScalp, createScalp } from "../services/certificates.services";
 import { getDoctors } from "../services/doctor.services";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
 
@@ -39,6 +40,9 @@ export default function Staff() {
     fees: "",
     datetime_discharge: "",
   });
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
  // search & filter
   const [search, setSearch] = useState("");
@@ -230,11 +234,16 @@ useEffect(() => {
       color: "bg-red-600 hover:bg-red-700",
       onClick: () => handleDelete(scalpItem)
     },
-  ];
+  ].filter(btn => !(localStorage.getItem("role") === "accountant" && btn.label === "Delete"));
 
   const handleDischargeClick = async(scalpItem) => {
     // ✅ READMIT (NO MODAL)
- if (scalpItem.discharge_status !== "Admitted") {
+    if (scalpItem.discharge_status !== "Admitted") {
+      const userRole = localStorage.getItem("role");
+      if (["accountant", "lab"].includes(userRole)) {
+        setIsAccessModalOpen(true);
+        return;
+      }
       await updateScalp(extractId(scalpItem), {
         id_discharge: 0,
         discharge_status: "Admitted",
@@ -850,6 +859,13 @@ useEffect(() => {
             </button>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to re-admit discharged patients."
+        />
       </div>
     </div>
   );

@@ -369,8 +369,51 @@ export const ipdDailyRound = async() => {
 }
 
 export const getIpdDailyRoundById = async (id) => {
-  const response = await api.get(`ipd_daily_round/ipd_id/${id}/`);
-  return response.data;
+  let allResults = [];
+  let page = 1;
+  let hasNext = true;
+
+  while (hasNext) {
+    try {
+      const response = await api.get(`ipd_daily_round/ipd_id/${id}/?page=${page}`);
+      const resData = response.data;
+
+      if (Array.isArray(resData)) {
+        return { data: resData };
+      }
+
+      const items = Array.isArray(resData?.data)
+        ? resData.data
+        : Array.isArray(resData?.results)
+        ? resData.results
+        : [];
+
+      allResults = [...allResults, ...items];
+
+      if (resData?.next && items.length > 0) {
+        page++;
+      } else {
+        hasNext = false;
+      }
+    } catch (error) {
+      if (page === 1) {
+        try {
+          const fallback = await api.get(`ipd_daily_round/ipd_id/${id}/`);
+          const fallbackData = fallback.data;
+          if (Array.isArray(fallbackData)) return { data: fallbackData };
+          if (Array.isArray(fallbackData?.data)) return { data: fallbackData.data };
+          if (Array.isArray(fallbackData?.results)) return { data: fallbackData.results };
+          return { data: [fallbackData].filter(Boolean) };
+        } catch (fbErr) {
+          console.error("Error fetching daily rounds by IPD ID:", fbErr);
+          throw fbErr;
+        }
+      }
+      hasNext = false;
+    }
+  }
+
+  return { data: allResults };
 };
 
 export const createIpdDailyRound = async (payload) => {
@@ -381,6 +424,16 @@ export const createIpdDailyRound = async (payload) => {
 export const updateIpdDailyRound = async (id, payload) => {
   const response = await api.patch(`ipd_daily_round/${id}/`, payload);
   return response.data;
+};
+
+export const deleteIpdDailyRound = async (id) => {
+  try {
+    const response = await api.delete(`ipd_daily_round/${id}/`);
+    return response.data;
+  } catch (err) {
+    const response = await api.patch(`ipd_daily_round/${id}/`, { is_delete: true });
+    return response.data;
+  }
 };
 
 export const deleteIpdDailyRoundChiefComplaint = async (ipdId, index) => {

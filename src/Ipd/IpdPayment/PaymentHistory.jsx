@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatCurrency, formatDateTime, getPaymentActions } from './paymentUtils';
+import AccessRestrictedModal from '../../components/AccessRestrictedModal';
 
 const PaymentHistory = ({ 
   payments = [], 
@@ -10,6 +11,7 @@ const PaymentHistory = ({
   currentUpdatingIndex = null 
 }) => {
   const [confirmDeleteIndex, setConfirmDeleteIndex] = useState(null);
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   
   const getStaffNameById = (staffData) => {
     if (!staffData) return 'Unknown Staff';
@@ -30,6 +32,11 @@ const PaymentHistory = ({
   };
 
   const handleUpdateReceived = (index, payment) => {
+    const userRole = localStorage.getItem("role");
+    if (["accountant", "lab", "subadmin"].includes(userRole)) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     const currentStatus = payment.is_received === 'Yes';
     const newStatus = currentStatus ? 'No' : 'Yes';
     
@@ -39,6 +46,11 @@ const PaymentHistory = ({
   };
 
   const handleDeletePayment = (index, paymentId) => {
+    const userRole = localStorage.getItem("role");
+    if (["accountant", "lab", "subadmin"].includes(userRole)) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (window.confirm(`Are you sure you want to delete Payment #${paymentId}? This action cannot be undone.`)) {
       onDeletePayment(index);
     }
@@ -149,6 +161,13 @@ const PaymentHistory = ({
           </tbody>
         </table>
       </div>
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Subadmin, Accountant, and Lab roles do not have permission to modify or delete payments."
+      />
     </div>
   );
 };

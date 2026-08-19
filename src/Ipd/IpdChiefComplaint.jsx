@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { getIpdById,complaint,updateIpd,createComplaint,deleteIpdComplaint,updateIpdChiefComplaint} from "../services/ipd.services";
 import { Trash2, Edit2, X, Check, Plus } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 
 export default function IpdComplaintUpdate({id}) {
 
@@ -8,6 +9,7 @@ export default function IpdComplaintUpdate({id}) {
   const [complaintList, setComplaintList] = useState([]);
   const [loading, setLoading] = useState({});
   const [editMode, setEditMode] = useState(null);
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   // ADD FORM
   const [form, setForm] = useState({
@@ -410,6 +412,10 @@ export default function IpdComplaintUpdate({id}) {
 
   // 🔹 DELETE PAST HISTORY ENTRY
   const handleDelete = async (index) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (window.confirm("Are you sure you want to delete this complaint?")) {
       try {
         setLoading({ [index]: true });
@@ -637,6 +643,13 @@ export default function IpdComplaintUpdate({id}) {
         ))}
         {ipd.daily_chief_complaints.length === 0 && (
 ""        )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete chief complaints."
+        />
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2, ChevronLeft, ChevronRight, X, ArrowLeft,Calendar, CreditCard} from "lucide-react";
 import { getExpenses, createExpenses, deleteExpenses } from "../services/certificates.services";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
@@ -12,6 +13,9 @@ export default function Expenses() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   let navigate = useNavigate();
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -130,6 +134,11 @@ export default function Expenses() {
   }, [search]);
 
   async function handleDelete(id) {
+    const userRole = localStorage.getItem("role");
+    if (["accountant", "lab"].includes(userRole)) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     try {
       if (window.confirm("Are you sure you want to undo this expense?")) {
         await deleteExpenses(id);
@@ -446,6 +455,13 @@ export default function Expenses() {
             </button>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete expenses."
+        />
       </div>
     </div>
   );

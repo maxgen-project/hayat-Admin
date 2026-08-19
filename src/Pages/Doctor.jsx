@@ -1,6 +1,7 @@
 // src/Pages/Doctor.jsx
 import { useEffect, useMemo, useState } from "react";
 import { Eye, Pencil, Trash2, Plus, ArrowLeft } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import {
   getDoctors,
   createDoctor,
@@ -17,8 +18,12 @@ export default function Doctor() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [editingDoctor, setEditingDoctor] = useState(null);
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewingDoctor, setViewingDoctor] = useState(null);
 
   const [formData, setFormData] = useState({
@@ -557,6 +562,10 @@ export default function Doctor() {
   };
 
   const handleDelete = async (id) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm("Are you sure you want to delete this doctor?")) return;
     setLoading(true);
     try {
@@ -950,6 +959,13 @@ export default function Doctor() {
             )}
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete doctor records."
+        />
       </div>
     </div>
   );

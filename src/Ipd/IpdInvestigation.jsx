@@ -7,6 +7,7 @@ import {
   getIpdById
 } from '../services/ipd.services';
 import IpdPatientInfo from './IpdCommonInfo';
+import AccessRestrictedModal from '../components/AccessRestrictedModal';
 
 const InvestigationChartTable = () => {
   const { id } = useParams();
@@ -16,6 +17,7 @@ const InvestigationChartTable = () => {
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
   const [editingIndex, setEditingIndex] = useState(null);
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const [newEntry, setNewEntry] = useState({
     date_time: '',
     WBC: '',
@@ -170,7 +172,10 @@ const InvestigationChartTable = () => {
   };
 
   const handleDeleteEntry = async (index) => {
-
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     setLoading(true);
     try {
       await deleteInvestigation(id, index);
@@ -189,6 +194,10 @@ const InvestigationChartTable = () => {
   };
 
   const startEditing = (index) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     const currentItem = investigations[index];
     
     // Check if the date is already in input format (YYYY-MM-DDTHH:MM)
@@ -835,6 +844,13 @@ const InvestigationChartTable = () => {
           </div>
         </div>
       )}
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Accountant and Lab roles do not have permission to edit or delete investigation records."
+      />
     </div>
   );
 };

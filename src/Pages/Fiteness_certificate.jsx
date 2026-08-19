@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Trash2, ChevronLeft, ChevronRight, X, Pencil, ArrowLeft, Printer, Eye } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { getFC, updateFC, createFC, getFCById, getFCComplaints, getFCPastHistory, getFCPersonalHO } from "../services/certificates.services";
 import { useNavigate } from "react-router-dom";
 import { handleFitnessPrint } from "../utils/fitnessPrint";
@@ -56,6 +57,9 @@ export default function Staff() {
 // search & filter
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   // pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -483,6 +487,10 @@ export default function Staff() {
       icon: Trash2,
       color: "bg-red-600 hover:bg-red-700",
       onClick: async () => {
+        if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+          setIsAccessModalOpen(true);
+          return;
+        }
         const id = extractId(fcItem);
         if (!id) {
           toast.error("Invalid certificate ID");
@@ -640,7 +648,8 @@ export default function Staff() {
                       value={formData.date}
                       onChange={handleInputChange}
                       required
-                      className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      disabled={Boolean(editingId) && ["accountant", "lab"].includes(localStorage.getItem("role"))}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
                     />
                   </div>
 
@@ -1048,6 +1057,13 @@ export default function Staff() {
             </button>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete fitness certificate records."
+        />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2, ChevronLeft, ChevronRight, X, Pencil, Eye, ArrowLeft, Plus } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { createLabForm, getLabForms, updateLabForm,addLabPayment,deleteLabPayment } from "../services/labform.services";
 import { getServices, createService } from "../services/service.services";
 
@@ -434,6 +435,10 @@ const removePayment = async (index) => {
   };
 
   const handleDelete = async (id) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm("Are you sure you want to delete?")) return;
     try {
       await updateLabForm(id, { is_delete: true });
@@ -981,6 +986,13 @@ const removePayment = async (index) => {
             </button>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete lab records."
+        />
       </div>
     </div>
   );

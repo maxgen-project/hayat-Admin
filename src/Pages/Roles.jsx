@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2, ChevronLeft, ChevronRight, X, Pencil, Eye, ArrowLeft, Shield } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { getRoles, createRole, updateRole, deleteRole } from "../services/role.services";
 
 /* ------------------ Helpers ------------------ */
@@ -44,6 +45,9 @@ export default function Roles() {
   // pagination
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   /* ------------------ Reset Form ------------------ */
   const resetForm = () => {
@@ -154,6 +158,10 @@ export default function Roles() {
 
   /* ------------------ Delete Role ------------------ */
   const handleDeleteClick = async (roleItem) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     const id = extractId(roleItem);
     try {
       if (window.confirm(`Are you sure you want to delete the role for ${roleItem.name}?`)) {
@@ -569,6 +577,13 @@ export default function Roles() {
           </div>
         )}
 
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete user roles."
+        />
       </div>
     </div>
   );

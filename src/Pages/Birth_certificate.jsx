@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Eye, Trash2, ChevronLeft, ChevronRight, X, Edit, Baby, ArrowLeft, Printer } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { useNavigate } from "react-router-dom";
 import { getBirth, updateBirth, createBirth } from "../services/certificates.services";
 import { getDoctors } from "../services/doctor.services";
@@ -66,6 +67,9 @@ export default function BirthManagement() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const itemsPerPage = 8;
 
   /* ------------------ Fetching ------------------ */
@@ -143,6 +147,10 @@ export default function BirthManagement() {
   };
 
   const handleDelete = async (item) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) return;
     try {
       await updateBirth(extractId(item), { is_delete: true });
@@ -313,6 +321,13 @@ export default function BirthManagement() {
             </div>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete birth certificate records."
+        />
       </div>
     </div>
   );

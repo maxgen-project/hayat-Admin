@@ -1,11 +1,13 @@
 import { useEffect, useState, useRef } from "react";
 import { Trash2, Edit2, X, Check, Plus } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { getIpdById, medicine, updateIpd, createMedicine, deleteIpddMedicine, updateIpdMedicine } from "../services/ipd.services";
 
 export default function IpdTreatmentUpdate({ id }) {
   const [flattenedTreatments, setFlattenedTreatments] = useState([]);
   const [medicineList, setMedicineList] = useState([]);
   const [loading, setLoading] = useState({});
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const [editMode, setEditMode] = useState({ dateIndex: null, treatmentIndex: null });
 
   // ADD FORM
@@ -187,6 +189,10 @@ export default function IpdTreatmentUpdate({ id }) {
   };
 
   const handleDelete = async (dateIndex, treatmentIndex, label) => {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm(`Delete this treatment row: ${label}?`)) return;
     try {
       setLoading({ [`delete-${dateIndex}-${treatmentIndex}`]: true });
@@ -435,6 +441,13 @@ export default function IpdTreatmentUpdate({ id }) {
             </tbody>
           </table>
         </div>
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete treatment records."
+        />
       </div>
     </div>
   );

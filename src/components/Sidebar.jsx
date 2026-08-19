@@ -16,11 +16,11 @@ import { clearAuth } from "../services/auth.services";
    ALL MENU DEFINITIONS
 ========================= */
 const ALL_MENUS = [
-  { name: "Dashboard", path: "/dashboard", icon: Home, roles: ["superadmin", "accountant", "subadmin"] },
-  { name: "Home", path: "/home", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
-  { name: "OPD", path: "/opd", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
-  { name: "Payment Details", path: "/payment-history", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
-  { name: "IPD", path: "/ipd", icon: Users, roles: ["superadmin", "accountant", "subadmin"] },
+  { name: "Dashboard", path: "/dashboard", icon: Home, roles: ["superadmin", "accountant", "subadmin", "lab"] },
+  { name: "Home", path: "/home", icon: Users, roles: ["superadmin", "accountant", "subadmin", "lab"] },
+  { name: "OPD", path: "/opd", icon: Users, roles: ["superadmin", "accountant", "subadmin", "lab"] },
+  { name: "Payment Details", path: "/payment-history", icon: Users, roles: ["superadmin", "subadmin"] },
+  { name: "IPD", path: "/ipd", icon: Users, roles: ["superadmin", "accountant", "subadmin", "lab"] },
   { name: "Certificates", path: "/certificates", icon: Users, roles: ["superadmin"] },
 
   { name: "Doctors", path: "/doctor", icon: Users, roles: ["superadmin"] },
@@ -35,7 +35,7 @@ const ALL_MENUS = [
   { name: "Medicines", path: "/medicine", icon: Users, roles: ["superadmin"] },
   { name: "Reports", path: "/reports", icon: Users, roles: ["superadmin"] },
 
-  { name: "Lab", path: "/lab", icon: FlaskConical, roles: ["superadmin", "subadmin", "lab"] },
+  { name: "Lab", path: "/lab", icon: FlaskConical, roles: ["superadmin", "subadmin", "lab", "accountant"] },
 
 
 

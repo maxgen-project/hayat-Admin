@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Eye, X, Edit, Search, Plus, DeleteIcon, Trash2, ArrowLeft, Printer, ChevronLeft, ChevronRight } from "lucide-react";
+import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { useNavigate } from "react-router-dom";
 import { getRefer, updateRefer, createRefer } from "../services/certificates.services";
 import { getDoctors } from "../services/doctor.services";
@@ -43,6 +44,9 @@ export default function ReferralManagement() {
   const [selectedId, setSelectedId] = useState(null);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  // Access Restricted Modal state
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
@@ -116,6 +120,10 @@ export default function ReferralManagement() {
   };
 
   async function handleDelete(item) {
+    if (["accountant", "lab"].includes(localStorage.getItem("role"))) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     if (!window.confirm(`Are you sure you want to delete ${item.name}?`)) return;
         try {
            const id = extractId(item);  
@@ -244,6 +252,13 @@ export default function ReferralManagement() {
             </div>
           </div>
         )}
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Accountant and Lab roles do not have permission to delete refer certificate records."
+        />
       </div>
     </div>
   );
