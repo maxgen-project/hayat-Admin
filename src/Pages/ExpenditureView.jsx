@@ -82,7 +82,7 @@ export default function ExpenditureView() {
         <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-slate-700 font-bold">
           <ArrowLeft size={18}/> Back
         </button>
-        <button onClick={() => window.print()} className="bg-[#008080] text-white px-5 py-2 rounded-full shadow hover:opacity-90 flex items-center gap-2 font-bold">
+        <button onClick={() => window.print()} data-print-btn="true" className="bg-[#008080] text-white px-5 py-2 rounded-full shadow hover:opacity-90 flex items-center gap-2 font-bold">
           <Printer size={18}/> Print
         </button>
       </div>

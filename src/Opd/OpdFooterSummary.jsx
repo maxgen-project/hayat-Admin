@@ -430,6 +430,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
             <button
               onClick={handleSaveAndPrint}
               disabled={printLoading}
+              data-print-btn="true"
               className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98] disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             >
               {printLoading ? <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full"></div> : <Printer size={16} />}

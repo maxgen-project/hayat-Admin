@@ -236,6 +236,7 @@ const OpdVisitForm = ({
                <button
                 type="submit"
                 disabled={loading}
+                data-print-btn="true"
                 className="px-4 py-2 bg-blue-600 text-white rounded-md flex items-center shadow-lg hover:bg-blue-700 transition-all active:scale-95"
               >
                 {loading ? (

@@ -86,6 +86,7 @@ console.log("IpdUpdate mounted");
           {/* Print Prescription — save first, then print */}
           <button
             onClick={handleSaveAndPrint}
+            data-print-btn="true"
             className="px-5 py-2 rounded-xl bg-indigo-400 hover:bg-indigo-500 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98]"
           >
             <Printer size={16} /> Save &amp; Print

@@ -282,6 +282,7 @@ const DischargeDetail = () => {
             <button
               onClick={handlePrint}
               disabled={isPrinting}
+              data-print-btn="true"
               className={`flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm rounded-lg hover:bg-emerald-700 shadow-sm font-medium ${
                 isPrinting ? 'opacity-50 cursor-not-allowed' : ''
               }`}

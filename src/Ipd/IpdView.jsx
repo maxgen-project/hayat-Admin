@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getIpdById } from "../services/ipd.services";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Printer } from "lucide-react";
 
 export default function ViewIpd() {
   const navigate = useNavigate();
@@ -15,6 +15,15 @@ export default function ViewIpd() {
   useEffect(() => {
     if (id) fetchIpdDetails();
   }, [id]);
+
+  useEffect(() => {
+    if (ipd && new URLSearchParams(window.location.search).get("print") === "true") {
+      const timer = setTimeout(() => {
+        window.print();
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [ipd]);
 
   const fetchIpdDetails = async () => {
     try {
@@ -110,6 +119,14 @@ export default function ViewIpd() {
 
             {/* Action Buttons */}
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => window.print()}
+                data-print-btn="true"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg font-bold text-[11px] transition-all uppercase shadow-sm active:scale-95 flex items-center gap-1.5"
+              >
+                <Printer size={13} />
+                Print
+              </button>
               <button
                 onClick={() => navigate(`/ipd-update/${ipd.id || ipd._id}`)}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-lg font-bold text-[11px] transition-all uppercase shadow-sm active:scale-95"

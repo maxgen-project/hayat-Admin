@@ -91,6 +91,13 @@ export default function StaffView() {
               <h1 className="text-3xl font-bold text-gray-800">Staff Details</h1>
               <p className="text-gray-600 mt-2">Complete information about {staff.staff_name}</p>
             </div>
+            <button
+              onClick={handlePrint}
+              data-print-btn="true"
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow-sm transition-colors text-sm print:hidden"
+            >
+              <Printer size={16} /> Print
+            </button>
           </div>
         </div>
 

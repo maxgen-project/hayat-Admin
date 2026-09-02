@@ -2,6 +2,7 @@
 import AppRouter from "./Router/Router";
 import { ToastContainer } from "react-toastify";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import GlobalPrintListener from "./components/GlobalPrintListener";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,8 +16,8 @@ const queryClient = new QueryClient({
 function App() {
   return (
     <>
-
       <QueryClientProvider client={queryClient}>
+        <GlobalPrintListener />
         <AppRouter />
         <ToastContainer
           position="top-right"

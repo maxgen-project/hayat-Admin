@@ -282,6 +282,7 @@ const OpdPrescription = () => {
         </button>
         <button
           onClick={() => window.print()}
+          data-print-btn="true"
           className="flex items-center gap-2 px-4 py-2 bg-indigo-500 text-white rounded-lg shadow-md hover:bg-indigo-700 transition-all text-sm"
         >
           <Printer size={18} /> Print Prescription

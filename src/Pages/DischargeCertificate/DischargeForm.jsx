@@ -620,6 +620,7 @@ const DischargeForm = () => {
             <button
               type="submit"
               disabled={loading}
+              data-print-btn="true"
               className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {loading ? (

@@ -182,6 +182,7 @@ const PDFGenerator = ({
   return (
     <button
       onClick={printBill}
+      data-print-btn="true"
       className="px-4 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium flex items-center gap-2"
     >
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
