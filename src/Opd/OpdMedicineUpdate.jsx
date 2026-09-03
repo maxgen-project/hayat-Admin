@@ -99,7 +99,7 @@ export default function OpdMedicineUpdate({ id }) {
       } else if (Array.isArray(res.data)) {
         data = res.data;
       }
-    
+
 
       setMedicineList(data);
 
@@ -280,18 +280,18 @@ export default function OpdMedicineUpdate({ id }) {
             {showAddDropdown && addResults.length > 0 && (
               <div
                 ref={dropdownRef}
-                className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto"
+                className="absolute z-20 w-full md:w-[calc(500%+3rem)] mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto"
               >
                 {addResults.map((med, index) => (
                   <div
                     key={med.id}
                     onMouseDown={() => selectMedicine(med)}
                     onMouseEnter={() => setMedicineHighlightIndex(index)}
-                    className={`px-4 py-2 cursor-pointer border-b ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-3 py-1 cursor-pointer border-b ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-sm">{med.medicine_name}</div>
+                    <div className="font-medium text-sm leading-tight">{med.medicine_name}</div>
                     {(med.dosage || med.meal_time || med.quantity) && (
-                      <div className="text-xs text-gray-500 mt-1">
+                      <div className="text-xs text-gray-500 leading-tight">
                         {med.dosage && <span>Dose: {med.dosage}</span>}
                         {med.meal_time && <span> • {med.meal_time}</span>}
                         {med.quantity && <span> • Qty: {med.quantity}</span>}
