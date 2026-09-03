@@ -222,32 +222,21 @@ const OpdPrescription = () => {
           width: 100%;
           border-collapse: collapse;
           margin-top: 5px;
-          border: 1.5px solid #a3a3a3;
+          border: 1.5px solid #000 !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
         .medicine-table th { 
-          background-color: #a3a3a3 !important; 
           color: #000; 
           font-weight: 900; 
           font-size: 12px;
           text-align: center;
           padding: 14px 10px;
-          border: 1.5px solid #a3a3a3;
+          border: 1.5px solid #000 !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
-          .medicine-table tbody tr:nth-child(odd) {
 
-  -webkit-print-color-adjust: exact !important;
-  print-color-adjust: exact !important;
-}
-
-.medicine-table tbody tr:nth-child(even) {
-  background-color: #a3a3a3 !important;
-  -webkit-print-color-adjust: exact !important;
-  print-color-adjust: exact !important;
-}
         .med-name { font-weight: 500; font-size: 13px; text-transform: uppercase; color: #000; }
         .med-sub { font-size: 11px; color: #333; margin-top: 4px; font-weight: 500; }
         .medicine-table td { 
@@ -255,14 +244,13 @@ const OpdPrescription = () => {
           font-size: 12px;
           vertical-align: middle;
           color: #000;
-          border: 1.5px solid #a3a3a3;
+          border: 1.5px solid #000 !important;
         }
         .medicine-table tr {
           page-break-inside: avoid;
           break-inside: avoid;
         }
-     .bgCell {
-     background-color: #a3a3a3 !important;}
+
 
      .keep-together {
        page-break-inside: avoid;

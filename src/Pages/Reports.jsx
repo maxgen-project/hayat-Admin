@@ -307,7 +307,7 @@ let fitnessPDFHtml = (data)=>{
           </table>
   
           {/* Signature Section - Bottom Right */}
-          <div className="mt-6 border-2 border-black" style={{ background: '#d1d5db', padding: '15px', minHeight: '120px', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+          <div className="mt-6 border-2 border-black" style={{ padding: '15px', minHeight: '120px', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
             <span style={{ fontWeight: 'bold', textTransform: 'uppercase', paddingRight: '20px', paddingBottom: '10px' }}>Doctor's Signature</span>
           </div>
         </div>
@@ -518,7 +518,7 @@ let dischargePDFHtml = (d) => {
           margin-bottom: 8px;
           text-transform: uppercase;
         }
-        .dc-bg-highlight { background-color: #d9d9d9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .dc-bg-highlight { background-color: transparent !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       `}} />
 
       {/* ---------- PAGE 1 ---------- */}
@@ -592,7 +592,7 @@ let dischargePDFHtml = (d) => {
             <div className="dc-text-bold dc-text-uppercase" style={{ marginBottom: "10px" }}>RX ON DISCHARGE</div>
             <table className="dc-main-table">
               <thead>
-                <tr style={{ backgroundColor: "#eee" }}>
+                <tr>
                   <th style={{ border: "1px solid black", padding: "6px", width: "50px" }}>SR</th>
                   <th style={{ border: "1px solid black", padding: "6px" }}>MEDICINE</th>
                   <th style={{ border: "1px solid black", padding: "6px" }}>MEAL TIME</th>

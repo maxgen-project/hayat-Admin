@@ -330,7 +330,7 @@ const FitnessView = () => {
         </table>
 
         {/* Signature Section - Bottom Right */}
-        <div className="mt-6 border-2 border-black" style={{ background: '#d1d5db', padding: '15px', minHeight: '120px', display: 'flex', justifyContent: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+        <div className="mt-6 border-2 border-black" style={{ padding: '15px', minHeight: '120px', display: 'flex', justifyContent: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
           <span style={{ fontWeight: 'bold', textTransform: 'uppercase', paddingRight: '20px', paddingBottom: '10px' }}>Doctor's Signature</span>
         </div>
       </div>

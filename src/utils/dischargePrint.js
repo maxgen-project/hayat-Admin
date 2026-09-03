@@ -92,7 +92,7 @@ const PRINT_STYLES = `
   
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .bg-highlight {
-    background-color: #d9d9d9 !important;
+    background-color: transparent !important;
   }
 `;
 
@@ -250,7 +250,7 @@ const generatePrintContent = (d) => {
           <div class="text-bold text-uppercase" style="margin-bottom: 10px">RX ON DISCHARGE</div>
           <table class="main-table">
             <thead>
-              <tr style="background-color: #eee">
+              <tr>
                 <th style="border: 1px solid black; padding: 6px; width: 50px">SR</th>
                 <th style="border: 1px solid black; padding: 6px; width:50% !important;">MEDICINE</th>
                 <th style="border: 1px solid black; padding: 6px">MEAL TIME</th>

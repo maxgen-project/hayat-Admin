@@ -54,7 +54,6 @@ const PRINT_STYLES = `
   .signature-box {
     margin-top: 30px;
     height: 100px;
-    background-color: #cccccc !important;
     border: 1px solid #000;
     position: relative;
     -webkit-print-color-adjust: exact; 
