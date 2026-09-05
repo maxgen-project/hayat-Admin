@@ -62,6 +62,7 @@ const OpdPrescription = () => {
 
           setOpd({
             id: opdData.id,
+            sr_no: opdData.sr_no,
             patient_name: opdData.patient_name,
             age: opdData.age,
             gender: opdData.gender,
@@ -83,6 +84,7 @@ const OpdPrescription = () => {
           // No visits exist yet — use baseline OPD registration data
           setOpd({
             id: opdData.id,
+            sr_no: opdData.sr_no,
             patient_name: opdData.patient_name,
             age: opdData.age,
             gender: opdData.gender,
@@ -285,7 +287,7 @@ const OpdPrescription = () => {
           <div className="flex justify-between items-start">
             <div className="space-y-1">
               <h1 className="rx-title flex">
-                01 : &nbsp; <p> {capitalizeWords(opd.patient_name)} </p>&nbsp;  ({opd.age}/{opd.gender})
+                ({opd.sr_no !== undefined && opd.sr_no !== null ? String(opd.sr_no).padStart(2, "0") : (opd.id ? String(opd.id).padStart(2, "0") : "01")}) &nbsp; <p> {capitalizeWords(opd.patient_name)} </p>&nbsp;  ({opd.age}/{opd.gender})
               </h1>
               <p className="data-text font-bold">
                 {capitalizeWords(opd.address)} / {opd.mobile_no}

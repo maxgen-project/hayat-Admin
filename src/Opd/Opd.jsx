@@ -348,7 +348,7 @@ export default function Opd() {
           <div class="receipt-box">
             <div class="header-row">
               <div class="header-left">
-                <div>(${opd.age})${opd.patient_name} (${opd.age}/${opd.gender?.toLowerCase()})</div>
+                <div>(${opd.sr_no ? String(opd.sr_no).padStart(2, "0") : (opd.id ? String(opd.id).padStart(2, "0") : "01")}) ${opd.patient_name} (${opd.age}/${opd.gender?.toLowerCase()})</div>
                 <div>${opd.mobile_no}</div>
               </div>
               <div class="header-right">
