@@ -209,7 +209,7 @@ const OpdPrescription = () => {
             width: 100% !important;
             max-width: 100% !important;
             margin: 0 !important;
-            padding: 8mm 15mm !important;
+            padding: 8mm 25mm !important;
           }
         }
 
@@ -280,7 +280,7 @@ const OpdPrescription = () => {
       </div>
 
       {/* ===== PRESCRIPTION CONTENT ===== */}
-      <div className="prescription-content bg-white shadow-sm border rounded-xl p-6 print:shadow-none print:border-none print:rounded-none flex flex-col print:min-h-[297mm] min-h-[900px]">
+      <div className="prescription-content bg-white shadow-sm border rounded-xl p-8 md:px-12 md:py-8 print:shadow-none print:border-none print:rounded-none flex flex-col print:min-h-[297mm] min-h-[900px]">
         <div style={{ height: "140pt" }} />
         {/* 1. PATIENT HEADER BOX */}
         <div className="border border-black rounded-xl p-4 mb-4">

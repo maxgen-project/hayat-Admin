@@ -287,7 +287,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
       {/* Next Visit Section */}
       <div>
         <div className="flex items-start gap-4 mb-3">
-          <h4 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Next Visit</h4>
+          <h4 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Next Visit</h4>
           <div className="flex-1 flex gap-3">
             <div className="relative flex-1">
               <input
@@ -307,7 +307,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                   }
                 }}
                 onBlur={() => setTimeout(() => setShowVisitSuggestions(false), 200)}
-                className="w-full px-3 py-2.5 border rounded-md text-sm focus:ring-2 focus:ring-blue-500/20 outline-none"
+                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
               />
 
               {showVisitSuggestions && visitSuggestions.length > 0 && (
@@ -376,7 +376,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
       {/* Notes Section */}
       <div>
         <div className="flex items-start gap-4 mb-3">
-          <h4 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Notes</h4>
+          <h4 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Notes</h4>
           <div className="flex-1 flex gap-3">
             <div className="relative flex-1">
               <input
@@ -388,7 +388,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                 onFocus={() => noteForm.opinion_name && handleNoteSearch(noteForm.opinion_name)}
                 onBlur={() => setTimeout(() => setShowNoteDropdown(false), 200)}
                 onKeyDown={handleNoteKeyDown}
-                className="w-full px-3 py-2.5 border rounded-md text-sm"
+                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
               />
 
               {showNoteDropdown && noteSearchResults.length > 0 && (
@@ -422,10 +422,10 @@ const AdviceForm = ({ control, watch, setValue }) => {
             <button
               type="button"
               onClick={addNote}
-              className="bg-blue-600 text-white rounded-md px-4 py-2.5 hover:bg-blue-700 text-sm font-medium flex items-center gap-2 whitespace-nowrap"
+              className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              title="Add Note"
             >
-              <Plus size={16} />
-              Add
+              <Plus size={18} />
             </button>
           </div>
         </div>

@@ -51,34 +51,34 @@ const AddOpdVisit = ({ opdId: opdIdProp, patientName: patientNameProp, prefillDa
       }
 
       if (latestVisit) {
-        // Prefill with latest visit data
+        // Prefill ONLY past history, diagnosis, and rx (given_medicine) from latest visit; keep rest blank for new visit
         setPrefillData({
           opd_data: parseInt(opdId),
-          chief_complaints: latestVisit.chief_complaints || [],
-          vitals: latestVisit.vitals || {},
-          examination: latestVisit.examination || {},
+          chief_complaints: [],
+          vitals: {},
+          examination: {},
           past_history: latestVisit.past_history || [],
           diagnosis_detail: latestVisit.diagnosis_detail || [],
           given_medicine: latestVisit.given_medicine || [],
-          adviced: latestVisit.adviced || [],
-          Note: latestVisit.Note || [],
-          suggested_diet: latestVisit.suggested_diet || [],
-          nextVisit: latestVisit.nextVisit || [],
+          adviced: [],
+          Note: [],
+          suggested_diet: [],
+          nextVisit: [],
         });
       } else {
-        // Prefill with baseline OPD registration data or empty
+        // Prefill ONLY past history, diagnosis, and rx (given_medicine) from baseline OPD data or empty; keep rest blank for new visit
         setPrefillData({
           opd_data: parseInt(opdId),
-          chief_complaints: opdData.chief_complaints || [],
-          vitals: opdData.vitals || {},
-          examination: opdData.examination || {},
-          past_history: opdData.past_history || [],
-          diagnosis_detail: opdData.diagnosis_detail || [],
-          given_medicine: opdData.given_medicine || [],
-          adviced: opdData.adviced || [],
-          Note: opdData.Note || [],
-          suggested_diet: opdData.suggested_diet || [],
-          nextVisit: opdData.nextVisit || [],
+          chief_complaints: [],
+          vitals: {},
+          examination: {},
+          past_history: opdData?.past_history || [],
+          diagnosis_detail: opdData?.diagnosis_detail || [],
+          given_medicine: opdData?.given_medicine || [],
+          adviced: [],
+          Note: [],
+          suggested_diet: [],
+          nextVisit: [],
         });
       }
     } catch (error) {

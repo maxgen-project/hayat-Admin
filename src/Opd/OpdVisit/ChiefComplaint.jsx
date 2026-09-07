@@ -160,13 +160,13 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
   };
 
   return (
-    <div>
+    <div className="border-b pb-4">
       {/* Add Complaint Form - Inline title + fields */}
       <div className="flex items-start gap-4 mb-4">
-        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]"> </h3>
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Complaints</h3>
+        <div className="flex-1 flex gap-3 items-center">
           {/* Complaint Input */}
-          <div className="relative md:col-span-2">
+          <div className="relative flex-1">
             <input
               ref={complaintInputRef}
               type="text"
@@ -176,7 +176,7 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
               onFocus={() => handleComplaintSearch(addForm.complaint_name || '')}
               onBlur={() => setTimeout(() => setShowComplaintDropdown(false), 200)}
               onKeyDown={handleComplaintKeyDown}
-              className="w-full px-3 py-2.5 border rounded-md text-sm"
+              className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
             />
 
             {showComplaintDropdown && searchResults.length > 0 && (
@@ -208,10 +208,10 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
           <button
             type="button"
             onClick={addComplaint}
-            className="bg-blue-600 text-white rounded-md px-4 py-2.5 hover:bg-blue-700 text-sm font-medium flex items-center justify-center gap-2"
+            className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            title="Add Complaint"
           >
-            <Plus size={16} />
-            Add Complaint
+            <Plus size={18} />
           </button>
         </div>
       </div>

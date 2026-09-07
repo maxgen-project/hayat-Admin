@@ -33,7 +33,7 @@ const ExaminationForm = ({ control }) => {
     <div className="border-b pb-4">
       {/* All fields in one row - Inline title + fields */}
       <div className="flex items-start gap-4">
-        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Examination</h3>
+        <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Examination</h3>
 
         <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-3">
         {fields.map((field, index) => (
@@ -50,7 +50,7 @@ const ExaminationForm = ({ control }) => {
                   {...controllerField}
                   ref={el => inputRefs.current[index] = el}
                   type="text"
-                  className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+                  className="w-full px-3 py-1.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm font-semibold transition-colors"
                   placeholder={field.placeholder}
                   onKeyDown={(e) => handleKeyPress(e, index)}
                 />

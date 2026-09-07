@@ -321,7 +321,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
       {/* Diet Section */}
       <div>
         <div className="flex items-start gap-4 mb-3">
-          <h4 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Add Diet</h4>
+          <h4 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Add Diet</h4>
           <div className="flex-1 flex gap-3">
             <div className="relative flex-1">
               <input
@@ -333,7 +333,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
                 onFocus={() => newDietName && handleDietSearch(newDietName)}
                 onBlur={() => setTimeout(() => setShowDietDropdown(false), 200)}
                 onKeyDown={handleDietKeyDown}
-                className="w-full px-3 py-2.5 border rounded-md text-sm"
+                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
               />
 
               {showDietDropdown && dietSearchResults.length > 0 && (
@@ -367,10 +367,10 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
             <button
               type="button"
               onClick={addNewDiet}
-              className="bg-blue-600 text-white rounded-md px-4 py-2.5 hover:bg-blue-700 text-sm font-medium flex items-center gap-2 whitespace-nowrap"
+              className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              title="Add Diet"
             >
-              <Plus size={16} />
-              Add
+              <Plus size={18} />
             </button>
           </div>
         </div>
@@ -407,7 +407,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
       {/* Advice Section */}
       <div>
         <div className="flex items-start gap-4 mb-3">
-          <h4 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Advice</h4>
+          <h4 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Advice</h4>
           <div className="flex-1 flex gap-3">
             <div className="relative flex-1">
               <input
@@ -419,7 +419,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
                 onFocus={() => adviceForm.opinion_name && handleAdviceSearch(adviceForm.opinion_name)}
                 onBlur={() => setTimeout(() => setShowAdviceDropdown(false), 200)}
                 onKeyDown={handleAdviceKeyDown}
-                className="w-full px-3 py-2.5 border rounded-md text-sm"
+                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
               />
 
               {showAdviceDropdown && adviceSearchResults.length > 0 && (
@@ -453,10 +453,10 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
             <button
               type="button"
               onClick={addAdvice}
-              className="bg-blue-600 text-white rounded-md px-4 py-2.5 hover:bg-blue-700 text-sm font-medium flex items-center gap-2 whitespace-nowrap"
+              className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              title="Add Advice"
             >
-              <Plus size={16} />
-              Add
+              <Plus size={18} />
             </button>
           </div>
         </div>

@@ -90,7 +90,7 @@ export default function OpdVitalsUpdate({ id, data, onUpdate }) {
       </div>
 
       {/* All Vitals - Single Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-6 gap-3">
 
         {/* BP */}
         <div className="min-w-0">

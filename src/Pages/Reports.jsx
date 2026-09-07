@@ -89,13 +89,19 @@ let fitnessPDFHtml = (data)=>{
               size: A4;
             }
             
-            body, html, main, div, section { 
+            body, html, main, #root { 
               background: white !important; 
               margin: 0 !important; 
               padding: 0 !important;
               color: black !important;
               overflow: visible !important; /* Prevents scrollbars in print */
               height: auto !important;
+            }
+
+            .top-spacer {
+              height: 150pt !important;
+              min-height: 150pt !important;
+              display: block !important;
             }
   
             ::-webkit-scrollbar {
@@ -112,7 +118,7 @@ let fitnessPDFHtml = (data)=>{
               width: 210mm !important;
               min-height: 297mm !important;
               margin: 0 auto !important;
-              padding-top: 1.5cm !important;
+              padding-top: 0 !important;
               padding-left: 2.5cm !important;
               padding-right: 1.5cm !important;
               padding-bottom: 1.5cm !important;
@@ -180,6 +186,7 @@ let fitnessPDFHtml = (data)=>{
         {/* Control Bar */}
         
         <div className="certificate-container w-full max-w-[850px] bg-white shadow-lg overflow-hidden p-4 md:p-8 scrollbar-hide">
+          <div className="top-spacer" style={{ height: "150pt", minHeight: "150pt" }} />
           <table className="table-certificate">
             <colgroup>
               <col className="col-label" />

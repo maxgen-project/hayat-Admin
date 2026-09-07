@@ -34,10 +34,10 @@ function OpdVisit() {
   return (
     <div>
       <div className="flex justify-between">
-        <h2 className="text-2xl font-semibold mb-4">OPD Visit Pad</h2>
+        {/* <h2 className="text-2xl font-semibold mb-4">OPD Visit Pad</h2> */}
         <button
           onClick={() => navigate(-1)}
-          className=" mb-4 border rounded-full py-1 px-4"
+          className=" mb-4 ml-auto border rounded-full py-1 px-4"
         >
           Back
         </button>

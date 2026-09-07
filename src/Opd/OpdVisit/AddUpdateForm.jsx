@@ -179,19 +179,10 @@ const OpdVisitForm = ({
     <div className="max-w-5xl">
       <div className="bg-white rounded-lg shadow border">
 
-        <div className="border-b p-4 flex justify-between items-center">
-          <h2 className="text-xl font-bold text-gray-800 uppercase">
-            {isEdit ? 'Edit OPD Visit' : (patientName || 'New OPD Visit')}
-          </h2>
-        </div>
 
         <div className="p-4">
           <form onSubmit={handleSubmit(onSubmitForm)} className="space-y-5">
 
-            {/* OPD ID */}
-            <div className="font-bold text-xl">
-              #{opdId || initialData?.opd_data}
-            </div>
 
             <Controller
               name="opd_data"
@@ -206,7 +197,7 @@ const OpdVisitForm = ({
             <ExaminationForm control={control} />
             <HistoryForm control={control} watch={watch} setValue={setValue} />
             <DiagnosisForm control={control} watch={watch} setValue={setValue} />
-            
+
             <MedicationsForm control={control} watch={watch} setValue={setValue} />
             <AdviceForm control={control} watch={watch} setValue={setValue} />
             <DietForm control={control} watch={watch} setValue={setValue} />
@@ -233,7 +224,7 @@ const OpdVisitForm = ({
                 Cancel
               </button>
 
-               <button
+              <button
                 type="submit"
                 disabled={loading}
                 data-print-btn="true"

@@ -22,6 +22,11 @@ const PRINT_STYLES = `
     margin: 0 auto;
     box-sizing: border-box;
   }
+  .top-spacer { 
+    height: 150pt !important; 
+    min-height: 150pt !important; 
+    display: block !important; 
+  }
   .table-certificate {
     width: 100%;
     border-collapse: collapse;
@@ -96,6 +101,7 @@ const generatePrintContent = (data) => {
       </head>
       <body>
         <div class="page-container">
+          <div class="top-spacer"></div>
           <table class="table-certificate">
             <colgroup>
               <col style="width: 25%;" />

@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Controller } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
-import { medicine, createMedicine } from '../../services/ipd.services';
+import { medicine, createMedicine } from '../../services/opd.services';
 
 const MedicationsForm = ({ control, watch, setValue }) => {
   const medications = watch('given_medicine') || [];
@@ -49,6 +49,28 @@ const MedicationsForm = ({ control, watch, setValue }) => {
   const medicineInputRef = useRef(null);
   const quantityInputRef = useRef(null);
   const dosageInputRef = useRef(null);
+  const dropdownRef = useRef(null);
+
+  // Auto-scroll the active option into view during keyboard navigation
+  useEffect(() => {
+    if (showMedicineDropdown && medicineHighlightIndex >= 0 && dropdownRef.current) {
+      const container = dropdownRef.current;
+      const activeItem = container.children[medicineHighlightIndex];
+
+      if (activeItem) {
+        const itemTop = activeItem.offsetTop;
+        const itemBottom = itemTop + activeItem.offsetHeight;
+        const containerTop = container.scrollTop;
+        const containerBottom = containerTop + container.clientHeight;
+
+        if (itemTop < containerTop) {
+          container.scrollTop = itemTop;
+        } else if (itemBottom > containerBottom) {
+          container.scrollTop = itemBottom - container.clientHeight;
+        }
+      }
+    }
+  }, [medicineHighlightIndex, showMedicineDropdown]);
 
   useEffect(() => {
     fetchMedicineList();
@@ -57,8 +79,13 @@ const MedicationsForm = ({ control, watch, setValue }) => {
   const fetchMedicineList = async () => {
     try {
       setLoading(true);
-      const data = await medicine();
-      setMedicineList(Array.isArray(data) ? data : []);
+      const res = await medicine("All");
+      let data = [];
+      if (Array.isArray(res)) data = res;
+      else if (Array.isArray(res?.data)) data = res.data;
+      else if (Array.isArray(res?.results)) data = res.results;
+
+      setMedicineList(data);
     } catch (error) {
       console.error('Error fetching medicines:', error);
       setMedicineList([]);
@@ -77,9 +104,10 @@ const MedicationsForm = ({ control, watch, setValue }) => {
     setMedicineHighlightIndex(-1);
 
     if (value.trim()) {
-      const filtered = medicineList.filter(m =>
-        (m?.medicine_name || '').toLowerCase().includes(value.toLowerCase())
-      );
+      const searchTerm = value.toLowerCase();
+      const filtered = medicineList
+        .filter(m => (m?.medicine_name || '').toLowerCase().includes(searchTerm))
+        .slice(0, 50);
       setSearchResults(filtered);
       setShowMedicineDropdown(true);
     } else {
@@ -259,133 +287,138 @@ const MedicationsForm = ({ control, watch, setValue }) => {
     <div>
       {/* Add Medication Form - Inline title + fields */}
       <div className="flex items-start gap-4 mb-4">
-        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">RX:</h3>
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-3">
-          {/* Medicine Input */}
-          <div className="relative">
-            <input
-              ref={medicineInputRef}
-              type="text"
-              placeholder="Type medicine name"
-              value={addForm.medicine_name}
-              onChange={(e) => handleMedicineSearch(e.target.value)}
-              onFocus={() => addForm.medicine_name && handleMedicineSearch(addForm.medicine_name)}
-              onBlur={() => setTimeout(() => setShowMedicineDropdown(false), 200)}
-              onKeyDown={handleMedicineKeyDown}
-              className="w-full px-3 py-2.5 border rounded-md text-sm"
-            />
+        <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">RX:</h3>
+        <div className="flex-1 flex gap-3 items-center">
+          <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-3">
+            {/* Medicine Input */}
+            <div className="relative">
+              <input
+                ref={medicineInputRef}
+                type="text"
+                placeholder="Type medicine name"
+                value={addForm.medicine_name}
+                onChange={(e) => handleMedicineSearch(e.target.value)}
+                onFocus={() => addForm.medicine_name && handleMedicineSearch(addForm.medicine_name)}
+                onBlur={() => setTimeout(() => setShowMedicineDropdown(false), 200)}
+                onKeyDown={handleMedicineKeyDown}
+                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+              />
 
-            {showMedicineDropdown && searchResults.length > 0 && (
-              <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
-                {searchResults.map((m, index) => (
-                  <div
-                    key={m.id}
-                    onMouseDown={() => selectMedicine(m)}
-                    onMouseEnter={() => setMedicineHighlightIndex(index)}
-                    className={`px-4 py-2 cursor-pointer border-b ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                  >
-                    <div className="font-medium text-sm">{m.medicine_name}</div>
-                    {(m.brand_name || m.composition) && (
-                      <div className="text-xs text-gray-500 mt-1">
-                        {m.brand_name && <span>Brand: {m.brand_name}</span>}
-                        {m.composition && <span> • Composition: {m.composition}</span>}
-                        {m.dosage && <span> • Dosage: {m.dosage}</span>}
-                      </div>
-                    )}
-                  </div>
-                ))}
+              {showMedicineDropdown && searchResults.length > 0 && (
                 <div
-                  onMouseDown={() => setShowMedicineDropdown(false)}
-                  onMouseEnter={() => setMedicineHighlightIndex(searchResults.length)}
-                  className={`px-4 py-2 cursor-pointer border-t ${medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                  ref={dropdownRef}
+                  className="absolute z-20 w-full md:w-[calc(400%+2.25rem)] mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto"
                 >
-                  <div className="font-medium text-sm text-emerald-600">
-                    Or create new: "{addForm.medicine_name}"
+                  {searchResults.map((m, index) => (
+                    <div
+                      key={m.id}
+                      onMouseDown={() => selectMedicine(m)}
+                      onMouseEnter={() => setMedicineHighlightIndex(index)}
+                      className={`px-4 py-2 cursor-pointer border-b ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    >
+                      <div className="font-medium text-sm">{m.medicine_name}</div>
+                      {(m.brand_name || m.composition) && (
+                        <div className="text-xs text-gray-500 mt-1">
+                          {m.brand_name && <span>Brand: {m.brand_name}</span>}
+                          {m.composition && <span> • Composition: {m.composition}</span>}
+                          {m.dosage && <span> • Dosage: {m.dosage}</span>}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  <div
+                    onMouseDown={() => setShowMedicineDropdown(false)}
+                    onMouseEnter={() => setMedicineHighlightIndex(searchResults.length)}
+                    className={`px-4 py-2 cursor-pointer border-t ${medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                  >
+                    <div className="font-medium text-sm text-emerald-600">
+                      Or create new: "{addForm.medicine_name}"
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
 
-          {/* Quantity Input */}
-          <div>
-            <input
-              ref={quantityInputRef}
-              type="number"
-              placeholder="Quantity"
-              value={addForm.quantity}
-              onChange={(e) => setAddForm(prev => ({
-                ...prev,
-                quantity: e.target.value
-              }))}
-              onKeyPress={handleKeyPress}
-              className="w-full px-3 py-2.5 border rounded-md text-sm"
-            />
-          </div>
+            {/* Quantity Input */}
+            <div>
+              <input
+                ref={quantityInputRef}
+                type="number"
+                placeholder="Quantity"
+                value={addForm.quantity}
+                onChange={(e) => setAddForm(prev => ({
+                  ...prev,
+                  quantity: e.target.value
+                }))}
+                onKeyPress={handleKeyPress}
+                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+              />
+            </div>
 
-          {/* Dosage Input with Dropdown */}
-          <div className="relative">
-            <input
-              ref={dosageInputRef}
-              type="text"
-              placeholder="Select dosage"
-              value={addForm.doses}
-              onChange={(e) => {
-                setAddForm(prev => ({ ...prev, doses: e.target.value }));
-                setShowDosageDropdown(true);
-              }}
-              onFocus={() => {
-                setShowDosageDropdown(true);
-                setDosageHighlightIndex(-1);
-              }}
-              onBlur={() => setTimeout(() => setShowDosageDropdown(false), 200)}
-              onKeyDown={handleDosageKeyDown}
-              className="w-full px-3 py-2.5 border rounded-md text-sm"
-            />
+            {/* Dosage Input with Dropdown */}
+            <div className="relative">
+              <input
+                ref={dosageInputRef}
+                type="text"
+                placeholder="Select dosage"
+                value={addForm.doses}
+                onChange={(e) => {
+                  setAddForm(prev => ({ ...prev, doses: e.target.value }));
+                  setShowDosageDropdown(true);
+                }}
+                onFocus={() => {
+                  setShowDosageDropdown(true);
+                  setDosageHighlightIndex(-1);
+                }}
+                onBlur={() => setTimeout(() => setShowDosageDropdown(false), 200)}
+                onKeyDown={handleDosageKeyDown}
+                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+              />
 
-            {showDosageDropdown && (
-              <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
-                {dosageOptions.map((option, index) => (
-                  <div
-                    key={option.value}
-                    onMouseDown={() => {
-                      setAddForm(prev => ({ ...prev, doses: option.value }));
-                      setShowDosageDropdown(false);
-                    }}
-                    onMouseEnter={() => setDosageHighlightIndex(index)}
-                    className={`px-4 py-2 cursor-pointer border-b ${dosageHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                  >
-                    <div className="font-medium text-sm">{option.label}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+              {showDosageDropdown && (
+                <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+                  {dosageOptions.map((option, index) => (
+                    <div
+                      key={option.value}
+                      onMouseDown={() => {
+                        setAddForm(prev => ({ ...prev, doses: option.value }));
+                        setShowDosageDropdown(false);
+                      }}
+                      onMouseEnter={() => setDosageHighlightIndex(index)}
+                      className={`px-4 py-2 cursor-pointer border-b ${dosageHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    >
+                      <div className="font-medium text-sm">{option.label}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
-          {/* Intake Type Dropdown */}
-          <div>
-            <select
-              value={addForm.intake_type}
-              onChange={(e) => setAddForm(prev => ({
-                ...prev,
-                intake_type: e.target.value
-              }))}
-              className="w-full px-3 py-2.5 border rounded-md text-sm"
-            >
-              <option value="After Meal">After Meal</option>
-              <option value="Before Meal">Before Meal</option>
-              <option value="With Meal">With Meal</option>
-            </select>
+            {/* Intake Type Dropdown */}
+            <div>
+              <select
+                value={addForm.intake_type}
+                onChange={(e) => setAddForm(prev => ({
+                  ...prev,
+                  intake_type: e.target.value
+                }))}
+                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+              >
+                <option value="After Meal">After Meal</option>
+                <option value="Before Meal">Before Meal</option>
+                <option value="With Meal">With Meal</option>
+              </select>
+            </div>
           </div>
 
           {/* Add Button */}
           <button
             type="button"
             onClick={addMedication}
-            className="bg-blue-600 text-white rounded-md px-4 py-2.5 hover:bg-blue-700 text-sm font-medium flex items-center justify-center gap-2"
+            className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            title="Add Medication"
           >
-            <Plus size={16} />
-            Add Medication
+            <Plus size={18} />
           </button>
         </div>
       </div>
