@@ -156,7 +156,14 @@ export default function Login() {
         {/* ============ LOGIN VIEW ============ */}
         {view === "login" && (
           <>
-            <h1 className="text-2xl font-bold text-gray-800 text-center">Admin Login</h1>
+            <div className="flex flex-col items-center justify-center mb-2">
+              <img
+                src="/logo.jpeg"
+                alt="Logo"
+                className="w-16 h-16 object-cover rounded-xl shadow-sm border border-gray-200 p-0.5 bg-white mb-2"
+              />
+              <h1 className="text-2xl font-bold text-gray-800 text-center">Admin Login</h1>
+            </div>
 
             {error && (
               <div className="mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded">

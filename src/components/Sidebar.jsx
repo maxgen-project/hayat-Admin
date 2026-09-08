@@ -71,15 +71,21 @@ export default function Sidebar({ open = false, onClose }) {
 
       {/* Sidebar */}
       <div
-        className={`w-40 bg-indigo-800 text-white flex flex-col md:sticky md:top-0 md:h-screen md:translate-x-0 fixed inset-y-0 left-0 z-50 transform transition-transform duration-200 print:hidden print-hidden ${open ? "translate-x-0" : "-translate-x-full"
+        style={{ backgroundColor: "#0141a2" }}
+        className={`w-40 text-white flex flex-col md:sticky md:top-0 md:h-screen md:translate-x-0 fixed inset-y-0 left-0 z-50 transform transition-transform duration-200 print:hidden print-hidden ${open ? "translate-x-0" : "-translate-x-full"
           }`}
       >
         {/* Header */}
-        <div className="h-14 flex flex-col items-center justify-center border-b border-indigo-700 px-2 text-center shrink-0">
-          <h1 className="text-sm font-bold capitalize truncate max-w-full">
+        <div className="pt-2.5 pb-1.5 flex flex-col items-center justify-center border-b border-white/10 px-2 text-center shrink-0">
+          <img
+            src="/sidebar_logo.jpeg"
+            alt="Logo"
+            className="w-[115px] h-auto max-h-10 object-contain mb-1"
+          />
+          <h1 className="text-xs font-bold capitalize truncate max-w-full leading-tight">
             {role || "User"}
           </h1>
-          <span className="text-[10px] text-indigo-300">Admin Panel</span>
+          <span className="text-[10px] text-blue-200">Admin Panel</span>
         </div>
 
         {/* Menu */}
@@ -92,8 +98,8 @@ export default function Sidebar({ open = false, onClose }) {
                 to={item.path}
                 className={({ isActive }) =>
                   `flex items-center gap-2 px-2.5 py-2 rounded-md transition text-xs font-medium ${isActive
-                    ? "bg-indigo-900 shadow-md font-semibold"
-                    : "hover:bg-indigo-700"
+                    ? "bg-black/25 shadow-md font-semibold text-white"
+                    : "hover:bg-white/10 text-blue-50"
                   }`
                 }
                 onClick={onClose}
@@ -106,14 +112,14 @@ export default function Sidebar({ open = false, onClose }) {
         </nav>
 
         {/* Logout */}
-        <div className="p-2 border-t border-indigo-700 shrink-0">
+        <div className="p-2 border-t border-white/15 shrink-0">
           <button
             onClick={() => {
               clearAuth();
               navigate("/login", { replace: true });
               onClose?.();
             }}
-            className="w-full text-left px-2.5 py-2 rounded-md hover:bg-indigo-700 transition text-xs font-medium flex items-center gap-2"
+            className="w-full text-left px-2.5 py-2 rounded-md hover:bg-white/10 transition text-xs font-medium flex items-center gap-2 text-blue-50"
           >
             Logout
           </button>

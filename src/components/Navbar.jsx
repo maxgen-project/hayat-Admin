@@ -18,6 +18,11 @@ export default function Navbar({ onMenuClick }) {
             <Menu size={22} />
           </button>
 
+          <img
+            src="/logo.jpeg"
+            alt="Logo"
+            className="h-9 w-9 object-cover rounded-md border border-gray-200 shadow-sm"
+          />
           <h2 className="text-lg sm:text-2xl font-semibold text-gray-800 truncate">
             Admin Panel
           </h2>

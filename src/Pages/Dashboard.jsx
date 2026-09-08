@@ -23,33 +23,33 @@ export default function Dashboard() {
     ipd: 0,
   });
 
-  useEffect(()=>{
-   async function fetchCounts() {
-  try {
-    setLoading(true);
+  useEffect(() => {
+    async function fetchCounts() {
+      try {
+        setLoading(true);
 
-    const data = await getDashboardAnalytics();
+        const data = await getDashboardAnalytics();
 
-    setCounts({
-      doctors: data.doctors,
-      staff: data.staff,
-      labs: data.lab_forms,
-      services: data.services,
-      medicines: data.medicines,
-      beds: data.beds,
-      staffTransactions: data.staff_transactions,
-      certificates: data.certificates,
-      opd: data.opd,
-      ipd: data.ipd,
-    });
-  } catch (error) {
-    console.error("Error fetching dashboard analytics:", error);
-  } finally {
-    setLoading(false);
-  }
-}
+        setCounts({
+          doctors: data.doctors,
+          staff: data.staff,
+          labs: data.lab_forms,
+          services: data.services,
+          medicines: data.medicines,
+          beds: data.beds,
+          staffTransactions: data.staff_transactions,
+          certificates: data.certificates,
+          opd: data.opd,
+          ipd: data.ipd,
+        });
+      } catch (error) {
+        console.error("Error fetching dashboard analytics:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
     fetchCounts();
-  },[])
+  }, [])
 
 
   // 🔐 Redirect if not logged in
