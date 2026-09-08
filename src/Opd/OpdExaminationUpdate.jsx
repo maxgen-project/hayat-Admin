@@ -159,7 +159,7 @@ export default function OpdExaminationUpdate({ id }) {
               }
               onKeyDown={(e) => handleKeyDown(e, 'cvs')}
               placeholder={placeholders.RS}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
               autoFocus
             />
           </div>
@@ -178,7 +178,7 @@ export default function OpdExaminationUpdate({ id }) {
               }
               onKeyDown={(e) => handleKeyDown(e, 'cns')}
               placeholder={placeholders.CVS}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
             />
           </div>
 
@@ -196,7 +196,7 @@ export default function OpdExaminationUpdate({ id }) {
               }
               onKeyDown={(e) => handleKeyDown(e, 'pa')}
               placeholder={placeholders.CNS}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
             />
           </div>
 
@@ -214,7 +214,7 @@ export default function OpdExaminationUpdate({ id }) {
               }
               onKeyDown={(e) => handleKeyDown(e, 'opinion')}
               placeholder={placeholders.PA}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
             />
           </div>
 
@@ -232,7 +232,7 @@ export default function OpdExaminationUpdate({ id }) {
               }
               onKeyDown={(e) => handleKeyDown(e, 'save')}
               placeholder={placeholders.opinion}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm font-semibold"
+              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
             />
           </div>
         </div>

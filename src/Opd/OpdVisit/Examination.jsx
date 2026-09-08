@@ -50,7 +50,7 @@ const ExaminationForm = ({ control }) => {
                   {...controllerField}
                   ref={el => inputRefs.current[index] = el}
                   type="text"
-                  className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs font-semibold transition-colors"
+                  className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-[11px] font-semibold transition-colors"
                   placeholder={field.placeholder}
                   onKeyDown={(e) => handleKeyPress(e, index)}
                 />

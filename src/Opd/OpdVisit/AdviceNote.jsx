@@ -311,12 +311,12 @@ const AdviceForm = ({ control, watch, setValue }) => {
               />
 
               {showVisitSuggestions && visitSuggestions.length > 0 && (
-                <div className="absolute z-30 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+                <div className="absolute z-30 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                   {visitSuggestions.map((s, i) => (
                     <div
                       key={i}
                       onMouseDown={() => handleVisitSelect(s)}
-                      className="px-3 py-1.5 hover:bg-blue-50 cursor-pointer border-b last:border-0 font-medium text-xs"
+                      className="px-2 py-0.5 hover:bg-blue-50 cursor-pointer font-medium text-[11px]"
                     >
                       {s.text}
                     </div>
@@ -339,10 +339,10 @@ const AdviceForm = ({ control, watch, setValue }) => {
                 ).toISOString().split('T')[0] : '';
 
               return (
-                <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2 py-0.5 shadow-sm">
+                <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
                   <div className="flex items-center gap-1.5 leading-tight">
-                    <span className="text-xs font-black text-blue-950 uppercase">Next Visit: {visit.visit}</span>
-                    <span className="text-[10px] text-blue-800 font-extrabold">({visit.datetime})</span>
+                    <span className="text-[11px] font-bold text-blue-950 uppercase">Next Visit: {visit.visit}</span>
+                    <span className="text-[10px] text-blue-800 font-bold">({visit.datetime})</span>
                   </div>
 
                   <button
@@ -392,7 +392,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
               />
 
               {showNoteDropdown && noteSearchResults.length > 0 && (
-                <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+                <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                   {noteSearchResults.map((o, index) => {
                     const opinionName = o?.opinion_name || o?.name || 'Unknown';
                     return (
@@ -400,18 +400,18 @@ const AdviceForm = ({ control, watch, setValue }) => {
                         key={o.id}
                         onMouseDown={() => selectNote(o)}
                         onMouseEnter={() => setNoteHighlightIndex(index)}
-                        className={`px-3 py-1.5 cursor-pointer border-b ${noteHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                        className={`px-2 py-0.5 cursor-pointer ${noteHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                       >
-                        <div className="font-medium text-xs">{opinionName}</div>
+                        <div className="font-medium text-[11px]">{opinionName}</div>
                       </div>
                     );
                   })}
                   <div
                     onMouseDown={() => setShowNoteDropdown(false)}
                     onMouseEnter={() => setNoteHighlightIndex(noteSearchResults.length)}
-                    className={`px-3 py-1.5 cursor-pointer border-t ${noteHighlightIndex === noteSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                    className={`px-2 py-0.5 cursor-pointer border-t border-gray-100 ${noteHighlightIndex === noteSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                   >
-                    <div className="font-medium text-xs text-emerald-600">
+                    <div className="font-medium text-[11px] text-emerald-600">
                       Or create new: "{noteForm.opinion_name}"
                     </div>
                   </div>
@@ -438,10 +438,10 @@ const AdviceForm = ({ control, watch, setValue }) => {
               const opinionName = opinionItem?.opinion_name || item.opinion_details_data.opinion_name || 'Unknown Note';
 
               return (
-                <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2 py-0.5 shadow-sm">
-                  <span className="font-black text-blue-950 text-xs">{opinionName}</span>
+                <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
+                  <span className="font-bold text-blue-950 text-[11px]">{opinionName}</span>
                   {item.datetime && (
-                    <span className="text-blue-800 text-[10px] font-extrabold">({item.datetime})</span>
+                    <span className="text-blue-800 text-[10px] font-bold">({item.datetime})</span>
                   )}
 
                   <div className="hidden">

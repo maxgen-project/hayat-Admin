@@ -17,6 +17,7 @@ export default function Lab() {
   const [fieldErrors, setFieldErrors] = useState({ mobile_no: "", });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [viewingLab, setViewingLab] = useState(null);

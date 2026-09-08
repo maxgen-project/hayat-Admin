@@ -180,23 +180,23 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
             />
 
             {showComplaintDropdown && searchResults.length > 0 && (
-              <div className="absolute z-20 w-full mt-0.5 bg-white border rounded shadow-lg max-h-60 overflow-auto">
+              <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-60 overflow-auto">
                 {searchResults.map((c, index) => (
                   <div
                     key={c.id}
                     onMouseDown={() => selectComplaint(c)}
                     onMouseEnter={() => setComplaintHighlightIndex(index)}
-                    className={`px-3 py-1 cursor-pointer border-b ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2 py-0.5 cursor-pointer ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-xs">{c.name}</div>
+                    <div className="font-medium text-[11px]">{c.name}</div>
                   </div>
                 ))}
                 <div
                   onMouseDown={() => setShowComplaintDropdown(false)}
                   onMouseEnter={() => setComplaintHighlightIndex(searchResults.length)}
-                  className={`px-3 py-1 cursor-pointer border-t ${complaintHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                  className={`px-2 py-0.5 cursor-pointer border-t border-gray-100 ${complaintHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                 >
-                  <div className="font-medium text-xs text-emerald-600">
+                  <div className="font-medium text-[11px] text-emerald-600">
                     Or create new: "{addForm.complaint_name}"
                   </div>
                 </div>
@@ -235,10 +235,10 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
               return (
                 <div
                   key={index}
-                  className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2.5 py-1 shadow-sm"
+                  className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
                 >
                   {/* Text */}
-                  <span className="font-black text-blue-950 text-xs uppercase">
+                  <span className="font-bold text-blue-950 text-[11px] uppercase">
                     {complaintName}
                   </span>
 

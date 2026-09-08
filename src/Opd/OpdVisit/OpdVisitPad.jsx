@@ -269,24 +269,27 @@ const VisitPad = ({ opdId }) => {
 
               {selectedVisit.chief_complaints?.length > 0 && (
                 <CompactCard title="Complaints" icon={AlertCircle}>
-                  <div className="space-y-1">
+                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
                     {selectedVisit.chief_complaints?.map((complaint, index) => (
-                      <div key={index} className="text-xs">
+                      <span key={index} className="inline-flex items-center">
                         <span className="font-medium text-gray-700">
                           {complaint.complaints_data?.name}
                         </span>
                         {complaint.duration && (
-                          <span className="text-gray-500 ml-2">
+                          <span className="text-gray-500 ml-1">
                             ({complaint.duration})
                           </span>
                         )}
                         {complaint.optional &&
                           complaint.optional !== "No Opinion" && (
-                            <div className="text-[11px] text-gray-500 mt-0.5">
-                              {complaint.optional}
-                            </div>
+                            <span className="text-gray-500 ml-1">
+                              - {complaint.optional}
+                            </span>
                           )}
-                      </div>
+                        {index < selectedVisit.chief_complaints.length - 1 && (
+                          <span className="text-black font-bold mr-1">,</span>
+                        )}
+                      </span>
                     ))}
                   </div>
                 </CompactCard>
@@ -352,20 +355,22 @@ const VisitPad = ({ opdId }) => {
 
               {selectedVisit.diagnosis_detail?.length > 0 && (
                 <CompactCard title="Diagnosis" icon={FileText}>
-                  <div className="space-y-1">
+                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
                     {selectedVisit.diagnosis_detail.map(
                       (diagnosis, index) => (
-                        <div key={index} className="text-xs flex items-start">
-                          <span className="text-red-500 mr-1.5">•</span>
+                        <span key={index} className="inline-flex items-center">
                           <span className="font-medium text-gray-800">
                             {diagnosis.diagnosis_data?.diagnosis_name}
                           </span>
                           {diagnosis.duration && (
-                            <span className="text-gray-500 ml-2">
+                            <span className="text-gray-500 ml-1">
                               ({diagnosis.duration})
                             </span>
                           )}
-                        </div>
+                          {index < selectedVisit.diagnosis_detail.length - 1 && (
+                            <span className="text-black font-bold mr-1">,</span>
+                          )}
+                        </span>
                       ),
                     )}
                   </div>
@@ -410,17 +415,19 @@ const VisitPad = ({ opdId }) => {
 
               {selectedVisit.past_history?.length > 0 && (
                 <CompactCard title="Medical History" icon={History}>
-                  <div className="space-y-1">
+                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
                     {selectedVisit.past_history.map((history, index) => (
-                      <div
-                        key={index}
-                        className="flex justify-between items-center text-xs"
-                      >
-                        <span className="text-gray-800">{history.past_history_data?.name}</span>
-                        <span className="text-gray-500">
-                          {history.duration}
-                        </span>
-                      </div>
+                      <span key={index} className="inline-flex items-center">
+                        <span className="font-medium text-gray-800">{history.past_history_data?.name}</span>
+                        {history.duration && (
+                          <span className="text-gray-500 ml-1">
+                            ({history.duration})
+                          </span>
+                        )}
+                        {index < selectedVisit.past_history.length - 1 && (
+                          <span className="text-black font-bold mr-1">,</span>
+                        )}
+                      </span>
                     ))}
                   </div>
                 </CompactCard>
@@ -428,16 +435,21 @@ const VisitPad = ({ opdId }) => {
 
               {selectedVisit.adviced?.length > 0 && (
                 <CompactCard title="Advice" icon={ClipboardList}>
-                  <div className="space-y-1">
+                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
                     {selectedVisit.adviced.map((advice, index) => (
-                      <div key={index} className="text-xs">
-                        <div className="font-medium text-gray-800">
+                      <span key={index} className="inline-flex items-center">
+                        <span className="font-medium text-gray-800">
                           {advice.opinion_details_data?.opinion_name}
-                        </div>
-                        <div className="text-[11px] text-gray-500">
-                          {advice.datetime}
-                        </div>
-                      </div>
+                        </span>
+                        {advice.datetime && (
+                          <span className="text-gray-500 ml-1">
+                            ({advice.datetime})
+                          </span>
+                        )}
+                        {index < selectedVisit.adviced.length - 1 && (
+                          <span className="text-black font-bold mr-1">,</span>
+                        )}
+                      </span>
                     ))}
                   </div>
                 </CompactCard>
@@ -445,11 +457,16 @@ const VisitPad = ({ opdId }) => {
 
               <CompactCard title="Suggested Diet" icon={FileText}>
                 {selectedVisit.suggested_diet?.length > 0 ? (
-                  selectedVisit.suggested_diet.map((d, i) => (
-                    <div key={i} className="font-medium text-xs text-gray-800">
-                      • {d.name || "--"}
-                    </div>
-                  ))
+                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                    {selectedVisit.suggested_diet.map((d, i) => (
+                      <span key={i} className="inline-flex items-center">
+                        <span className="font-medium text-gray-800">{d.name || "--"}</span>
+                        {i < selectedVisit.suggested_diet.length - 1 && (
+                          <span className="text-black font-bold mr-1">,</span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
                 ) : (
                   <div className="text-xs text-gray-400 text-center py-1">
                     No diet recorded
@@ -459,12 +476,15 @@ const VisitPad = ({ opdId }) => {
 
               {selectedVisit.nextVisit?.length > 0 && (
                 <CompactCard title="Next Visit" icon={CalendarDays}>
-                  <div className="bg-blue-50 px-3 py-1.5 rounded border border-blue-100 flex items-center gap-3 text-xs">
+                  <div className="bg-blue-50 px-3 py-1.5 rounded border border-blue-100 flex flex-wrap items-center gap-x-1 text-xs">
                     {selectedVisit.nextVisit.map((visit, index) => (
-                      <div key={index} className="flex items-center gap-2">
+                      <span key={index} className="inline-flex items-center">
                         <span className="font-semibold text-blue-700">{visit.visit}</span>
-                        {visit.datetime && <span className="text-blue-600">({visit.datetime})</span>}
-                      </div>
+                        {visit.datetime && <span className="text-blue-600 ml-1">({visit.datetime})</span>}
+                        {index < selectedVisit.nextVisit.length - 1 && (
+                          <span className="text-black font-bold mr-1">,</span>
+                        )}
+                      </span>
                     ))}
                   </div>
                 </CompactCard>
@@ -536,7 +556,7 @@ const CompactCard = ({
     <div className={`px-2.5 py-1 flex justify-between items-center ${headerBg}`}>
       <div className="flex items-center">
         {Icon && <Icon className={`w-3.5 h-3.5 mr-1.5 ${headerBg.includes('text-white') ? 'text-white' : 'text-blue-600'}`} />}
-        <h3 className="text-xs font-black">{title}</h3>
+        <h3 className="text-xs font-bold">{title}</h3>
       </div>
       {actions}
     </div>

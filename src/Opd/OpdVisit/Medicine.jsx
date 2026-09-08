@@ -287,11 +287,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
     <div className="pb-0.5">
       {/* Add Medication Form - Inline title + fields */}
       <div className="flex items-center gap-3">
-        <div className="min-w-[130px]">
-          <span className="inline-block px-2.5 py-0.5 bg-blue-100 text-blue-900 border border-blue-300 rounded font-black text-xs uppercase">
-            RX:
-          </span>
-        </div>
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">RX:</h3>
         <div className="flex-1 flex gap-2 items-center">
           <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-2">
             {/* Medicine Input */}
@@ -311,18 +307,18 @@ const MedicationsForm = ({ control, watch, setValue }) => {
               {showMedicineDropdown && searchResults.length > 0 && (
                 <div
                   ref={dropdownRef}
-                  className="absolute z-20 w-full md:w-[calc(400%+2.25rem)] mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto"
+                  className="absolute z-20 w-full md:w-[calc(400%+2.25rem)] mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto"
                 >
                   {searchResults.map((m, index) => (
                     <div
                       key={m.id}
                       onMouseDown={() => selectMedicine(m)}
                       onMouseEnter={() => setMedicineHighlightIndex(index)}
-                      className={`px-3 py-1.5 cursor-pointer border-b border-gray-100 ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                      className={`px-2 py-1 cursor-pointer ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                     >
-                      <div className="font-medium text-xs">{m.medicine_name}</div>
+                      <div className="font-medium text-[11px]">{m.medicine_name}</div>
                       {(m.brand_name || m.composition) && (
-                        <div className="text-xs text-gray-500 mt-0.5">
+                        <div className="text-[10px] text-gray-500 mt-0.5">
                           {m.brand_name && <span>Brand: {m.brand_name}</span>}
                           {m.composition && <span> • Composition: {m.composition}</span>}
                           {m.dosage && <span> • Dosage: {m.dosage}</span>}
@@ -333,9 +329,9 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                   <div
                     onMouseDown={() => setShowMedicineDropdown(false)}
                     onMouseEnter={() => setMedicineHighlightIndex(searchResults.length)}
-                    className={`px-3 py-1.5 cursor-pointer border-t ${medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                    className={`px-2 py-1 cursor-pointer border-t border-gray-100 ${medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                   >
-                    <div className="font-medium text-xs text-emerald-600">
+                    <div className="font-medium text-[11px] text-emerald-600">
                       Or create new: "{addForm.medicine_name}"
                     </div>
                   </div>
@@ -429,44 +425,44 @@ const MedicationsForm = ({ control, watch, setValue }) => {
 
       {/* Added Medications List - Table Format */}
       {medications.length > 0 && (
-        <div className="mt-1.5 ml-[142px]">
-          <div className="overflow-x-auto border border-gray-100 rounded-xl shadow-sm">
-            <table className="min-w-full divide-y divide-gray-200">
+        <div className="mt-1 ml-[142px]">
+          <div className="overflow-x-auto border border-gray-200 rounded-md shadow-2xs">
+            <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="bg-gray-50/80">
-                  <th className="px-3 py-2 text-left text-[11px] font-black text-gray-400 uppercase tracking-widest w-12 text-center">#</th>
-                  <th className="px-3 py-2 text-left text-[11px] font-black text-gray-400 uppercase tracking-widest">Medicine Name</th>
-                  <th className="px-3 py-2 text-left text-[11px] font-black text-gray-400 uppercase tracking-widest w-28 text-center">Doses</th>
-                  <th className="px-3 py-2 text-left text-[11px] font-black text-gray-400 uppercase tracking-widest w-36">Intake Type</th>
-                  <th className="px-3 py-2 text-center text-[11px] font-black text-gray-400 uppercase tracking-widest w-20">Qty</th>
-                  <th className="px-3 py-2 text-right text-[11px] font-black text-gray-400 uppercase tracking-widest w-20">Action</th>
+                <tr className="border-b border-gray-200 text-gray-500 text-[11px] bg-gray-50/60">
+                  <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-8">#</th>
+                  <th className="px-2 py-0.5 text-left font-bold uppercase tracking-tight">Medicine Name</th>
+                  <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-24">Doses</th>
+                  <th className="px-2 py-0.5 text-left font-bold uppercase tracking-tight w-28">Intake Type</th>
+                  <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-16">Qty</th>
+                  <th className="px-2 py-0.5 text-right font-bold uppercase tracking-tight w-16">Action</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white">
                 {medications.map((item, index) => {
                   const medicineItem = medicineList.find(m => m.id === item.medicine_data);
                   const medicineName = item.name || formatMedicineName(medicineItem) || 'Unknown';
 
                   return (
-                    <tr key={index} className="hover:bg-gray-50/50 transition-colors">
-                      <td className="px-3 py-1.5 text-xs font-bold text-gray-400 text-center">
+                    <tr key={index} className="border-b border-gray-100 last:border-0 hover:bg-gray-50/50 transition-colors">
+                      <td className="px-2 py-1 text-center font-medium text-gray-400 text-xs">
                         {index + 1}
                       </td>
-                      <td className="px-3 py-1.5">
-                        <div className="font-bold text-gray-800 text-sm leading-tight uppercase">{medicineName}</div>
+                      <td className="px-2 py-1">
+                        <div className="font-semibold text-gray-800 text-xs uppercase">{medicineName}</div>
                       </td>
-                      <td className="px-3 py-1.5 text-center">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border uppercase ${item.doses === 'STAT' || item.doses === 'SOS' ? 'bg-orange-50 text-orange-600 border-orange-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}>
+                      <td className="px-2 py-1 text-center">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase ${item.doses === 'STAT' || item.doses === 'SOS' ? 'bg-orange-50 text-orange-600 border-orange-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}>
                           {item.doses}
                         </span>
                       </td>
-                      <td className="px-3 py-1.5 text-[12px] font-semibold text-gray-500">
+                      <td className="px-2 py-1 text-xs text-gray-600">
                         {item.intake_type}
                       </td>
-                      <td className="px-3 py-1.5 text-sm font-black text-center text-gray-900">
+                      <td className="px-2 py-1 text-xs font-bold text-center text-gray-900">
                         {item.quantity}
                       </td>
-                      <td className="px-3 py-1.5 text-right">
+                      <td className="px-2 py-1 text-right">
                         {/* Hidden fields – REQUIRED for form submit */}
                         <div className="hidden">
                           <Controller
@@ -498,10 +494,10 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                         <button
                           type="button"
                           onClick={() => removeMedication(index)}
-                          className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-all active:scale-90 ml-auto flex items-center justify-center border border-transparent hover:border-red-100"
+                          className="p-1 text-red-500 hover:bg-red-50 rounded transition-all active:scale-90 ml-auto flex items-center justify-center border border-transparent hover:border-red-100"
                           title="Remove"
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={14} />
                         </button>
                       </td>
                     </tr>

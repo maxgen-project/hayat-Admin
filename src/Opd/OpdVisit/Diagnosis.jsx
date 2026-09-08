@@ -199,7 +199,7 @@ const DiagnosisForm = ({ control, watch, setValue }) => {
           />
 
           {showDiagnosisDropdown && searchResults.length > 0 && (
-            <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+            <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
               {searchResults.map((d, index) => {
                 const diagnosisName = d?.diagnosis_name || d?.name || 'Unknown';
                 return (
@@ -207,18 +207,18 @@ const DiagnosisForm = ({ control, watch, setValue }) => {
                     key={d.id}
                     onMouseDown={() => selectDiagnosis(d)}
                     onMouseEnter={() => setDiagnosisHighlightIndex(index)}
-                    className={`px-3 py-1.5 cursor-pointer border-b ${diagnosisHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2 py-0.5 cursor-pointer ${diagnosisHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-xs">{diagnosisName}</div>
+                    <div className="font-medium text-[11px]">{diagnosisName}</div>
                   </div>
                 );
               })}
               <div
                 onMouseDown={() => setShowDiagnosisDropdown(false)}
                 onMouseEnter={() => setDiagnosisHighlightIndex(searchResults.length)}
-                className={`px-3 py-1.5 cursor-pointer border-t ${diagnosisHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                className={`px-2 py-0.5 cursor-pointer border-t border-gray-100 ${diagnosisHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
               >
-                <div className="font-medium text-xs text-emerald-600">
+                <div className="font-medium text-[11px] text-emerald-600">
                   Or create new: "{addForm.diagnosis_name}"
                 </div>
               </div>
@@ -256,10 +256,10 @@ const DiagnosisForm = ({ control, watch, setValue }) => {
               return (
                 <div
                   key={index}
-                  className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2 py-0.5 shadow-sm"
+                  className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
                 >
                   {/* Diagnosis Text */}
-                  <span className="font-black text-blue-950 text-xs uppercase">
+                  <span className="font-bold text-blue-950 text-[11px] uppercase">
                     {diagnosisName}
                   </span>
 
