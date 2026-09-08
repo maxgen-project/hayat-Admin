@@ -415,7 +415,8 @@ const MedicationsForm = ({ control, watch, setValue }) => {
           <button
             type="button"
             onClick={addMedication}
-            className="bg-blue-600 text-white rounded-md w-7 h-7 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
             title="Add Medication"
           >
             <Plus size={16} />

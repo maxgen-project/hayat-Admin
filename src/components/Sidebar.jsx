@@ -71,27 +71,29 @@ export default function Sidebar({ open = false, onClose }) {
 
       {/* Sidebar */}
       <div
-        style={{ backgroundColor: "#0141a2" }}
+        style={{ backgroundColor: "rgb(1, 65, 162)" }}
         className={`w-40 text-white flex flex-col md:sticky md:top-0 md:h-screen md:translate-x-0 fixed inset-y-0 left-0 z-50 transform transition-transform duration-200 print:hidden print-hidden ${open ? "translate-x-0" : "-translate-x-full"
           }`}
       >
         {/* Header */}
-        <div className="pt-2.5 pb-1.5 flex flex-col items-center justify-center border-b border-white/10 px-2 text-center shrink-0">
-          <img
-            src="/sidebar_logo.jpeg"
-            alt="Logo"
-            className="w-[115px] h-auto max-h-10 object-contain mb-1"
-          />
-          <h1 className="text-xs font-bold capitalize truncate max-w-full leading-tight">
-            {role || "User"}
-          </h1>
-          <span className="text-[10px] text-blue-200">Admin Panel</span>
+        <div className="py-2.5 flex flex-col items-center justify-center border-b border-white/10 px-2.5 text-center shrink-0">
+          <div className="bg-white rounded-sm p-2 shadow-sm flex items-center justify-center w-full">
+            <img
+              src="/logo-invert-cropped.jpeg"
+              alt="Logo"
+              className="w-full h-auto max-h-9 object-contain"
+            />
+          </div>
         </div>
 
         {/* Menu */}
         <nav className="flex-1 p-2 overflow-y-auto scrollbar-hide space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon;
+            const itemDisplayName = item.path === "/settings"
+              ? (role ? (role.charAt(0).toUpperCase() + role.slice(1)) : "Settings")
+              : item.name;
+
             return (
               <NavLink
                 key={item.path}
@@ -105,14 +107,14 @@ export default function Sidebar({ open = false, onClose }) {
                 onClick={onClose}
               >
                 <Icon size={16} className="shrink-0" />
-                <span className="truncate">{item.name}</span>
+                <span className="truncate">{itemDisplayName}</span>
               </NavLink>
             );
           })}
         </nav>
 
-        {/* Logout */}
-        <div className="p-2 border-t border-white/15 shrink-0">
+        {/* Footer */}
+        <div className="p-2 border-t border-white/15 shrink-0 space-y-1">
           <button
             onClick={() => {
               clearAuth();
@@ -123,6 +125,9 @@ export default function Sidebar({ open = false, onClose }) {
           >
             Logout
           </button>
+          <div className="text-[10px] text-blue-200 text-center pt-1 pb-0.5 font-medium tracking-wider uppercase opacity-80">
+            Admin Panel
+          </div>
         </div>
       </div>
     </>

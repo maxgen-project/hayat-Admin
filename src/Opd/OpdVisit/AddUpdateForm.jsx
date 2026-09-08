@@ -228,7 +228,8 @@ const OpdVisitForm = ({
                 type="submit"
                 disabled={loading}
                 data-print-btn="true"
-                className="px-4 py-2 bg-blue-600 text-white rounded-md flex items-center shadow-lg hover:bg-blue-700 transition-all active:scale-95"
+                style={{ backgroundColor: "rgb(1, 65, 162)" }}
+                className="px-4 py-2 text-white rounded-md flex items-center shadow-lg hover:opacity-90 transition-all active:scale-95"
               >
                 {loading ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full mr-2"></div>

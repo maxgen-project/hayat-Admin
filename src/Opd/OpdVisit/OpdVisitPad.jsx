@@ -214,7 +214,7 @@ const VisitPad = ({ opdId }) => {
                       {/* timeline rail — vertical (desktop) */}
                       <div className="hidden lg:flex flex-col items-center pt-0.5">
                         <Circle
-                          className={`w-2.5 h-2.5 ${isActive ? "text-blue-600 fill-blue-600" : "text-gray-300 fill-gray-300"}`}
+                          className={`w-2.5 h-2.5 ${isActive ? "text-[#0141a2] fill-[#0141a2]" : "text-gray-300 fill-gray-300"}`}
                         />
                         {!isLast && (
                           <div
@@ -226,7 +226,7 @@ const VisitPad = ({ opdId }) => {
 
                       <div className="min-w-0">
                         <div
-                          className={`text-xs font-semibold truncate ${isActive ? "text-blue-700" : "text-gray-700"}`}
+                          className={`text-xs font-semibold truncate ${isActive ? "text-[#0141a2]" : "text-gray-700"}`}
                         >
                           {formatDateShort(visit.datetime)}
                         </div>
@@ -256,7 +256,8 @@ const VisitPad = ({ opdId }) => {
             <div className="w-full space-y-2">
               <div className="flex justify-end">
                 <button
-                  className="px-3 py-1.5 bg-blue-600 text-white rounded-md flex items-center shadow hover:bg-blue-700 transition-all active:scale-95 text-xs font-medium"
+                  style={{ backgroundColor: "rgb(1, 65, 162)" }}
+                  className="px-3 py-1.5 text-white rounded-md flex items-center shadow hover:opacity-90 transition-all active:scale-95 text-xs font-medium"
                   onClick={() =>
                     navigate(
                       `/opd-prescription/${selectedVisit.opd_data}?visit_id=${selectedVisit.id}&print=true`,

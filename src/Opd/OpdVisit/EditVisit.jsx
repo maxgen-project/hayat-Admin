@@ -98,7 +98,8 @@ const EditOpdVisit = () => {
           <h3 className="text-lg font-medium text-gray-900">Visit not found</h3>
           <button
             onClick={() => navigate('/opd/visits')}
-            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="mt-4 px-4 py-2 text-white rounded-md hover:opacity-90"
           >
             Back to Visits
           </button>
