@@ -177,7 +177,7 @@ const OpdVisitForm = ({
 
   return (
     <div className="max-w-5xl">
-      <div className="bg-white rounded-lg shadow border">
+      <div className="bg-white rounded-lg shadow-sm border border-gray-300">
 
 
         <div className="p-4">

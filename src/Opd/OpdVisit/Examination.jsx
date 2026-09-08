@@ -30,7 +30,7 @@ const ExaminationForm = ({ control }) => {
   };
 
   return (
-    <div className="border-b pb-4">
+    <div className="pb-2">
       {/* All fields in one row - Inline title + fields */}
       <div className="flex items-start gap-4">
         <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Examination</h3>

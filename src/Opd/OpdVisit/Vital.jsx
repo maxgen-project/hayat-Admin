@@ -33,7 +33,7 @@ const VitalsForm = ({ control, onSubmit }) => {
   };
 
   return (
-    <div className="border-b pb-4">
+    <div className="pb-2">
       <div className="flex items-start gap-4">
         <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Vitals</h3>
       

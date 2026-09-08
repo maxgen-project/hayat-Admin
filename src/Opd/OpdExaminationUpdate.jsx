@@ -138,7 +138,7 @@ export default function OpdExaminationUpdate({ id }) {
 
   /* ================= UI ================= */
   return (
-    <div className="border-b pb-4 px-[24px]">
+    <div className=" pb-4 px-[24px]">
       <div className="flex items-start gap-4">
         <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">
           Examination

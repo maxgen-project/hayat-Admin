@@ -62,7 +62,7 @@ export default function OpdUpdate() {
       <div className="flex flex-col lg:flex-row gap-6">
         {/* 2. Main Form Container - Left Column */}
         <div className="flex-1 w-full lg:max-w-5xl">
-          <div className="bg-white rounded-xl shadow-sm border border-black ">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-300">
             <div className="divide-y divide-gray-100">
               {/* Chief Complaints Section */}
               <div className="py-4 border-b border-gray-100">
