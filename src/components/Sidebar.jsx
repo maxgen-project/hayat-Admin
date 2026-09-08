@@ -71,19 +71,19 @@ export default function Sidebar({ open = false, onClose }) {
 
       {/* Sidebar */}
       <div
-        className={`w-50 bg-indigo-800 text-white flex flex-col md:sticky md:top-0 md:h-screen md:translate-x-0 fixed inset-y-0 left-0 z-50 transform transition-transform duration-200 print:hidden print-hidden ${open ? "translate-x-0" : "-translate-x-full"
+        className={`w-40 bg-indigo-800 text-white flex flex-col md:sticky md:top-0 md:h-screen md:translate-x-0 fixed inset-y-0 left-0 z-50 transform transition-transform duration-200 print:hidden print-hidden ${open ? "translate-x-0" : "-translate-x-full"
           }`}
       >
         {/* Header */}
-        <div className="h-16 flex flex-col items-center justify-center border-b border-indigo-700">
-          <h1 className="text-lg font-bold capitalize">
+        <div className="h-14 flex flex-col items-center justify-center border-b border-indigo-700 px-2 text-center shrink-0">
+          <h1 className="text-sm font-bold capitalize truncate max-w-full">
             {role || "User"}
           </h1>
-          <span className="text-xs text-indigo-300">Admin Panel</span>
+          <span className="text-[10px] text-indigo-300">Admin Panel</span>
         </div>
 
         {/* Menu */}
-        <nav className="flex-1 p-4 overflow-y-auto scrollbar-hide">
+        <nav className="flex-1 p-2 overflow-y-auto scrollbar-hide space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -91,29 +91,29 @@ export default function Sidebar({ open = false, onClose }) {
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-lg mb-2 transition ${isActive
-                    ? "bg-indigo-900 shadow-lg"
+                  `flex items-center gap-2 px-2.5 py-2 rounded-md transition text-xs font-medium ${isActive
+                    ? "bg-indigo-900 shadow-md font-semibold"
                     : "hover:bg-indigo-700"
                   }`
                 }
                 onClick={onClose}
               >
-                <Icon size={18} />
-                <span>{item.name}</span>
+                <Icon size={16} className="shrink-0" />
+                <span className="truncate">{item.name}</span>
               </NavLink>
             );
           })}
         </nav>
 
         {/* Logout */}
-        <div className="p-4 border-t border-indigo-700">
+        <div className="p-2 border-t border-indigo-700 shrink-0">
           <button
             onClick={() => {
               clearAuth();
               navigate("/login", { replace: true });
               onClose?.();
             }}
-            className="w-full text-left px-4 py-3 rounded-lg hover:bg-indigo-700 transition"
+            className="w-full text-left px-2.5 py-2 rounded-md hover:bg-indigo-700 transition text-xs font-medium flex items-center gap-2"
           >
             Logout
           </button>

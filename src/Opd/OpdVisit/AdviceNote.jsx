@@ -283,12 +283,12 @@ const AdviceForm = ({ control, watch, setValue }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1.5">
       {/* Next Visit Section */}
-      <div>
-        <div className="flex items-start gap-4 mb-3">
-          <h4 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Next Visit</h4>
-          <div className="flex-1 flex gap-3">
+      <div className="pb-0.5">
+        <div className="flex items-center gap-3">
+          <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Next Visit</h4>
+          <div className="flex-1 flex gap-2">
             <div className="relative flex-1">
               <input
                 ref={visitInputRef}
@@ -307,7 +307,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                   }
                 }}
                 onBlur={() => setTimeout(() => setShowVisitSuggestions(false), 200)}
-                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />
 
               {showVisitSuggestions && visitSuggestions.length > 0 && (
@@ -316,7 +316,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                     <div
                       key={i}
                       onMouseDown={() => handleVisitSelect(s)}
-                      className="px-4 py-2.5 hover:bg-blue-50 cursor-pointer border-b last:border-0 font-medium text-sm"
+                      className="px-3 py-1.5 hover:bg-blue-50 cursor-pointer border-b last:border-0 font-medium text-xs"
                     >
                       {s.text}
                     </div>
@@ -329,7 +329,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
 
         {/* Next Visit Dates List */}
         {nextVisits.length > 0 && (
-          <div className="ml-[156px] flex flex-wrap gap-2">
+          <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
             {nextVisits.map((visit, index) => {
               const dateValue = visit.datetime ?
                 new Date(
@@ -339,19 +339,19 @@ const AdviceForm = ({ control, watch, setValue }) => {
                 ).toISOString().split('T')[0] : '';
 
               return (
-                <div key={index} className="inline-flex items-center gap-3 bg-purple-50 border border-purple-100 rounded-full px-5 py-2 transition-all hover:bg-purple-100/50">
-                  <div className="flex flex-col leading-tight">
-                    <span className="text-sm font-bold text-gray-800 uppercase">Next Visit : {visit.visit}</span>
-                    <span className="text-[10px] text-purple-600 font-bold">{visit.datetime}</span>
+                <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2 py-0.5 shadow-sm">
+                  <div className="flex items-center gap-1.5 leading-tight">
+                    <span className="text-xs font-black text-blue-950 uppercase">Next Visit: {visit.visit}</span>
+                    <span className="text-[10px] text-blue-800 font-extrabold">({visit.datetime})</span>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => removeNextVisit(index)}
-                    className="text-red-400 hover:text-red-600 p-1 transition-colors"
+                    className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors ml-1 shrink-0"
                     title="Remove date"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                   </button>
 
                   <div className="hidden">
@@ -374,10 +374,10 @@ const AdviceForm = ({ control, watch, setValue }) => {
       </div>
 
       {/* Notes Section */}
-      <div>
-        <div className="flex items-start gap-4 mb-3">
-          <h4 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Notes</h4>
-          <div className="flex-1 flex gap-3">
+      <div className="pb-0.5">
+        <div className="flex items-center gap-3">
+          <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Notes</h4>
+          <div className="flex-1 flex gap-2">
             <div className="relative flex-1">
               <input
                 ref={noteInputRef}
@@ -388,7 +388,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                 onFocus={() => noteForm.opinion_name && handleNoteSearch(noteForm.opinion_name)}
                 onBlur={() => setTimeout(() => setShowNoteDropdown(false), 200)}
                 onKeyDown={handleNoteKeyDown}
-                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />
 
               {showNoteDropdown && noteSearchResults.length > 0 && (
@@ -400,18 +400,18 @@ const AdviceForm = ({ control, watch, setValue }) => {
                         key={o.id}
                         onMouseDown={() => selectNote(o)}
                         onMouseEnter={() => setNoteHighlightIndex(index)}
-                        className={`px-4 py-2 cursor-pointer border-b ${noteHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                        className={`px-3 py-1.5 cursor-pointer border-b ${noteHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                       >
-                        <div className="font-medium text-sm">{opinionName}</div>
+                        <div className="font-medium text-xs">{opinionName}</div>
                       </div>
                     );
                   })}
                   <div
                     onMouseDown={() => setShowNoteDropdown(false)}
                     onMouseEnter={() => setNoteHighlightIndex(noteSearchResults.length)}
-                    className={`px-4 py-2 cursor-pointer border-t ${noteHighlightIndex === noteSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                    className={`px-3 py-1.5 cursor-pointer border-t ${noteHighlightIndex === noteSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                   >
-                    <div className="font-medium text-sm text-emerald-600">
+                    <div className="font-medium text-xs text-emerald-600">
                       Or create new: "{noteForm.opinion_name}"
                     </div>
                   </div>
@@ -422,29 +422,27 @@ const AdviceForm = ({ control, watch, setValue }) => {
             <button
               type="button"
               onClick={addNote}
-              className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              className="bg-blue-600 text-white rounded-md w-7 h-7 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
               title="Add Note"
             >
-              <Plus size={18} />
+              <Plus size={16} />
             </button>
           </div>
         </div>
 
         {/* Notes List */}
         {notes.length > 0 && (
-          <div className="ml-[156px] space-y-2">
+          <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
             {notes.map((item, index) => {
               const opinionItem = Array.isArray(opinionList) ? opinionList.find(o => o.id === item.opinion_details_data) : null;
               const opinionName = opinionItem?.opinion_name || item.opinion_details_data.opinion_name || 'Unknown Note';
 
               return (
-                <div key={index} className="flex items-center justify-between bg-white border border-gray-200 rounded-md p-3 hover:bg-gray-50">
-                  <div className="flex items-center space-x-3 flex-1">
-                    <div className="font-medium text-gray-900 flex-1 truncate">{opinionName}</div>
-                    {item.datetime && (
-                      <div className="text-green-600 text-xs whitespace-nowrap">{item.datetime}</div>
-                    )}
-                  </div>
+                <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2 py-0.5 shadow-sm">
+                  <span className="font-black text-blue-950 text-xs">{opinionName}</span>
+                  {item.datetime && (
+                    <span className="text-blue-800 text-[10px] font-extrabold">({item.datetime})</span>
+                  )}
 
                   <div className="hidden">
                     <Controller
@@ -467,10 +465,10 @@ const AdviceForm = ({ control, watch, setValue }) => {
                   <button
                     type="button"
                     onClick={() => removeNote(index)}
-                    className="ml-2 text-red-500 hover:text-red-700 p-1 hover:bg-red-50 rounded"
+                    className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-1"
                     title="Remove note"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                   </button>
                 </div>
               );

@@ -33,14 +33,14 @@ const VitalsForm = ({ control, onSubmit }) => {
   };
 
   return (
-    <div className="pb-2">
-      <div className="flex items-start gap-4">
-        <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Vitals</h3>
+    <div className="pb-0.5">
+      <div className="flex items-center gap-3">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Vitals</h3>
       
-        <div className="flex-1 grid grid-cols-6 gap-3">
+        <div className="flex-1 grid grid-cols-6 gap-2">
         {vitalFields.map((field, index) => (
           <div key={field.name}>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+            <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-tight mb-0.5">
               {field.label}
             </label>
             <Controller
@@ -51,7 +51,7 @@ const VitalsForm = ({ control, onSubmit }) => {
                   {...controllerField}
                   ref={el => inputRefs.current[index] = el}
                   type={field.type || 'text'}
-                  className="w-full px-2.5 py-1.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm font-bold text-blue-700 bg-blue-50/30 transition-colors"
+                  className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs font-bold text-blue-700 bg-blue-50/30 transition-colors"
                   placeholder={field.placeholder}
                   onKeyDown={(e) => handleKeyPress(e, index)}
                 />

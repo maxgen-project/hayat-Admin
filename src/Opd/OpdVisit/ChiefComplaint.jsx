@@ -160,11 +160,11 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
   };
 
   return (
-    <div className="pb-2">
+    <div className="pb-0.5">
       {/* Add Complaint Form - Inline title + fields */}
-      <div className="flex items-start gap-4 mb-4">
-        <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Complaints</h3>
-        <div className="flex-1 flex gap-3 items-center">
+      <div className="flex items-center gap-3 mb-1">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Complaints</h3>
+        <div className="flex-1 flex gap-2 items-center">
           {/* Complaint Input */}
           <div className="relative flex-1">
             <input
@@ -176,27 +176,27 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
               onFocus={() => handleComplaintSearch(addForm.complaint_name || '')}
               onBlur={() => setTimeout(() => setShowComplaintDropdown(false), 200)}
               onKeyDown={handleComplaintKeyDown}
-              className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
             />
 
             {showComplaintDropdown && searchResults.length > 0 && (
-              <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+              <div className="absolute z-20 w-full mt-0.5 bg-white border rounded shadow-lg max-h-60 overflow-auto">
                 {searchResults.map((c, index) => (
                   <div
                     key={c.id}
                     onMouseDown={() => selectComplaint(c)}
                     onMouseEnter={() => setComplaintHighlightIndex(index)}
-                    className={`px-4 py-2 cursor-pointer border-b ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-3 py-1 cursor-pointer border-b ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-sm">{c.name}</div>
+                    <div className="font-medium text-xs">{c.name}</div>
                   </div>
                 ))}
                 <div
                   onMouseDown={() => setShowComplaintDropdown(false)}
                   onMouseEnter={() => setComplaintHighlightIndex(searchResults.length)}
-                  className={`px-4 py-2 cursor-pointer border-t ${complaintHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                  className={`px-3 py-1 cursor-pointer border-t ${complaintHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                 >
-                  <div className="font-medium text-sm text-emerald-600">
+                  <div className="font-medium text-xs text-emerald-600">
                     Or create new: "{addForm.complaint_name}"
                   </div>
                 </div>
@@ -208,16 +208,16 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
           <button
             type="button"
             onClick={addComplaint}
-            className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            className="bg-blue-600 text-white rounded w-7 h-7 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
             title="Add Complaint"
           >
-            <Plus size={18} />
+            <Plus size={16} />
           </button>
         </div>
       </div>
 
       {/* Added Complaints List - In one line format */}
-      <div className="mt-2">
+      <div className="mt-1 ml-[142px]">
         {complaints.length === 0 ? (
           ""
         ) : (
@@ -235,10 +235,10 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
               return (
                 <div
                   key={index}
-                  className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-full px-4 py-2"
+                  className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2.5 py-1 shadow-sm"
                 >
                   {/* Text */}
-                  <span className="font-medium text-blue-800 text-sm">
+                  <span className="font-black text-blue-950 text-xs uppercase">
                     {complaintName}
                   </span>
 
@@ -260,10 +260,10 @@ const ChiefComplaintsForm = ({ control, watch, setValue }) => {
                   <button
                     type="button"
                     onClick={() => removeComplaint(index)}
-                    className="text-red-500 hover:text-red-700 hover:bg-red-100 rounded-full p-1 transition-colors"
+                    className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0"
                     title="Delete complaint"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                   </button>
                 </div>
               );

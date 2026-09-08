@@ -19,6 +19,7 @@ import {
   getAdminProfile,
   UpdateAdminRegister,
   resetPassword,
+  getAuth,
 } from "../services/auth.services";
 
 export default function AdminProfile() {
@@ -146,45 +147,89 @@ export default function AdminProfile() {
   const fetchProfile = async () => {
     setFetchLoading(true);
     setError("");
+
+    const authUser = getAuth();
+    const storedRole = localStorage.getItem("role") || authUser?.type || "";
+    const storedEmail = localStorage.getItem("admin_email") || authUser?.email || "";
+    const authMobile = authUser?.mobile_no;
+
     try {
       const response = await getAdminProfile();
-      console.log("API Response:", response, userRole);
+      console.log("API Response:", response, storedRole);
 
-      // Handle different response structures
-      let profile = [];
-
-      // Check if response.data exists and is an array
-      if (response.data && Array.isArray(response.data)) {
-        profile = response.data.filter(
-          (ii) =>
-            ii.type === userRole &&
-            ii.email?.toLowerCase() === userEmail.toLowerCase(),
-        );
-      } else if (Array.isArray(response)) {
-        profile = response.filter(
-          (ii) =>
-            ii.type === userRole &&
-            ii.email?.toLowerCase() === userEmail.toLowerCase(),
-        );
+      let allUsers = [];
+      if (Array.isArray(response)) {
+        allUsers = response;
+      } else if (response?.data && Array.isArray(response.data)) {
+        allUsers = response.data;
+      } else if (response?.results && Array.isArray(response.results)) {
+        allUsers = response.results;
       }
 
-      let userProfile = profile[0] || {};
-      console.log("API Responseeweeeeeeeeeeeeeeeee:", userProfile);
+      const cleanStr = (s) => String(s || "").trim().toLowerCase();
+      const targetEmail = cleanStr(storedEmail || authUser?.email);
+      const targetRole = cleanStr(storedRole || authUser?.type);
+
+      // 1. Primary check: Match Email AND Role (type)
+      let userProfile = allUsers.find((ii) => {
+        const itemEmail = cleanStr(ii.email);
+        const itemRole = cleanStr(ii.type);
+        return targetEmail && targetRole && itemEmail === targetEmail && itemRole === targetRole;
+      });
+
+      // 2. Secondary check: Match Email alone
+      if (!userProfile && targetEmail) {
+        userProfile = allUsers.find((ii) => cleanStr(ii.email) === targetEmail);
+      }
+
+      // 3. Tertiary check: Match Mobile Number & Role
+      if (!userProfile && authMobile) {
+        const targetMobile = cleanStr(authMobile);
+        userProfile = allUsers.find((ii) => {
+          const itemMobile = cleanStr(ii.mobile_no);
+          const itemRole = cleanStr(ii.type);
+          return itemMobile === targetMobile && itemRole === targetRole;
+        });
+      }
+
+      // Merge matched userProfile with authUser fallbacks
+      const finalId = userProfile?.id || authUser?.id || "";
+      const finalName = userProfile?.name || authUser?.name || "";
+      const finalAddress = userProfile?.address || authUser?.address || "";
+      const finalEmail = userProfile?.email || authUser?.email || storedEmail || "";
+      const finalMobile =
+        userProfile?.mobile_no?.toString() ||
+        authUser?.mobile_no?.toString() ||
+        "";
+      const finalRole = userProfile?.type || authUser?.type || storedRole || "Admin";
 
       const newFormData = {
-        id: userProfile.id || "",
-        name: userProfile.name || "",
-        address: userProfile.address || "",
-        email: userProfile.email || "",
-        mobile_no: userProfile.mobile_no?.toString() || "",
-        role: userRole,
+        id: finalId,
+        name: finalName,
+        address: finalAddress,
+        email: finalEmail,
+        mobile_no: finalMobile,
+        role: finalRole,
       };
 
       setFormData(newFormData);
       setOriginalData(newFormData);
     } catch (err) {
       console.error("Error fetching profile:", err);
-      setError("Failed to load profile data");
+      if (authUser) {
+        const fallbackFormData = {
+          id: authUser.id || "",
+          name: authUser.name || "",
+          address: authUser.address || "",
+          email: authUser.email || storedEmail || "",
+          mobile_no: authUser.mobile_no?.toString() || "",
+          role: authUser.type || storedRole || "Admin",
+        };
+        setFormData(fallbackFormData);
+        setOriginalData(fallbackFormData);
+      } else {
+        setError("Failed to load profile data");
+      }
     } finally {
       setFetchLoading(false);
     }
@@ -286,8 +331,8 @@ export default function AdminProfile() {
     );
   }
 
-  // Check if we have an ID
-  if (!formData.id) {
+  // Check if we have profile data
+  if (!formData.id && !formData.email && !formData.name) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 p-6 flex items-center justify-center">
         <div className="text-center bg-white p-8 rounded-2xl shadow-xl">

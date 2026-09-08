@@ -284,12 +284,16 @@ const MedicationsForm = ({ control, watch, setValue }) => {
   };
 
   return (
-    <div>
+    <div className="pb-0.5">
       {/* Add Medication Form - Inline title + fields */}
-      <div className="flex items-start gap-4 mb-4">
-        <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">RX:</h3>
-        <div className="flex-1 flex gap-3 items-center">
-          <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div className="flex items-center gap-3">
+        <div className="min-w-[130px]">
+          <span className="inline-block px-2.5 py-0.5 bg-blue-100 text-blue-900 border border-blue-300 rounded font-black text-xs uppercase">
+            RX:
+          </span>
+        </div>
+        <div className="flex-1 flex gap-2 items-center">
+          <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-2">
             {/* Medicine Input */}
             <div className="relative">
               <input
@@ -301,7 +305,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                 onFocus={() => addForm.medicine_name && handleMedicineSearch(addForm.medicine_name)}
                 onBlur={() => setTimeout(() => setShowMedicineDropdown(false), 200)}
                 onKeyDown={handleMedicineKeyDown}
-                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />
 
               {showMedicineDropdown && searchResults.length > 0 && (
@@ -314,11 +318,11 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                       key={m.id}
                       onMouseDown={() => selectMedicine(m)}
                       onMouseEnter={() => setMedicineHighlightIndex(index)}
-                      className={`px-4 py-2 cursor-pointer border-b ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                      className={`px-3 py-1.5 cursor-pointer border-b border-gray-100 ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                     >
-                      <div className="font-medium text-sm">{m.medicine_name}</div>
+                      <div className="font-medium text-xs">{m.medicine_name}</div>
                       {(m.brand_name || m.composition) && (
-                        <div className="text-xs text-gray-500 mt-1">
+                        <div className="text-xs text-gray-500 mt-0.5">
                           {m.brand_name && <span>Brand: {m.brand_name}</span>}
                           {m.composition && <span> • Composition: {m.composition}</span>}
                           {m.dosage && <span> • Dosage: {m.dosage}</span>}
@@ -329,9 +333,9 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                   <div
                     onMouseDown={() => setShowMedicineDropdown(false)}
                     onMouseEnter={() => setMedicineHighlightIndex(searchResults.length)}
-                    className={`px-4 py-2 cursor-pointer border-t ${medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                    className={`px-3 py-1.5 cursor-pointer border-t ${medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                   >
-                    <div className="font-medium text-sm text-emerald-600">
+                    <div className="font-medium text-xs text-emerald-600">
                       Or create new: "{addForm.medicine_name}"
                     </div>
                   </div>
@@ -351,7 +355,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                   quantity: e.target.value
                 }))}
                 onKeyPress={handleKeyPress}
-                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />
             </div>
 
@@ -372,7 +376,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                 }}
                 onBlur={() => setTimeout(() => setShowDosageDropdown(false), 200)}
                 onKeyDown={handleDosageKeyDown}
-                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />
 
               {showDosageDropdown && (
@@ -385,9 +389,9 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                         setShowDosageDropdown(false);
                       }}
                       onMouseEnter={() => setDosageHighlightIndex(index)}
-                      className={`px-4 py-2 cursor-pointer border-b ${dosageHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                      className={`px-3 py-1.5 cursor-pointer border-b border-gray-100 ${dosageHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                     >
-                      <div className="font-medium text-sm">{option.label}</div>
+                      <div className="font-medium text-xs">{option.label}</div>
                     </div>
                   ))}
                 </div>
@@ -402,7 +406,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                   ...prev,
                   intake_type: e.target.value
                 }))}
-                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               >
                 <option value="After Meal">After Meal</option>
                 <option value="Before Meal">Before Meal</option>
@@ -415,21 +419,17 @@ const MedicationsForm = ({ control, watch, setValue }) => {
           <button
             type="button"
             onClick={addMedication}
-            className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            className="bg-blue-600 text-white rounded-md w-7 h-7 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
             title="Add Medication"
           >
-            <Plus size={18} />
+            <Plus size={16} />
           </button>
         </div>
       </div>
 
       {/* Added Medications List - Table Format */}
-      <div className="mt-6">
-        {medications.length === 0 ? (
-          <div className="text-center py-10 bg-gray-50/50 border border-dashed rounded-xl">
-             <p className="text-gray-400 italic text-sm">No medicines added yet. Use the form above to prescribe.</p>
-          </div>
-        ) : (
+      {medications.length > 0 && (
+        <div className="mt-1.5 ml-[142px]">
           <div className="overflow-x-auto border border-gray-100 rounded-xl shadow-sm">
             <table className="min-w-full divide-y divide-gray-200">
               <thead>
@@ -510,8 +510,8 @@ const MedicationsForm = ({ control, watch, setValue }) => {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

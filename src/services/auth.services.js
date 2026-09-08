@@ -1,4 +1,5 @@
 import api from "./api.js";
+import { getRoles } from "./role.services.js";
 const AUTH_STORAGE_KEY = "hayatplus_auth";
 
 /* ======================
@@ -78,18 +79,41 @@ export const loginAdmin = async ({ identifier, password }) => {
 
 export const getAdminProfile = async () => {
   try {
+    const roles = await getRoles();
+    if (roles && Array.isArray(roles) && roles.length > 0) {
+      return roles;
+    }
     const response = await api.get("/admin_register/");
     return response.data;
   } catch (error) {
     console.error("Error fetching admin profile:", error);
-    throw error;
+    try {
+      const response = await api.get("/admin_register/");
+      return response.data;
+    } catch (e) {
+      throw error;
+    }
   }
 };
 
-export const UpdateAdminRegister = async (id,payload ) => {
+export const UpdateAdminRegister = async (id, payload) => {
   console.log("Updating admin profile with ID:", id);
   try {
     const response = await api.patch(`/admin_register/${id}/`, payload);
+    
+    // Also sync local auth storage if logged in user updated their profile
+    const auth = getAuth();
+    if (auth && (auth.id === id || String(auth.id) === String(id))) {
+      const updatedAuth = {
+        ...auth,
+        name: payload.name !== undefined ? payload.name : auth.name,
+        email: payload.email !== undefined ? payload.email : auth.email,
+        mobile_no: payload.mobile_no !== undefined ? payload.mobile_no : auth.mobile_no,
+        address: payload.address !== undefined ? payload.address : auth.address,
+      };
+      setAuth(updatedAuth);
+    }
+
     return response.data;
   } catch (error) {
     console.error("Error updating admin profile:", error);

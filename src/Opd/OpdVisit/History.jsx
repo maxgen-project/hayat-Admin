@@ -182,11 +182,11 @@ const HistoryForm = ({ control, watch, setValue }) => {
   };
 
   return (
-    <div>
+    <div className="pb-0.5">
       {/* Add History Form - Inline title + fields */}
-      <div className="flex items-start gap-4 mb-4">
-        <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Past History</h3>
-        <div className="flex-1 flex gap-3 items-center">
+      <div className="flex items-center gap-3 mb-1">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Past History</h3>
+        <div className="flex-1 flex gap-2 items-center">
           {/* History Input */}
           <div className="relative flex-1">
           <input
@@ -198,11 +198,11 @@ const HistoryForm = ({ control, watch, setValue }) => {
             onFocus={() => addForm.history_name && handleHistorySearch(addForm.history_name)}
             onBlur={() => setTimeout(() => setShowHistoryDropdown(false), 200)}
             onKeyDown={handleHistoryKeyDown}
-            className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+            className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
           />
 
           {showHistoryDropdown && searchResults.length > 0 && (
-            <div className="absolute z-20 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+            <div className="absolute z-20 w-full mt-0.5 bg-white border rounded shadow-lg max-h-60 overflow-auto">
               {searchResults.map((h, index) => {
                 const historyName = h?.name || h?.history_name || 'Unknown';
                 return (
@@ -210,18 +210,18 @@ const HistoryForm = ({ control, watch, setValue }) => {
                     key={h.id}
                     onMouseDown={() => selectHistory(h)}
                     onMouseEnter={() => setHistoryHighlightIndex(index)}
-                    className={`px-4 py-2 cursor-pointer border-b ${historyHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-3 py-1 cursor-pointer border-b ${historyHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-sm">{historyName}</div>
+                    <div className="font-medium text-xs">{historyName}</div>
                   </div>
                 );
               })}
               <div
                 onMouseDown={() => setShowHistoryDropdown(false)}
                 onMouseEnter={() => setHistoryHighlightIndex(searchResults.length)}
-                className={`px-4 py-2 cursor-pointer border-t ${historyHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                className={`px-3 py-1 cursor-pointer border-t ${historyHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
               >
-                <div className="font-medium text-sm text-emerald-600">
+                <div className="font-medium text-xs text-emerald-600">
                   Or create new: "{addForm.history_name}"
                 </div>
               </div>
@@ -233,16 +233,16 @@ const HistoryForm = ({ control, watch, setValue }) => {
         <button
           type="button"
           onClick={addHistory}
-          className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+          className="bg-blue-600 text-white rounded w-7 h-7 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
           title="Add History"
         >
-          <Plus size={18} />
+          <Plus size={16} />
         </button>
         </div>
       </div>
 
       {/* Added History List - One line format */}
-      <div className="mt-2">
+      <div className="mt-1 ml-[142px]">
         {histories.length === 0 ? (
           ""
         ) : (
@@ -260,10 +260,10 @@ const HistoryForm = ({ control, watch, setValue }) => {
               return (
                 <div
                   key={index}
-                  className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1"
+                  className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2.5 py-1 shadow-sm"
                 >
                   {/* History Text */}
-                  <span className="font-medium text-emerald-800 text-sm">
+                  <span className="font-black text-blue-950 text-xs uppercase">
                     {historyName}
                   </span>
 
@@ -283,10 +283,10 @@ const HistoryForm = ({ control, watch, setValue }) => {
                   <button
                     type="button"
                     onClick={() => removeHistory(index)}
-                    className="text-red-500 hover:text-red-700 hover:bg-red-100 rounded-full p-1 transition-colors"
+                    className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0"
                     title="Delete history"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                   </button>
                 </div>
               );

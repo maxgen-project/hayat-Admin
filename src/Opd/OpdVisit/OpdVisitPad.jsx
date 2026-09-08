@@ -176,7 +176,7 @@ const VisitPad = ({ opdId }) => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-3">
+    <div className="w-full py-3">
       {/* Access Restricted Modal */}
       <AccessRestrictedModal
         isOpen={isAccessModalOpen}
@@ -293,7 +293,7 @@ const VisitPad = ({ opdId }) => {
               )}
 
               <CompactCard title="Vitals" icon={Activity}>
-                <div className="grid grid-cols-6 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
                   {[
                     ["BP", selectedVisit.vitals?.BP],
                     ["PR", selectedVisit.vitals?.PR],
@@ -304,10 +304,10 @@ const VisitPad = ({ opdId }) => {
                   ].map(([label, val]) => (
                     <div
                       key={label}
-                      className="text-center p-1.5 bg-gray-50 rounded border border-gray-100"
+                      className="text-center p-2 bg-blue-50/40 rounded-lg border border-blue-100 shadow-2xs"
                     >
-                      <div className="text-[10px] text-gray-500">{label}</div>
-                      <div className="font-semibold text-xs text-blue-700">{val || "--"}</div>
+                      <div className="text-[11px] font-bold text-gray-500 uppercase tracking-tight">{label}</div>
+                      <div className="font-bold text-sm text-blue-700 mt-0.5">{val || "--"}</div>
                     </div>
                   ))}
                 </div>
@@ -372,11 +372,16 @@ const VisitPad = ({ opdId }) => {
                 </CompactCard>
               )}
 
-              <CompactCard title="Prescriptions" icon={Pill}>
+              <CompactCard
+                title="Prescriptions"
+                icon={Pill}
+                headerBg="bg-blue-100/90 text-blue-900 border-b border-blue-200"
+                bodyBg="bg-blue-50/40"
+              >
                 {selectedVisit.given_medicine?.length > 0 ? (
                   <table className="w-full text-xs border-collapse">
                     <thead>
-                      <tr className="border-b text-gray-500 text-[11px]">
+                      <tr className="border-b border-blue-200/70 text-blue-900/70 text-[11px]">
                         <th className="text-left py-0.5">Medicine</th>
                         <th className="text-left py-0.5">Dose</th>
                         <th className="text-left py-0.5">Qty</th>
@@ -385,19 +390,19 @@ const VisitPad = ({ opdId }) => {
                     </thead>
                     <tbody>
                       {selectedVisit.given_medicine.map((m, i) => (
-                        <tr key={i} className="border-b last:border-0">
-                          <td className="py-1 font-medium text-gray-800">
-                            {m.medicine_data?.medicine_name || "--"}
+                        <tr key={i} className="border-b border-blue-100/80 last:border-0">
+                          <td className="py-1 font-semibold text-blue-700">
+                            {m.medicine_data?.medicine_name || m.name || "--"}
                           </td>
-                          <td className="py-1">{m.doses || "--"}</td>
-                          <td className="py-1">{m.quantity || "--"}</td>
-                          <td className="py-1 text-gray-600">{m.intake_type || "--"}</td>
+                          <td className="py-1 font-semibold text-blue-700">{m.doses || "--"}</td>
+                          <td className="py-1 font-semibold text-blue-700">{m.quantity || "--"}</td>
+                          <td className="py-1 font-semibold text-blue-700">{m.intake_type || "--"}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 ) : (
-                  <div className="text-xs text-gray-400 text-center py-1">
+                  <div className="text-xs text-blue-400 text-center py-1">
                     No prescriptions available
                   </div>
                 )}
@@ -518,16 +523,24 @@ const VisitPad = ({ opdId }) => {
   );
 };
 
-const CompactCard = ({ title, icon: Icon, children, actions }) => (
-  <div className="bg-white rounded border border-gray-200 shadow-sm">
-    <div className="border-b border-gray-100 px-2.5 py-1 flex justify-between items-center bg-gray-50/50">
+const CompactCard = ({
+  title,
+  icon: Icon,
+  children,
+  actions,
+  headerBg = "bg-gray-50/50 border-b border-gray-100 text-gray-800",
+  bodyBg = "",
+  className = "",
+}) => (
+  <div className={`bg-white rounded border border-gray-200 shadow-sm overflow-hidden ${className}`}>
+    <div className={`px-2.5 py-1 flex justify-between items-center ${headerBg}`}>
       <div className="flex items-center">
-        {Icon && <Icon className="w-3.5 h-3.5 text-blue-600 mr-1.5" />}
-        <h3 className="text-xs font-bold text-gray-800">{title}</h3>
+        {Icon && <Icon className={`w-3.5 h-3.5 mr-1.5 ${headerBg.includes('text-white') ? 'text-white' : 'text-blue-600'}`} />}
+        <h3 className="text-xs font-black">{title}</h3>
       </div>
       {actions}
     </div>
-    <div className="px-2.5 py-1.5">{children}</div>
+    <div className={`px-2.5 py-1.5 ${bodyBg}`}>{children}</div>
   </div>
 );
 

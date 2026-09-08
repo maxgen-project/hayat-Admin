@@ -30,15 +30,15 @@ const ExaminationForm = ({ control }) => {
   };
 
   return (
-    <div className="pb-2">
+    <div className="pb-0.5">
       {/* All fields in one row - Inline title + fields */}
-      <div className="flex items-start gap-4">
-        <h3 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Examination</h3>
+      <div className="flex items-center gap-3">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Examination</h3>
 
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-2">
         {fields.map((field, index) => (
           <div key={field.name}>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
+            <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-tight mb-0.5">
               {field.label}
             </label>
             <Controller
@@ -50,7 +50,7 @@ const ExaminationForm = ({ control }) => {
                   {...controllerField}
                   ref={el => inputRefs.current[index] = el}
                   type="text"
-                  className="w-full px-3 py-1.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm font-semibold transition-colors"
+                  className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs font-semibold transition-colors"
                   placeholder={field.placeholder}
                   onKeyDown={(e) => handleKeyPress(e, index)}
                 />

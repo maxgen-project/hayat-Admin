@@ -180,8 +180,8 @@ const OpdVisitForm = ({
       <div className="bg-white rounded-lg shadow-sm border border-gray-300">
 
 
-        <div className="p-4">
-          <form onSubmit={handleSubmit(onSubmitForm)} className="space-y-5">
+        <div className="p-2.5">
+          <form onSubmit={handleSubmit(onSubmitForm)} className="space-y-1.5">
 
 
             <Controller

@@ -425,7 +425,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
         </div>
 
         {/* FOOTER ACTIONS - Fixed at bottom, respecting sidebar */}
-        <div className="fixed bottom-0 left-0 right-0 z-[9999] py-2 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] md:ml-[200px]">
+        <div className="fixed bottom-0 left-0 right-0 z-[9999] py-2 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] md:ml-40">
           <div className="max-w-7xl mx-auto flex justify-end gap-3 px-4">
             <button
               onClick={handleSaveAndPrint}

@@ -317,12 +317,12 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1.5">
       {/* Diet Section */}
-      <div>
-        <div className="flex items-start gap-4 mb-3">
-          <h4 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Add Diet</h4>
-          <div className="flex-1 flex gap-3">
+      <div className="pb-0.5">
+        <div className="flex items-center gap-3">
+          <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Add Diet</h4>
+          <div className="flex-1 flex gap-2">
             <div className="relative flex-1">
               <input
                 ref={dietInputRef}
@@ -333,7 +333,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
                 onFocus={() => newDietName && handleDietSearch(newDietName)}
                 onBlur={() => setTimeout(() => setShowDietDropdown(false), 200)}
                 onKeyDown={handleDietKeyDown}
-                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />
 
               {showDietDropdown && dietSearchResults.length > 0 && (
@@ -345,18 +345,18 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
                         key={d.id}
                         onMouseDown={() => selectDiet(d)}
                         onMouseEnter={() => setDietHighlightIndex(index)}
-                        className={`px-4 py-2 cursor-pointer border-b ${dietHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                        className={`px-3 py-1.5 cursor-pointer border-b ${dietHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                       >
-                        <div className="font-medium text-sm">{dietName}</div>
+                        <div className="font-medium text-xs">{dietName}</div>
                       </div>
                     );
                   })}
                   <div
                     onMouseDown={() => setShowDietDropdown(false)}
                     onMouseEnter={() => setDietHighlightIndex(dietSearchResults.length)}
-                    className={`px-4 py-2 cursor-pointer border-t ${dietHighlightIndex === dietSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                    className={`px-3 py-1.5 cursor-pointer border-t ${dietHighlightIndex === dietSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                   >
-                    <div className="font-medium text-sm text-emerald-600">
+                    <div className="font-medium text-xs text-emerald-600">
                       Or create new: "{newDietName}"
                     </div>
                   </div>
@@ -367,35 +367,33 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
             <button
               type="button"
               onClick={addNewDiet}
-              className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              className="bg-blue-600 text-white rounded-md w-7 h-7 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
               title="Add Diet"
             >
-              <Plus size={18} />
+              <Plus size={16} />
             </button>
           </div>
         </div>
 
         {/* Selected Diets List */}
         {selectedDiets.length > 0 && (
-          <div className="ml-[156px] space-y-2">
+          <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
             {selectedDiets.map((dietId, index) => {
               const dietItem = Array.isArray(dietList) ? dietList.find(d => d.id === dietId) : null;
               const dietName = dietItem?.name || dietId.name || 'Unknown Diet';
 
               return (
-                <div key={index} className="flex items-center justify-between bg-white border border-gray-200 rounded-md p-3 hover:bg-gray-50">
-                  <div className="flex items-center space-x-3 flex-1">
-                    <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
-                    <div className="font-medium text-gray-900">{dietName}</div>
-                  </div>
+                <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2 py-0.5 shadow-sm">
+                  <Check className="w-3.5 h-3.5 text-blue-800 flex-shrink-0" />
+                  <span className="font-black text-blue-950 text-xs">{dietName}</span>
 
                   <button
                     type="button"
                     onClick={() => toggleDiet(dietId)}
-                    className="text-red-500 hover:text-red-700 p-1 hover:bg-red-50 rounded"
+                    className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors ml-1 shrink-0"
                     title="Remove diet"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                   </button>
                 </div>
               );
@@ -405,10 +403,10 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
       </div>
 
       {/* Advice Section */}
-      <div>
-        <div className="flex items-start gap-4 mb-3">
-          <h4 className="text-sm font-semibold text-gray-700 whitespace-nowrap pt-2 min-w-[140px]">Advice</h4>
-          <div className="flex-1 flex gap-3">
+      <div className="pb-0.5">
+        <div className="flex items-center gap-3">
+          <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Advice</h4>
+          <div className="flex-1 flex gap-2">
             <div className="relative flex-1">
               <input
                 ref={adviceInputRef}
@@ -419,7 +417,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
                 onFocus={() => adviceForm.opinion_name && handleAdviceSearch(adviceForm.opinion_name)}
                 onBlur={() => setTimeout(() => setShowAdviceDropdown(false), 200)}
                 onKeyDown={handleAdviceKeyDown}
-                className="w-full px-3 py-2.5 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-sm transition-colors"
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />
 
               {showAdviceDropdown && adviceSearchResults.length > 0 && (
@@ -431,18 +429,18 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
                         key={o.id}
                         onMouseDown={() => selectAdvice(o)}
                         onMouseEnter={() => setAdviceHighlightIndex(index)}
-                        className={`px-4 py-2 cursor-pointer border-b ${adviceHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                        className={`px-3 py-1.5 cursor-pointer border-b ${adviceHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                       >
-                        <div className="font-medium text-sm">{opinionName}</div>
+                        <div className="font-medium text-xs">{opinionName}</div>
                       </div>
                     );
                   })}
                   <div
                     onMouseDown={() => setShowAdviceDropdown(false)}
                     onMouseEnter={() => setAdviceHighlightIndex(adviceSearchResults.length)}
-                    className={`px-4 py-2 cursor-pointer border-t ${adviceHighlightIndex === adviceSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                    className={`px-3 py-1.5 cursor-pointer border-t ${adviceHighlightIndex === adviceSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                   >
-                    <div className="font-medium text-sm text-emerald-600">
+                    <div className="font-medium text-xs text-emerald-600">
                       Or create new: "{adviceForm.opinion_name}"
                     </div>
                   </div>
@@ -453,29 +451,27 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
             <button
               type="button"
               onClick={addAdvice}
-              className="bg-blue-600 text-white rounded-md w-10 h-10 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              className="bg-blue-600 text-white rounded-md w-7 h-7 hover:bg-blue-700 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
               title="Add Advice"
             >
-              <Plus size={18} />
+              <Plus size={16} />
             </button>
           </div>
         </div>
 
         {/* Advice List */}
         {advices.length > 0 && (
-          <div className="ml-[156px] space-y-2">
+          <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
             {advices.map((item, index) => {
               const opinionItem = Array.isArray(opinionList) ? opinionList.find(o => o.id === item.opinion_details_data) : null;
               const opinionName = opinionItem?.opinion_name || item.opinion_details_data.opinion_name || 'Unknown Advice';
 
               return (
-                <div key={index} className="flex items-center justify-between bg-white border border-gray-200 rounded-md p-3 hover:bg-gray-50">
-                  <div className="flex items-center space-x-3 flex-1">
-                    <div className="font-medium text-gray-900 flex-1 truncate">{opinionName}</div>
-                    {item.datetime && (
-                      <div className="text-blue-600 text-xs whitespace-nowrap">{item.datetime}</div>
-                    )}
-                  </div>
+                <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border-2 border-blue-400 rounded-lg px-2 py-0.5 shadow-sm">
+                  <span className="font-black text-blue-950 text-xs">{opinionName}</span>
+                  {item.datetime && (
+                    <span className="text-blue-800 text-[10px] font-extrabold">({item.datetime})</span>
+                  )}
 
                   <div className="hidden">
                     <Controller
@@ -498,10 +494,10 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
                   <button
                     type="button"
                     onClick={() => removeAdvice(index)}
-                    className="ml-2 text-red-500 hover:text-red-700 p-1 hover:bg-red-50 rounded"
+                    className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-1"
                     title="Remove advice"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                   </button>
                 </div>
               );
