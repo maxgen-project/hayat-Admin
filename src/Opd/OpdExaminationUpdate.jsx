@@ -1,9 +1,8 @@
 import { useEffect, useState, useRef } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { Stethoscope } from "lucide-react";
 import { getOpdById, updateOpd } from "../services/opd.services";
 
 export default function OpdExaminationUpdate({ id }) {
-  const [isExpanded, setIsExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [examination, setExamination] = useState({
     RS: "BL Clear",
@@ -13,13 +12,11 @@ export default function OpdExaminationUpdate({ id }) {
     opinion: "",
   });
 
-  // Ref to track latest examination for the global save event
   const examinationRef = useRef(examination);
   useEffect(() => { examinationRef.current = examination; }, [examination]);
 
   const [savedExamination, setSavedExamination] = useState(null);
 
-  // Refs for input fields
   const rsRef = useRef(null);
   const cvsRef = useRef(null);
   const paRef = useRef(null);
@@ -27,11 +24,9 @@ export default function OpdExaminationUpdate({ id }) {
   const opinionRef = useRef(null);
   const saveButtonRef = useRef(null);
 
-  /* ================= FETCH ================= */
   useEffect(() => {
     fetchExamination();
 
-    // 🔹 Listen for global save request from Footer
     const handleGlobalSave = () => handleSave(true);
     window.addEventListener('opd_save_all_requested', handleGlobalSave);
     return () => window.removeEventListener('opd_save_all_requested', handleGlobalSave);
@@ -44,21 +39,16 @@ export default function OpdExaminationUpdate({ id }) {
 
       if (opd?.examination) {
         setSavedExamination(opd.examination);
-        setExamination(prev => ({
-          ...prev,
-          ...opd.examination
-        }));
+        setExamination(prev => ({ ...prev, ...opd.examination }));
       }
     } catch (err) {
       console.error(err);
     }
   };
 
-  /* ================= SAVE ================= */
   const handleSave = async (isSilent = false) => {
     try {
       setLoading(true);
-
       const payload = { examination: {} };
 
       Object.keys(examinationRef.current).forEach((key) => {
@@ -67,18 +57,13 @@ export default function OpdExaminationUpdate({ id }) {
         }
       });
 
-      if (!Object.keys(payload.examination).length) {
-        return;
-      }
+      if (!Object.keys(payload.examination).length) return;
 
       await updateOpd(id, payload);
       setSavedExamination(payload.examination);
 
       if (!isSilent) {
-        // Focus back to RS field after save
-        setTimeout(() => {
-          rsRef.current?.focus();
-        }, 100);
+        setTimeout(() => rsRef.current?.focus(), 100);
       }
     } catch (err) {
       console.error(err);
@@ -88,42 +73,16 @@ export default function OpdExaminationUpdate({ id }) {
     }
   };
 
-  const formatExaminationForDisplay = () => {
-    if (!savedExamination) return [];
-    const displayItems = [];
-    if (savedExamination.RS) displayItems.push({ label: "RS", value: savedExamination.RS });
-    if (savedExamination.CVS) displayItems.push({ label: "CVS", value: savedExamination.CVS });
-    if (savedExamination.CNS) displayItems.push({ label: "CNS", value: savedExamination.CNS });
-    if (savedExamination.PA) displayItems.push({ label: "PA", value: savedExamination.PA });
-    if (savedExamination.opinion) displayItems.push({ label: "Opinion", value: savedExamination.opinion });
-    return displayItems;
-  };
-
-  const hasExamination = savedExamination && Object.values(savedExamination).some(v => v);
-
-  /* ================= ENTER KEY NAVIGATION ================= */
   const handleKeyDown = (e, nextField) => {
     if (e.key === 'Enter') {
-      e.preventDefault(); // Prevent form submission
-
+      e.preventDefault();
       switch (nextField) {
-        case 'cvs':
-          cvsRef.current?.focus();
-          break;
-        case 'pa':
-          paRef.current?.focus();
-          break;
-        case 'cns':
-          cnsRef.current?.focus();
-          break;
-        case 'opinion':
-          opinionRef.current?.focus();
-          break;
-        case 'save':
-          saveButtonRef.current?.click();
-          break;
-        default:
-          rsRef.current?.focus();
+        case 'cvs': cvsRef.current?.focus(); break;
+        case 'pa': paRef.current?.focus(); break;
+        case 'cns': cnsRef.current?.focus(); break;
+        case 'opinion': opinionRef.current?.focus(); break;
+        case 'save': saveButtonRef.current?.click(); break;
+        default: rsRef.current?.focus();
       }
     }
   };
@@ -136,105 +95,38 @@ export default function OpdExaminationUpdate({ id }) {
     opinion: "Clinical Opinion"
   };
 
-  /* ================= UI ================= */
+  const fields = [
+    { key: "RS", ref: rsRef, next: "cvs" },
+    { key: "CVS", ref: cvsRef, next: "cns" },
+    { key: "CNS", ref: cnsRef, next: "pa" },
+    { key: "PA", ref: paRef, next: "opinion" },
+    { key: "opinion", label: "Opinion", ref: opinionRef, next: "save" },
+  ];
+
   return (
-    <div className=" pb-4 px-[24px]">
-      <div className="flex items-start gap-4">
-        <h3 className="text-lg font-bold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">
-          Examination
-        </h3>
+    <div className="pb-0.5">
+      {/* All fields in one row - Inline title + fields */}
+      <div className="flex items-center gap-3">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Examination</h3>
 
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-3">
-          {/* RS */}
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              RS
-            </label>
-            <input
-              ref={rsRef}
-              type="text"
-              value={examination.RS}
-              onChange={(e) =>
-                setExamination({ ...examination, RS: e.target.value })
-              }
-              onKeyDown={(e) => handleKeyDown(e, 'cvs')}
-              placeholder={placeholders.RS}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
-              autoFocus
-            />
-          </div>
-
-          {/* CVS */}
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              CVS
-            </label>
-            <input
-              ref={cvsRef}
-              type="text"
-              value={examination.CVS}
-              onChange={(e) =>
-                setExamination({ ...examination, CVS: e.target.value })
-              }
-              onKeyDown={(e) => handleKeyDown(e, 'cns')}
-              placeholder={placeholders.CVS}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
-            />
-          </div>
-
-          {/* CNS */}
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              CNS
-            </label>
-            <input
-              ref={cnsRef}
-              type="text"
-              value={examination.CNS}
-              onChange={(e) =>
-                setExamination({ ...examination, CNS: e.target.value })
-              }
-              onKeyDown={(e) => handleKeyDown(e, 'pa')}
-              placeholder={placeholders.CNS}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
-            />
-          </div>
-
-          {/* PA */}
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              PA
-            </label>
-            <input
-              ref={paRef}
-              type="text"
-              value={examination.PA}
-              onChange={(e) =>
-                setExamination({ ...examination, PA: e.target.value })
-              }
-              onKeyDown={(e) => handleKeyDown(e, 'opinion')}
-              placeholder={placeholders.PA}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
-            />
-          </div>
-
-          {/* OPINION */}
-          <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-tight mb-1">
-              Opinion
-            </label>
-            <input
-              ref={opinionRef}
-              type="text"
-              value={examination.opinion}
-              onChange={(e) =>
-                setExamination({ ...examination, opinion: e.target.value })
-              }
-              onKeyDown={(e) => handleKeyDown(e, 'save')}
-              placeholder={placeholders.opinion}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-[11px] font-semibold"
-            />
-          </div>
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-2">
+          {fields.map(({ key, label, ref: fieldRef, next }, idx) => (
+            <div key={key}>
+              <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-tight mb-0.5">
+                {label || key}
+              </label>
+              <input
+                ref={fieldRef}
+                type="text"
+                value={examination[key]}
+                onChange={(e) => setExamination({ ...examination, [key]: e.target.value })}
+                onKeyDown={(e) => handleKeyDown(e, next)}
+                placeholder={placeholders[key]}
+                autoFocus={idx === 0}
+                className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-[11px] font-semibold transition-colors"
+              />
+            </div>
+          ))}
         </div>
       </div>
     </div>

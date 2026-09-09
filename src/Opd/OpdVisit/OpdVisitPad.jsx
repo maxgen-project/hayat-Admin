@@ -1,13 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  useQuery,
-  useQueryClient,
-  keepPreviousData,
-} from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   opdVisitById,
-  opdVisitByVisitId,
   deleteOpdVisit,
 } from "../../services/opd.services";
 import AccessRestrictedModal from "../../components/AccessRestrictedModal";
@@ -15,7 +10,6 @@ import {
   CalendarDays,
   Trash2,
   Edit,
-  Clock,
   Activity,
   FileText,
   Pill,
@@ -24,16 +18,16 @@ import {
   ClipboardList,
   History,
   Printer,
-  Circle,
+  Plus,
 } from "lucide-react";
 
 const VisitPad = ({ opdId }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
-
-  // Access Restricted Modal state
   const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
+
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const visitRefs = useRef([]);
+  const isManualScrollRef = useRef(false);
 
   const {
     data: allVisits,
@@ -59,61 +53,47 @@ const VisitPad = ({ opdId }) => {
     },
   });
 
-  const selectedVisitId = allVisits?.[selectedIndex]?.id;
+  // IntersectionObserver to auto-highlight left timeline on scroll
+  useEffect(() => {
+    if (!allVisits || allVisits.length === 0) return;
 
-  const { data: selectedVisit, isFetching: isVisitFetching } = useQuery({
-    queryKey: ["opdVisit", selectedVisitId],
-    queryFn: async ({ signal }) => {
-      const res = await opdVisitByVisitId(selectedVisitId, { signal });
-      return res.data || res;
-    },
-    enabled: !!selectedVisitId,
-    placeholderData: keepPreviousData,
-    staleTime: 5 * 60 * 1000,
-  });
+    const observerOptions = {
+      root: null,
+      rootMargin: "-15% 0px -60% 0px",
+      threshold: 0,
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      if (isManualScrollRef.current) return;
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const index = Number(entry.target.getAttribute("data-index"));
+          if (!isNaN(index)) {
+            setSelectedIndex(index);
+          }
+        }
+      });
+    }, observerOptions);
+
+    visitRefs.current.forEach((ref) => {
+      if (ref) observer.observe(ref);
+    });
+
+    return () => observer.disconnect();
+  }, [allVisits]);
 
   const handleSelectVisit = (index) => {
     setSelectedIndex(index);
-    if (allVisits) {
-      if (index > 0) {
-        const prevId = allVisits[index - 1].id;
-        queryClient.prefetchQuery({
-          queryKey: ["opdVisit", prevId],
-          queryFn: async ({ signal }) => {
-            const res = await opdVisitByVisitId(prevId, { signal });
-            return res.data || res;
-          },
-        });
-      }
-      if (index < allVisits.length - 1) {
-        const nextId = allVisits[index + 1].id;
-        queryClient.prefetchQuery({
-          queryKey: ["opdVisit", nextId],
-          queryFn: async ({ signal }) => {
-            const res = await opdVisitByVisitId(nextId, { signal });
-            return res.data || res;
-          },
-        });
-      }
+    isManualScrollRef.current = true;
+    if (visitRefs.current[index]) {
+      visitRefs.current[index].scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
     }
-  };
-
-  const formatTime = (dateTime) => {
-    if (!dateTime) return "";
-    return new Date(dateTime).toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
-
-  const formatDateShort = (dateTime) => {
-    if (!dateTime) return "";
-    return new Date(dateTime).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
+    setTimeout(() => {
+      isManualScrollRef.current = false;
+    }, 800);
   };
 
   const formatDateTimeCompact = (dateTime) => {
@@ -121,6 +101,7 @@ const VisitPad = ({ opdId }) => {
     return new Date(dateTime).toLocaleString("en-US", {
       month: "short",
       day: "numeric",
+      year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -176,7 +157,7 @@ const VisitPad = ({ opdId }) => {
   }
 
   return (
-    <div className="w-full py-3">
+    <div className="w-full py-1">
       {/* Access Restricted Modal */}
       <AccessRestrictedModal
         isOpen={isAccessModalOpen}
@@ -184,385 +165,344 @@ const VisitPad = ({ opdId }) => {
         title="Access Restricted"
         message="Accountant and Lab roles do not have permission to delete OPD visits."
       />
-      <div className="flex flex-col lg:flex-row gap-4">
-        {/* ---------- Vertical Visit Timeline (sidebar) ---------- */}
-        <div className="lg:w-48 flex-shrink-0">
-          <div className="bg-white rounded-lg border border-gray-200 shadow-sm lg:sticky lg:top-3">
-            <div className="flex items-center gap-1.5 px-3 py-2.5 border-b border-gray-100">
-              <CalendarDays className="w-4 h-4 text-blue-600" />
-              <h2 className="text-sm font-semibold text-gray-800">
-                Select Visit
-              </h2>
-              <span className="ml-auto text-[11px] text-gray-400 font-medium">
-                {allVisits.length}
-              </span>
-            </div>
 
-            {/* Horizontal scroll on mobile, vertical list on desktop */}
-            <div className="flex lg:flex-col gap-2 lg:gap-0 overflow-x-auto lg:overflow-x-visible lg:overflow-y-auto lg:max-h-[70vh] p-2 lg:p-2">
-              {allVisits.map((visit, index) => {
-                const isActive = selectedIndex === index;
-                const isLast = index === allVisits.length - 1;
-                return (
+      <div className="flex flex-col lg:flex-row gap-4 items-start">
+        {/* ---------- Vertical Visit Timeline Sidebar (Matching refimage.png) ---------- */}
+        <div className="lg:w-24 flex-shrink-0 w-full lg:sticky lg:top-4 z-10 flex flex-col items-center">
+          <div className="text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1.5 w-full text-center">
+            Past Visits
+          </div>
+
+          <div className="flex lg:flex-col items-center overflow-x-auto lg:overflow-x-visible lg:overflow-y-auto lg:max-h-[75vh] p-0.5 w-full">
+            {allVisits.map((visit, index) => {
+              const isActive = selectedIndex === index;
+              const isLast = index === allVisits.length - 1;
+              const dateObj = new Date(visit.datetime || visit.created_at);
+              const dayNum = dateObj.getDate();
+              const monthStr = dateObj.toLocaleDateString("en-US", { month: "short" });
+
+              return (
+                <div key={visit.id} className="flex flex-col items-center w-full shrink-0">
                   <button
-                    key={visit.id}
                     onClick={() => handleSelectVisit(index)}
-                    className={`relative flex-shrink-0 lg:flex-shrink text-left rounded-md transition-colors w-36 lg:w-full
-                      ${isActive ? "bg-blue-50" : "hover:bg-gray-50"}`}
+                    className={`w-14 py-1 px-1 rounded text-center transition-all duration-200 cursor-pointer ${
+                      isActive
+                        ? "bg-white border-2 border-blue-600 shadow-md ring-2 ring-blue-500/20 scale-105"
+                        : "bg-white border border-gray-300 hover:border-blue-400 shadow-xs"
+                    }`}
                   >
-                    <div className="flex lg:items-start gap-2 px-2.5 py-2">
-                      {/* timeline rail — vertical (desktop) */}
-                      <div className="hidden lg:flex flex-col items-center pt-0.5">
-                        <Circle
-                          className={`w-2.5 h-2.5 ${isActive ? "text-[#0141a2] fill-[#0141a2]" : "text-gray-300 fill-gray-300"}`}
-                        />
-                        {!isLast && (
-                          <div
-                            className="w-px flex-1 bg-gray-200 mt-1"
-                            style={{ minHeight: "28px" }}
-                          />
-                        )}
-                      </div>
-
-                      <div className="min-w-0">
-                        <div
-                          className={`text-xs font-semibold truncate ${isActive ? "text-[#0141a2]" : "text-gray-700"}`}
-                        >
-                          {formatDateShort(visit.datetime)}
-                        </div>
-                        <div
-                          className={`text-[11px] mt-0.5 ${isActive ? "text-blue-500" : "text-gray-400"}`}
-                        >
-                          {formatTime(visit.datetime)}
-                        </div>
-                      </div>
+                    <div className="text-sm font-extrabold text-blue-800 leading-tight">
+                      {String(dayNum).padStart(2, "0")}
+                    </div>
+                    <div className="text-[11px] font-semibold text-blue-600">
+                      {monthStr}
                     </div>
                   </button>
-                );
-              })}
-            </div>
+
+                  {!isLast && (
+                    <div className="w-0 border-r-2 border-dashed border-gray-300 h-3 my-0.5" />
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* ---------- Visit Details ---------- */}
-        <div className="flex-1 min-w-0 relative">
-          {isVisitFetching && (
-            <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-lg">
-              <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-200 border-t-blue-600"></div>
-            </div>
-          )}
+        {/* ---------- ALL VISITS DETAILS (Scrollable right list) ---------- */}
+        <div className="flex-1 min-w-0 space-y-2">
+          {allVisits.map((visit, index) => (
+            <div
+              key={visit.id}
+              data-index={index}
+              ref={(el) => (visitRefs.current[index] = el)}
+              className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden scroll-mt-4"
+            >
+              {/* Main Box Header for Visit */}
+              <div className="px-3 py-1 bg-blue-50/60 border-b border-blue-100 flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="font-bold text-xs text-gray-800">
+                    Visit: {formatDateTimeCompact(visit.datetime)}
+                  </span>
+                  <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.2 rounded-full font-bold">
+                    #{visit.id}
+                  </span>
+                </div>
 
-          {selectedVisit && (
-            <div className="w-full space-y-2">
-              <div className="flex justify-end">
-                <button
-                  style={{ backgroundColor: "rgb(1, 65, 162)" }}
-                  className="px-3 py-1.5 text-white rounded-md flex items-center shadow hover:opacity-90 transition-all active:scale-95 text-xs font-medium"
-                  onClick={() =>
-                    navigate(
-                      `/opd-prescription/${selectedVisit.opd_data}?visit_id=${selectedVisit.id}&print=true`,
-                    )
-                  }
-                >
-                  <Printer className="w-3.5 h-3.5 mr-1.5" /> Print
-                </button>
+                <div className="flex items-center gap-1.5 ml-auto">
+                  <button
+                    title="Print Prescription"
+                    style={{ backgroundColor: "rgb(1, 65, 162)" }}
+                    className="px-2 py-0.5 text-white rounded text-xs font-medium flex items-center shadow hover:opacity-90 transition-all active:scale-95 gap-1"
+                    onClick={() =>
+                      navigate(
+                        `/opd-prescription/${visit.opd_data}?visit_id=${visit.id}&print=true`,
+                      )
+                    }
+                  >
+                    <Printer className="w-3 h-3" /> Print
+                  </button>
+                  <button
+                    title="Edit Visit"
+                    className="p-0.5 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded transition-colors"
+                    onClick={() => navigate(`/edit-opd-visit/${visit.id}`)}
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    title="Delete Visit"
+                    className="p-0.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors"
+                    onClick={() => handleDeleteVisit(visit.id)}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
-              {selectedVisit.chief_complaints?.length > 0 && (
-                <CompactCard title="Complaints" icon={AlertCircle}>
-                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                    {selectedVisit.chief_complaints?.map((complaint, index) => (
-                      <span key={index} className="inline-flex items-center">
-                        <span className="font-medium text-gray-700">
-                          {complaint.complaints_data?.name}
-                        </span>
-                        {complaint.duration && (
-                          <span className="text-gray-500 ml-1">
-                            ({complaint.duration})
+              {/* Main Box Content */}
+              <div className="p-2.5 space-y-1.5">
+                {/* Complaints */}
+                {visit.chief_complaints?.length > 0 && (
+                  <div className="border-b border-gray-100 pb-1.5 last:border-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3 text-blue-600" /> Complaints
+                    </div>
+                    <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                      {visit.chief_complaints.map((complaint, i) => (
+                        <span key={i} className="inline-flex items-center">
+                          <span className="font-medium text-gray-800">
+                            {complaint.complaints_data?.name || complaint.complaint_name}
                           </span>
-                        )}
-                        {complaint.optional &&
-                          complaint.optional !== "No Opinion" && (
+                          {complaint.duration && (
                             <span className="text-gray-500 ml-1">
-                              - {complaint.optional}
+                              ({complaint.duration})
                             </span>
                           )}
-                        {index < selectedVisit.chief_complaints.length - 1 && (
-                          <span className="text-black font-bold mr-1">,</span>
-                        )}
-                      </span>
-                    ))}
+                          {complaint.optional &&
+                            complaint.optional !== "No Opinion" && (
+                              <span className="text-gray-500 ml-1">
+                                - {complaint.optional}
+                              </span>
+                            )}
+                          {i < visit.chief_complaints.length - 1 && (
+                            <span className="text-black font-bold mr-1">,</span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </CompactCard>
-              )}
+                )}
 
-              <CompactCard title="Vitals" icon={Activity}>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-                  {[
-                    ["BP", selectedVisit.vitals?.BP],
-                    ["PR", selectedVisit.vitals?.PR],
-                    ["SPO₂", selectedVisit.vitals?.SPO],
-                    ["Sugar", selectedVisit.vitals?.Sugar],
-                    ["Weight", selectedVisit.vitals?.Weight],
-                    ["Temperature", selectedVisit.vitals?.Temp],
-                  ].map(([label, val]) => (
-                    <div
-                      key={label}
-                      className="text-center p-2 bg-blue-50/40 rounded-lg border border-blue-100 shadow-2xs"
-                    >
-                      <div className="text-[11px] font-bold text-gray-500 uppercase tracking-tight">{label}</div>
-                      <div className="font-bold text-sm text-blue-700 mt-0.5">{val || "--"}</div>
+                {/* Vitals */}
+                {visit.vitals && Object.values(visit.vitals).some(Boolean) && (
+                  <div className="border-b border-gray-100 pb-1.5 last:border-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5 flex items-center gap-1">
+                      <Activity className="w-3 h-3 text-blue-600" /> Vitals
                     </div>
-                  ))}
-                </div>
-              </CompactCard>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1.5">
+                      {[
+                        ["BP", visit.vitals?.BP],
+                        ["PR", visit.vitals?.PR],
+                        ["SPO₂", visit.vitals?.SPO],
+                        ["Sugar", visit.vitals?.Sugar],
+                        ["Weight", visit.vitals?.Weight],
+                        ["Temperature", visit.vitals?.Temp],
+                      ].map(([label, val]) => (
+                        <div
+                          key={label}
+                          className="text-center py-0.5 px-1 bg-blue-50/40 rounded-md border border-blue-100"
+                        >
+                          <div className="text-[9px] font-bold text-gray-500 uppercase tracking-tight">
+                            {label}
+                          </div>
+                          <div className="font-bold text-[11px] text-blue-700">
+                            {val || "--"}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-              <CompactCard title="Examination" icon={Stethoscope}>
-                <div className="grid grid-cols-5 gap-2 text-xs">
-                  <div>
-                    <div className="text-[11px] text-gray-500">RS</div>
-                    <div className="font-medium text-gray-800">
-                      {selectedVisit.examination?.RS || "--"}
+                {/* Examination */}
+                {visit.examination && Object.values(visit.examination).some(Boolean) && (
+                  <div className="border-b border-gray-100 pb-1.5 last:border-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5 flex items-center gap-1">
+                      <Stethoscope className="w-3 h-3 text-blue-600" /> Examination
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-xs">
+                      {["RS", "CVS", "CNS", "PA", "Others"].map((key) => (
+                        visit.examination[key] ? (
+                          <div key={key}>
+                            <div className="text-[10px] text-gray-500 font-semibold">
+                              {key === "Others" ? "Other" : key}
+                            </div>
+                            <div className="font-medium text-gray-800">
+                              {visit.examination[key]}
+                            </div>
+                          </div>
+                        ) : null
+                      ))}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-[11px] text-gray-500">CVS</div>
-                    <div className="font-medium text-gray-800">
-                      {selectedVisit.examination?.CVS || "--"}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-gray-500">CNS</div>
-                    <div className="font-medium text-gray-800">
-                      {selectedVisit.examination?.CNS || "--"}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-gray-500">PA</div>
-                    <div className="font-medium text-gray-800">
-                      {selectedVisit.examination?.PA || "--"}
-                    </div>
-                  </div>
-                  {selectedVisit.examination?.Others && (
-                    <div>
-                      <div className="text-[11px] text-gray-500">Other</div>
-                      <div className="font-medium text-gray-800">
-                        {selectedVisit.examination.Others}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </CompactCard>
+                )}
 
-              {selectedVisit.diagnosis_detail?.length > 0 && (
-                <CompactCard title="Diagnosis" icon={FileText}>
-                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                    {selectedVisit.diagnosis_detail.map(
-                      (diagnosis, index) => (
-                        <span key={index} className="inline-flex items-center">
+                {/* Diagnosis */}
+                {visit.diagnosis_detail?.length > 0 && (
+                  <div className="border-b border-gray-100 pb-1.5 last:border-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5 flex items-center gap-1">
+                      <FileText className="w-3 h-3 text-blue-600" /> Diagnosis
+                    </div>
+                    <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                      {visit.diagnosis_detail.map((diagnosis, i) => (
+                        <span key={i} className="inline-flex items-center">
                           <span className="font-medium text-gray-800">
-                            {diagnosis.diagnosis_data?.diagnosis_name}
+                            {diagnosis.diagnosis_data?.diagnosis_name || diagnosis.name}
                           </span>
                           {diagnosis.duration && (
                             <span className="text-gray-500 ml-1">
                               ({diagnosis.duration})
                             </span>
                           )}
-                          {index < selectedVisit.diagnosis_detail.length - 1 && (
+                          {i < visit.diagnosis_detail.length - 1 && (
                             <span className="text-black font-bold mr-1">,</span>
                           )}
                         </span>
-                      ),
-                    )}
-                  </div>
-                </CompactCard>
-              )}
-
-              <CompactCard
-                title="Prescriptions"
-                icon={Pill}
-                headerBg="bg-blue-100/90 text-blue-900 border-b border-blue-200"
-                bodyBg="bg-blue-50/40"
-              >
-                {selectedVisit.given_medicine?.length > 0 ? (
-                  <table className="w-full text-xs border-collapse">
-                    <thead>
-                      <tr className="border-b border-blue-200/70 text-blue-900/70 text-[11px]">
-                        <th className="text-left py-0.5">Medicine</th>
-                        <th className="text-left py-0.5">Dose</th>
-                        <th className="text-left py-0.5">Qty</th>
-                        <th className="text-left py-0.5">Intake</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selectedVisit.given_medicine.map((m, i) => (
-                        <tr key={i} className="border-b border-blue-100/80 last:border-0">
-                          <td className="py-1 font-semibold text-blue-700">
-                            {m.medicine_data?.medicine_name || m.name || "--"}
-                          </td>
-                          <td className="py-1 font-semibold text-blue-700">{m.doses || "--"}</td>
-                          <td className="py-1 font-semibold text-blue-700">{m.quantity || "--"}</td>
-                          <td className="py-1 font-semibold text-blue-700">{m.intake_type || "--"}</td>
-                        </tr>
                       ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <div className="text-xs text-blue-400 text-center py-1">
-                    No prescriptions available
+                    </div>
                   </div>
                 )}
-              </CompactCard>
 
-              {selectedVisit.past_history?.length > 0 && (
-                <CompactCard title="Medical History" icon={History}>
-                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                    {selectedVisit.past_history.map((history, index) => (
-                      <span key={index} className="inline-flex items-center">
-                        <span className="font-medium text-gray-800">{history.past_history_data?.name}</span>
-                        {history.duration && (
-                          <span className="text-gray-500 ml-1">
-                            ({history.duration})
-                          </span>
-                        )}
-                        {index < selectedVisit.past_history.length - 1 && (
-                          <span className="text-black font-bold mr-1">,</span>
-                        )}
-                      </span>
-                    ))}
+                {/* Prescriptions */}
+                {visit.given_medicine?.length > 0 && (
+                  <div className="border-b border-gray-100 pb-1.5 last:border-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-blue-900 mb-0.5 flex items-center gap-1">
+                      <Pill className="w-3 h-3 text-blue-600" /> Prescriptions
+                    </div>
+                    <div className="overflow-x-auto border border-blue-100 rounded-md bg-blue-50/30 p-1">
+                      <table className="w-full text-xs border-collapse">
+                        <thead>
+                          <tr className="border-b border-blue-200/70 text-blue-900/70 text-[10px]">
+                            <th className="text-left py-0.5">Medicine</th>
+                            <th className="text-left py-0.5">Dose</th>
+                            <th className="text-left py-0.5">Qty</th>
+                            <th className="text-left py-0.5">Intake</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visit.given_medicine.map((m, i) => (
+                            <tr key={i} className="border-b border-blue-100/80 last:border-0">
+                              <td className="py-0.5 font-semibold text-blue-700">
+                                {m.medicine_data?.medicine_name || m.name || "--"}
+                              </td>
+                              <td className="py-0.5 font-semibold text-blue-700">{m.doses || "--"}</td>
+                              <td className="py-0.5 font-semibold text-blue-700">{m.quantity || "--"}</td>
+                              <td className="py-0.5 font-semibold text-blue-700">{m.intake_type || "--"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </CompactCard>
-              )}
+                )}
 
-              {selectedVisit.adviced?.length > 0 && (
-                <CompactCard title="Advice" icon={ClipboardList}>
-                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                    {selectedVisit.adviced.map((advice, index) => (
-                      <span key={index} className="inline-flex items-center">
-                        <span className="font-medium text-gray-800">
-                          {advice.opinion_details_data?.opinion_name}
+                {/* Medical History */}
+                {visit.past_history?.length > 0 && (
+                  <div className="border-b border-gray-100 pb-1.5 last:border-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5 flex items-center gap-1">
+                      <History className="w-3 h-3 text-blue-600" /> Medical History
+                    </div>
+                    <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                      {visit.past_history.map((history, i) => (
+                        <span key={i} className="inline-flex items-center">
+                          <span className="font-medium text-gray-800">
+                            {history.past_history_data?.name || history.name}
+                          </span>
+                          {history.duration && (
+                            <span className="text-gray-500 ml-1">
+                              ({history.duration})
+                            </span>
+                          )}
+                          {i < visit.past_history.length - 1 && (
+                            <span className="text-black font-bold mr-1">,</span>
+                          )}
                         </span>
-                        {advice.datetime && (
-                          <span className="text-gray-500 ml-1">
-                            ({advice.datetime})
-                          </span>
-                        )}
-                        {index < selectedVisit.adviced.length - 1 && (
-                          <span className="text-black font-bold mr-1">,</span>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                </CompactCard>
-              )}
-
-              <CompactCard title="Suggested Diet" icon={FileText}>
-                {selectedVisit.suggested_diet?.length > 0 ? (
-                  <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                    {selectedVisit.suggested_diet.map((d, i) => (
-                      <span key={i} className="inline-flex items-center">
-                        <span className="font-medium text-gray-800">{d.name || "--"}</span>
-                        {i < selectedVisit.suggested_diet.length - 1 && (
-                          <span className="text-black font-bold mr-1">,</span>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-xs text-gray-400 text-center py-1">
-                    No diet recorded
+                      ))}
+                    </div>
                   </div>
                 )}
-              </CompactCard>
 
-              {selectedVisit.nextVisit?.length > 0 && (
-                <CompactCard title="Next Visit" icon={CalendarDays}>
-                  <div className="bg-blue-50 px-3 py-1.5 rounded border border-blue-100 flex flex-wrap items-center gap-x-1 text-xs">
-                    {selectedVisit.nextVisit.map((visit, index) => (
-                      <span key={index} className="inline-flex items-center">
-                        <span className="font-semibold text-blue-700">{visit.visit}</span>
-                        {visit.datetime && <span className="text-blue-600 ml-1">({visit.datetime})</span>}
-                        {index < selectedVisit.nextVisit.length - 1 && (
-                          <span className="text-black font-bold mr-1">,</span>
-                        )}
-                      </span>
-                    ))}
+                {/* Advice */}
+                {visit.adviced?.length > 0 && (
+                  <div className="border-b border-gray-100 pb-1.5 last:border-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5 flex items-center gap-1">
+                      <ClipboardList className="w-3 h-3 text-blue-600" /> Advice
+                    </div>
+                    <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                      {visit.adviced.map((advice, i) => (
+                        <span key={i} className="inline-flex items-center">
+                          <span className="font-medium text-gray-800">
+                            {advice.opinion_details_data?.opinion_name || advice.opinion_name || advice.name}
+                          </span>
+                          {advice.datetime && (
+                            <span className="text-gray-500 ml-1">
+                              ({advice.datetime})
+                            </span>
+                          )}
+                          {i < visit.adviced.length - 1 && (
+                            <span className="text-black font-bold mr-1">,</span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </CompactCard>
-              )}
+                )}
 
-              <CompactCard
-                title="Visit Info"
-                icon={Clock}
-                actions={
-                  <div className="flex gap-2">
-                    <Printer
-                      className="w-4 h-4 text-green-500 cursor-pointer hover:text-green-700"
-                      onClick={() =>
-                        navigate(
-                          `/opd-prescription/${selectedVisit.opd_data}?visit_id=${selectedVisit.id}&print=true`,
-                        )
-                      }
-                    />
-                    <Edit
-                      className="w-4 h-4 text-gray-500 cursor-pointer hover:text-blue-600"
-                      onClick={() =>
-                        navigate(`/edit-opd-visit/${selectedVisit.id}`)
-                      }
-                    />
-                    <Trash2
-                      className="w-4 h-4 text-red-500 cursor-pointer hover:text-red-700"
-                      onClick={() => handleDeleteVisit(selectedVisit.id)}
-                    />
+                {/* Suggested Diet */}
+                {visit.suggested_diet?.length > 0 && (
+                  <div className="border-b border-gray-100 pb-1.5 last:border-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5 flex items-center gap-1">
+                      <FileText className="w-3 h-3 text-blue-600" /> Suggested Diet
+                    </div>
+                    <div className="text-xs flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                      {visit.suggested_diet.map((d, i) => (
+                        <span key={i} className="inline-flex items-center">
+                          <span className="font-medium text-gray-800">{d.name || "--"}</span>
+                          {i < visit.suggested_diet.length - 1 && (
+                            <span className="text-black font-bold mr-1">,</span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                }
-              >
-                <div className="space-y-1 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Date:</span>
-                    <span className="font-medium text-gray-800">
-                      {formatDateTimeCompact(selectedVisit.datetime)}
-                    </span>
+                )}
+
+                {/* Next Visit */}
+                {visit.nextVisit?.length > 0 && (
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5 flex items-center gap-1">
+                      <CalendarDays className="w-3 h-3 text-blue-600" /> Next Visit
+                    </div>
+                    <div className="bg-blue-50 px-2 py-0.5 rounded border border-blue-100 inline-flex flex-wrap items-center gap-x-1 text-xs">
+                      {visit.nextVisit.map((nv, i) => (
+                        <span key={i} className="inline-flex items-center">
+                          <span className="font-semibold text-blue-700">{nv.visit}</span>
+                          {nv.datetime && <span className="text-blue-600 ml-1">({nv.datetime})</span>}
+                          {i < visit.nextVisit.length - 1 && (
+                            <span className="text-black font-bold mr-1">,</span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Visit ID:</span>
-                    <span className="font-medium text-gray-800">#{selectedVisit.id}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">OPD ID:</span>
-                    <span className="font-medium text-gray-800">
-                      #{selectedVisit.opd_data}
-                    </span>
-                  </div>
-                </div>
-              </CompactCard>
+                )}
+              </div>
             </div>
-          )}
+          ))}
         </div>
       </div>
     </div>
   );
 };
-
-const CompactCard = ({
-  title,
-  icon: Icon,
-  children,
-  actions,
-  headerBg = "bg-gray-50/50 border-b border-gray-100 text-gray-800",
-  bodyBg = "",
-  className = "",
-}) => (
-  <div className={`bg-white rounded border border-gray-200 shadow-sm overflow-hidden ${className}`}>
-    <div className={`px-2.5 py-1 flex justify-between items-center ${headerBg}`}>
-      <div className="flex items-center">
-        {Icon && <Icon className={`w-3.5 h-3.5 mr-1.5 ${headerBg.includes('text-white') ? 'text-white' : 'text-blue-600'}`} />}
-        <h3 className="text-xs font-bold">{title}</h3>
-      </div>
-      {actions}
-    </div>
-    <div className={`px-2.5 py-1.5 ${bodyBg}`}>{children}</div>
-  </div>
-);
 
 export default VisitPad;

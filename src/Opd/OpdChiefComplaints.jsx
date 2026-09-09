@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { complaint, updateOpd, createComplaint } from "../services/opd.services";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, AlertCircle } from "lucide-react";
 
 export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
 
@@ -261,46 +261,80 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
   };
 
   return (
-    <div className="w-full px-6 py-1">
-      <div className="flex items-start gap-4">
-        <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Chief Complaints</h2>
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="relative md:col-span-2">
+    <div className="pb-0.5">
+      {/* Add Complaint Form - Inline title + fields */}
+      <div className="flex items-center gap-3 mb-1">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Complaints</h3>
+        <div className="flex-1 flex gap-2 items-center">
+          {/* Complaint Input */}
+          <div className="relative flex-1">
             <input
               ref={complaintInputRef}
-              placeholder="Complaint name"
+              type="text"
+              placeholder="Type complaint name"
               value={form.complaints_data_name}
               onChange={(e) => handleSearchInput(e.target.value)}
-              onKeyDown={handleComplaintKeyDown}
               onFocus={() => handleSearchInput(form.complaints_data_name || "")}
               onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-              className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+              onKeyDown={handleComplaintKeyDown}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
             />
+
             {showDropdown && searchResults.length > 0 && (
-              <div className="absolute z-[999] w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-auto">
+              <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-60 overflow-auto">
                 {searchResults.map((c, index) => (
                   <div
                     key={c.id}
                     onMouseDown={() => selectComplaint(c)}
                     onMouseEnter={() => setComplaintHighlightIndex(index)}
-                    className={`px-4 py-2 cursor-pointer border-b last:border-b-0 ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2 py-0.5 cursor-pointer ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-sm">{c.name}</div>
+                    <div className="font-medium text-[11px]">{c.name}</div>
                   </div>
                 ))}
               </div>
             )}
           </div>
+
+          {/* Add Button */}
           <button
             ref={addButtonRef}
             type="button"
             onClick={handleAdd}
             disabled={loading.add}
-            className="bg-blue-600 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-700 shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="text-white rounded w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            title="Add Complaint"
           >
-            {loading.add ? "Adding..." : "Add"}
+            <Plus size={16} />
           </button>
         </div>
+      </div>
+
+      {/* Added Complaints List - In one line format */}
+      <div className="mt-1 ml-[142px]">
+        {(data || []).length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {(data || []).map((item, index) => (
+              <div
+                key={index}
+                className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
+              >
+                <span className="font-bold text-blue-950 text-[11px] uppercase">
+                  {item.complaints_data?.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(index)}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0"
+                  title="Delete complaint"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

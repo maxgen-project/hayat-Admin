@@ -1,41 +1,22 @@
 import { useEffect, useState, useRef } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import { getOpdById, diagnosis, updateOpd, createDiagnosis, deleteOpdDiagnosis, updateOpdDiagnosis } from "../services/opd.services";
+import { Plus, Trash2, FileText } from "lucide-react";
+import { getOpdById, diagnosis, updateOpd, createDiagnosis, deleteOpdDiagnosis } from "../services/opd.services";
 
 export default function OpdDiagnosisUpdate({ id }) {
   const [opd, setOpd] = useState({ diagnosis_detail: [] });
   const [diagnosisList, setDiagnosisList] = useState(() => {
     const cached = localStorage.getItem("master_diagnosis");
-    try {
-      return cached ? JSON.parse(cached) : [];
-    } catch (e) {
-      return [];
-    }
+    try { return cached ? JSON.parse(cached) : []; } catch (e) { return []; }
   });
-
-  useEffect(() => {
-    console.log(opd, "opd diagnosis detail"); // Debugging log
-  }, [opd])
   const [isDiagnosisLoading, setIsDiagnosisLoading] = useState(false);
   const [loading, setLoading] = useState({});
-
-  // 🔹 Guards against race conditions: only the latest fetch's result is applied
   const fetchIdRef = useRef(0);
 
-  // ADD FORM
-  const [form, setForm] = useState({
-    diagnosis_name: "",
-    diagnosis_id: null,
-  });
-
-  // SEARCH RESULTS
+  const [form, setForm] = useState({ diagnosis_name: "", diagnosis_id: null });
   const [searchResults, setSearchResults] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
-
-  // Keyboard navigation states
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
 
-  // Refs for input fields
   const diagnosisInputRef = useRef(null);
   const addButtonRef = useRef(null);
   const dropdownRef = useRef(null);
@@ -46,104 +27,56 @@ export default function OpdDiagnosisUpdate({ id }) {
     fetchDiagnosis();
   }, [id]);
 
-  // Reset selected index when search results change
   useEffect(() => {
     setSelectedSuggestionIndex(-1);
-    // Reset refs array when search results change
     suggestionRefs.current = suggestionRefs.current.slice(0, searchResults.length);
   }, [searchResults]);
 
-  // Scroll selected suggestion into view for diagnosis
   useEffect(() => {
     if (selectedSuggestionIndex >= 0 && suggestionRefs.current[selectedSuggestionIndex]) {
-      suggestionRefs.current[selectedSuggestionIndex].scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth'
-      });
+      suggestionRefs.current[selectedSuggestionIndex].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }, [selectedSuggestionIndex]);
 
-  // 🔹 FETCH OPD
   const fetchOpd = async () => {
     const currentFetchId = ++fetchIdRef.current;
     try {
       const res = await getOpdById(id);
-
-      console.log(res, "Fetched OPD data"); // Debugging log
       const opdData = Array.isArray(res.data) ? res.data[0] : res.data;
-
-      // If a newer fetch has started since this one began, ignore this stale result
       if (currentFetchId !== fetchIdRef.current) return;
-
-      // Transform the data
       const transformedDiagnosis = (opdData?.diagnosis_detail || []).map((item, index) => ({
-        index: index,
+        index,
         diagnosis_id: item.diagnosis_data?.id,
         diagnosis_name: item.diagnosis_data?.diagnosis_name
       }));
-      console.log(transformedDiagnosis, "Transformed diagnosis detail"); // Debugging log
-      setOpd({
-        ...opdData,
-        diagnosis_detail: transformedDiagnosis,
-      });
-    } catch (error) {
-      console.error("Error fetching OPD:", error);
-    }
+      setOpd({ ...opdData, diagnosis_detail: transformedDiagnosis });
+    } catch (error) { console.error("Error fetching OPD:", error); }
   };
 
-  // 🔹 FETCH MASTER DIAGNOSIS
   const fetchDiagnosis = async () => {
-    // Already initialized from cache in useState
     const cached = localStorage.getItem("master_diagnosis");
-    if (!cached) {
-      setIsDiagnosisLoading(true);
-    }
-
+    if (!cached) setIsDiagnosisLoading(true);
     try {
       const res = await diagnosis();
-      let data = [];
-
-      if (Array.isArray(res)) {
-        data = res;
-      } else if (Array.isArray(res.results)) {
-        data = res.results;
-      } else if (Array.isArray(res.data)) {
-        data = res.data;
-      }
-
+      let data = Array.isArray(res) ? res : (Array.isArray(res.results) ? res.results : res.data || []);
       setDiagnosisList(data);
-      // Update cache
       localStorage.setItem("master_diagnosis", JSON.stringify(data));
     } catch (error) {
       console.error("Error fetching diagnosis:", error);
-      if (!cached) setDiagnosisList([]);
-    } finally {
-      setIsDiagnosisLoading(false);
-    }
+    } finally { setIsDiagnosisLoading(false); }
   };
 
-  // 🔹 HANDLE SEARCH INPUT
   const handleSearchInput = (value) => {
     setForm({ ...form, diagnosis_name: value });
     setSelectedSuggestionIndex(-1);
-
     if (value.trim()) {
-      const filtered = diagnosisList.filter(d =>
-        d.diagnosis_name?.toLowerCase().includes(value.toLowerCase())
-      );
-
-      // Filter out duplicates by name
+      const filtered = diagnosisList.filter(d => d.diagnosis_name?.toLowerCase().includes(value.toLowerCase()));
       const uniqueResults = [];
       const seenNames = new Set();
-
       filtered.forEach(d => {
         const name = d.diagnosis_name?.toLowerCase().trim();
-        if (name && !seenNames.has(name)) {
-          seenNames.add(name);
-          uniqueResults.push(d);
-        }
+        if (name && !seenNames.has(name)) { seenNames.add(name); uniqueResults.push(d); }
       });
-
       setSearchResults(uniqueResults);
       setShowDropdown(true);
     } else {
@@ -152,352 +85,172 @@ export default function OpdDiagnosisUpdate({ id }) {
     }
   };
 
-  // 🔹 SELECT FROM DROPDOWN
   const selectDiagnosis = (diag) => {
-    setForm({
-      ...form,
-      diagnosis_name: diag.diagnosis_name,
-      diagnosis_id: diag.id,
-    });
-
+    setForm({ ...form, diagnosis_name: diag.diagnosis_name, diagnosis_id: diag.id });
     setShowDropdown(false);
     setSelectedSuggestionIndex(-1);
   };
-  // 🔹 KEYBOARD NAVIGATION FOR DIAGNOSIS DROPDOWN
+
   const handleDiagnosisKeyDown = (e) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-
       if (!searchResults.length) return;
-
-      setSelectedSuggestionIndex((prev) =>
-        prev < searchResults.length - 1 ? prev + 1 : 0
-      );
-
+      setSelectedSuggestionIndex(prev => prev < searchResults.length - 1 ? prev + 1 : 0);
       return;
     }
-
     if (e.key === "ArrowUp") {
       e.preventDefault();
-
       if (!searchResults.length) return;
-
-      setSelectedSuggestionIndex((prev) =>
-        prev > 0 ? prev - 1 : searchResults.length - 1
-      );
-
+      setSelectedSuggestionIndex(prev => prev > 0 ? prev - 1 : searchResults.length - 1);
       return;
     }
-
     if (e.key === "Enter") {
       e.preventDefault();
-
-      // Highlighted diagnosis selected hai
-      if (
-        showDropdown &&
-        selectedSuggestionIndex >= 0 &&
-        selectedSuggestionIndex < searchResults.length
-      ) {
-        const selectedDiagnosis =
-          searchResults[selectedSuggestionIndex];
-
-        // Selected diagnosis ko direct Add karo
-        handleAdd({
-          name: selectedDiagnosis.diagnosis_name,
-          id: selectedDiagnosis.id,
-        });
-
+      if (showDropdown && selectedSuggestionIndex >= 0 && selectedSuggestionIndex < searchResults.length) {
+        const sel = searchResults[selectedSuggestionIndex];
+        handleAdd({ name: sel.diagnosis_name, id: sel.id });
         return;
       }
-
-      // Normal typed value → Add
-      if (form.diagnosis_name.trim()) {
-        handleAdd();
-      }
-
+      if (form.diagnosis_name.trim()) handleAdd();
       return;
     }
-
     if (e.key === "Escape") {
       e.preventDefault();
-
       setShowDropdown(false);
       setSelectedSuggestionIndex(-1);
       return;
     }
-
-    if (e.key === "Tab") {
-      setShowDropdown(false);
-      setSelectedSuggestionIndex(-1);
-    }
+    if (e.key === "Tab") { setShowDropdown(false); setSelectedSuggestionIndex(-1); }
   };
 
-  // 🔹 FIND OR CREATE DIAGNOSIS
   const findOrCreateDiagnosis = async (name) => {
-    // Check if it exists locally
-    const existing = diagnosisList.find(
-      d => d.diagnosis_name?.toLowerCase() === name.toLowerCase()
-    );
-
-    if (existing) {
-      return { id: existing.id, isNew: false };
-    }
-
-    // Create new
+    const existing = diagnosisList.find(d => d.diagnosis_name?.toLowerCase() === name.toLowerCase());
+    if (existing) return { id: existing.id, isNew: false };
     try {
       const newDiagnosis = await createDiagnosis({ diagnosis_name: name });
-      const createdDiagnosis = newDiagnosis.data || newDiagnosis;
-
-      // Add to local list
-      setDiagnosisList(prev => [...prev, createdDiagnosis]);
-
-      return { id: createdDiagnosis.id, isNew: true };
-    } catch (error) {
-      console.error("Error creating diagnosis:", error);
-      throw error;
-    }
+      const created = newDiagnosis.data || newDiagnosis;
+      setDiagnosisList(prev => [...prev, created]);
+      return { id: created.id, isNew: true };
+    } catch (error) { console.error("Error creating diagnosis:", error); throw error; }
   };
 
-  // 🔹 ADD NEW DIAGNOSIS ENTRY
   const handleAdd = async (selectedDiagnosis = null) => {
-    const name =
-      selectedDiagnosis?.name ||
-      form.diagnosis_name.trim();
-
-    const selectedId =
-      selectedDiagnosis?.id ||
-      form.diagnosis_id;
-
+    const name = selectedDiagnosis?.name || form.diagnosis_name.trim();
+    const selectedId = selectedDiagnosis?.id || form.diagnosis_id;
     if (!name) {
       alert("Please enter diagnosis");
-
-      requestAnimationFrame(() => {
-        diagnosisInputRef.current?.focus();
-      });
-
+      requestAnimationFrame(() => diagnosisInputRef.current?.focus());
       return;
     }
-
     try {
       setLoading({ add: true });
-
-      let result;
-
-      // Dropdown se existing diagnosis select hua hai
-      if (selectedId) {
-        result = {
-          id: selectedId,
-          isNew: false,
-        };
-      } else {
-        // Manually typed diagnosis
-        result = await findOrCreateDiagnosis(name);
-      }
-
-      const newEntry = {
-        diagnosis_data: result.id,
-      };
-
-      const updatedDiagnosis = [newEntry];
-
-      await updateOpd(id, {
-        diagnosis_detail: updatedDiagnosis,
-      });
-
-      // Clear form
-      setForm({
-        diagnosis_name: "",
-        diagnosis_id: null,
-      });
-
-      // Clear dropdown
+      let result = selectedId ? { id: selectedId, isNew: false } : await findOrCreateDiagnosis(name);
+      await updateOpd(id, { diagnosis_detail: [{ diagnosis_data: result.id }] });
+      setForm({ diagnosis_name: "", diagnosis_id: null });
       setSearchResults([]);
       setShowDropdown(false);
       setSelectedSuggestionIndex(-1);
-
       await fetchOpd();
-
     } catch (error) {
       console.error("Error adding diagnosis:", error);
       alert("Failed to add diagnosis");
-
     } finally {
       setLoading({ add: false });
-
-      // Add ke baad input par focus
-      requestAnimationFrame(() => {
-        diagnosisInputRef.current?.focus();
-      });
+      requestAnimationFrame(() => diagnosisInputRef.current?.focus());
     }
   };
 
-  // 🔹 DELETE DIAGNOSIS ENTRY
   const handleDelete = async (index) => {
-    if (loading[index]) return; // prevent double-click race condition
-
+    if (loading[index]) return;
     const previousList = opd.diagnosis_detail;
-
-    // Optimistically remove from UI immediately
-    setOpd(prev => ({
-      ...prev,
-      diagnosis_detail: prev.diagnosis_detail.filter(item => item.index !== index)
-    }));
-
+    setOpd(prev => ({ ...prev, diagnosis_detail: prev.diagnosis_detail.filter(item => item.index !== index) }));
     try {
       setLoading({ [index]: true });
-
-      // Use the specific delete endpoint
       await deleteOpdDiagnosis(id, index);
-
-      // Confirm with server (race-guarded fetchOpd above)
       await fetchOpd();
-
     } catch (error) {
       console.error("Error deleting diagnosis:", error);
       alert("Failed to delete diagnosis");
-      // Rollback UI on failure
       setOpd(prev => ({ ...prev, diagnosis_detail: previousList }));
-    } finally {
-      setLoading({ [index]: false });
-
-    }
+    } finally { setLoading({ [index]: false }); }
   };
 
   return (
-    <div className="w-full px-6 py-1">
-      <>
-        {/* ADD SECTION - Inline title + fields */}
-        <div className="">
-          <div className="flex items-start gap-4">
-            {/* Title - inline */}
-            <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 w-[140px] flex-shrink-0">Diagnosis Detail</h2>
+    <div className="pb-0.5">
+      {/* Add Diagnosis Form - Inline title + fields */}
+      <div className="flex items-center gap-3 mb-1">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Diagnosis</h3>
+        <div className="flex-1 flex gap-2 items-center">
+          {/* Diagnosis Input */}
+          <div className="relative flex-1">
+            <input
+              ref={diagnosisInputRef}
+              type="text"
+              placeholder="Type diagnosis name"
+              value={form.diagnosis_name}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              onFocus={() => { if (form.diagnosis_name) handleSearchInput(form.diagnosis_name); }}
+              onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
+              onKeyDown={handleDiagnosisKeyDown}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
+            />
 
-            {/* Input fields row */}
-            <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
-
-              {/* Diagnosis Input with Dropdown */}
-              <div className="relative md:col-span-2">
-                <input
-                  ref={diagnosisInputRef}
-                  placeholder="Type diagnosis name"
-                  value={form.diagnosis_name}
-                  onChange={(e) => handleSearchInput(e.target.value)}
-                  onKeyDown={handleDiagnosisKeyDown}
-                  onFocus={() => {
-                    if (form.diagnosis_name) {
-                      handleSearchInput(form.diagnosis_name);
-                    }
-                  }}
-                  onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                  className="border border-black rounded-xl px-4 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                  autoFocus
-                />
-
-                {/* Dropdown Suggestions */}
-                {showDropdown && searchResults.length > 0 && (
+            {showDropdown && searchResults.length > 0 && (
+              <div ref={dropdownRef} className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-60 overflow-auto">
+                {searchResults.map((d, idx) => (
                   <div
-                    ref={dropdownRef}
-                    className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto"
+                    key={d.id}
+                    ref={el => suggestionRefs.current[idx] = el}
+                    onMouseDown={() => selectDiagnosis(d)}
+                    onMouseEnter={() => setSelectedSuggestionIndex(idx)}
+                    className={`px-2 py-0.5 cursor-pointer ${idx === selectedSuggestionIndex ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    {searchResults.map((d, idx) => (
-                      <div
-                        key={d.id}
-                        ref={el => suggestionRefs.current[idx] = el}
-                        onMouseDown={() => selectDiagnosis(d)}
-                        onMouseEnter={() => setSelectedSuggestionIndex(idx)}
-                        className={`diagnosis-suggestion-item px-4 py-2 cursor-pointer border-b last:border-b-0 transition-colors ${idx === selectedSuggestionIndex
-                          ? 'bg-blue-100'
-                          : 'hover:bg-blue-50'
-                          }`}
-                      >
-                        <div className="font-medium">{d.diagnosis_name}</div>
-                        {d.description && (
-                          <div className="text-sm text-gray-500">{d.description}</div>
-                        )}
-                      </div>
-                    ))}
+                    <div className="font-medium text-[11px]">{d.diagnosis_name}</div>
                   </div>
-                )}
-
-                {/* No results message */}
-                {showDropdown && form.diagnosis_name && searchResults.length === 0 && !isDiagnosisLoading && (
-                  <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg p-3">
-                    <div className="text-gray-500">
-                      No matches found. Press "Enter" or click "Add" to create "{form.diagnosis_name}"
-                    </div>
-                  </div>
-                )}
-
-                {/* Loading message */}
-                {showDropdown && isDiagnosisLoading && (
-                  <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg p-3">
-                    <div className="text-gray-500 flex items-center gap-2">
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
-                      Searching...
-                    </div>
-                  </div>
-                )}
+                ))}
               </div>
+            )}
+          </div>
 
-              {/* Add Button */}
-              <div className="w-full">
+          <button
+            type="button"
+            ref={addButtonRef}
+            onClick={handleAdd}
+            disabled={loading.add}
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            title="Add Diagnosis"
+          >
+            <Plus size={16} />
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-1 ml-[142px]">
+        {opd.diagnosis_detail.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {opd.diagnosis_detail.map((item) => (
+              <div
+                key={item.index}
+                className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
+              >
+                <span className="font-bold text-blue-950 text-[11px] uppercase">
+                  {item.diagnosis_name}
+                </span>
                 <button
                   type="button"
-                  ref={addButtonRef}
-                  onClick={handleAdd}
-                  disabled={loading.add}
-                  className="w-full bg-blue-600 text-white rounded-xl px-4 py-2 text-sm font-bold hover:bg-blue-700 shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  onClick={() => handleDelete(item.index)}
+                  disabled={loading[item.index]}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-1"
+                  title="Remove diagnosis"
                 >
-                  {loading.add ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      Adding...
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={14} />
-                      Add
-                    </>
-                  )}
+                  <Trash2 size={13} />
                 </button>
               </div>
-            </div>
+            ))}
           </div>
-        </div>
-
-        {/* LIST OF DIAGNOSES - In one line like complaints */}
-        <div className="mt-2">
-          {opd.diagnosis_detail.length === 0 ? (
-            ""
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {opd.diagnosis_detail.map((item) => (
-                <div
-                  key={item.index}
-                  className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-full px-4 py-2"
-                >
-                  <span className="font-medium text-blue-800 text-sm">
-                    {item.diagnosis_name}
-                  </span>
-
-                  <button
-                    onClick={() => handleDelete(item.index)}
-                    disabled={loading[item.index]}
-                    className="text-red-500 hover:text-red-700 hover:bg-red-100 rounded-full p-1 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
-                    title="Delete diagnosis"
-                  >
-                    {loading[item.index] ? (
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-500"></div>
-                    ) : (
-                      <Trash2 size={14} />
-                    )}
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </>
+        )}
+      </div>
     </div>
   );
 }
