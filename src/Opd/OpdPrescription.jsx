@@ -487,35 +487,46 @@ const OpdPrescription = () => {
         )}
 
         {/* 6. ADVICE / NEXT VISIT — kept together so they never split across a page break */}
-        <div className="keep-together">
-          <div className="mb-2 flex items-baseline gap-2">
-            <h4 className="section-label">ADVICE / OPINION:</h4>
-            <div className="data-text">
-              {opd.adviced?.length > 0
-                ? opd.adviced
-                  .map((a) => a.opinion_details_data?.opinion_name || a.opinion_name || a.name)
-                  .filter(Boolean)
-                  .join(", ")
-                : ""}
-            </div>
-          </div>
+        {(() => {
+          const adviceText = opd.adviced?.length > 0
+            ? opd.adviced
+              .map((a) => a.opinion_details_data?.opinion_name || a.opinion_name || a.name)
+              .filter(Boolean)
+              .join(", ")
+            : "";
+          const hasAdvice = Boolean(adviceText && adviceText.trim());
+          const validNextVisits = (opd.nextVisit || []).filter(
+            (v) => v && (v.visit || v.datetime)
+          );
+          const hasNextVisit = validNextVisits.length > 0;
 
-          <div className="mb-4 flex">
-            <h4 className="section-label mb-2">NEXT VISIT:</h4>
-            <div className="data-text">
-              {opd.nextVisit?.length > 0 ? (
-                opd.nextVisit.map((v, i) => (
-                  <p key={i}>
-                    • {v.visit}
-                    {v.datetime && ` (${formatNextVisitDate(v.datetime)})`}
-                  </p>
-                ))
-              ) : (
-                <p></p>
+          if (!hasAdvice && !hasNextVisit) return null;
+
+          return (
+            <div className="keep-together">
+              {hasAdvice && (
+                <div className="mb-2 flex items-baseline gap-2">
+                  <h4 className="section-label">ADVICE / OPINION:</h4>
+                  <div className="data-text">{adviceText}</div>
+                </div>
+              )}
+
+              {hasNextVisit && (
+                <div className="mb-4 flex">
+                  <h4 className="section-label mb-2">NEXT VISIT:</h4>
+                  <div className="data-text">
+                    {validNextVisits.map((v, i) => (
+                      <p key={i}>
+                        • {v.visit}
+                        {v.datetime && ` (${formatNextVisitDate(v.datetime)})`}
+                      </p>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
-          </div>
-        </div>
+          );
+        })()}
 
         {/* 5. FOOTER / SIGNATURE — pinned to the bottom of the page */}
         <div className="mt-auto flex justify-end items-end w-full pt-4">
