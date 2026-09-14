@@ -7,23 +7,49 @@ export const getIpdsCount = async () => {
   return response.data.count;
 };
 
-export const getIpds = async () => {
-  let allResults = [];
-  let page = 1;
-  let hasNext = true;
-
-  while (hasNext) {
-    const response = await api.get(`${IPD_BASE}/?page=${page}`);
-    const data = response.data;
-
-    if (Array.isArray(data.data)) {
-      allResults = [...allResults, ...data.data];
-    }
-
-    hasNext = data.next !== null; // Django pagination
-    page++;
+export const getIpds = async (params = {}, options = {}) => {
+  let actualParams = params;
+  let actualOptions = options;
+  if (params && (params.signal || params.headers)) {
+    actualOptions = params;
+    actualParams = {};
   }
-  return allResults;
+
+  const signal = actualOptions?.signal || null;
+  const axiosConfig = signal ? { signal } : {};
+
+  const cleanParams = {};
+  if (typeof actualParams === "object" && actualParams !== null) {
+    for (const [key, value] of Object.entries(actualParams)) {
+      if (value !== undefined && value !== null && value !== "" && key !== "signal") {
+        cleanParams[key] = value;
+      }
+    }
+  }
+
+  cleanParams.all = true;
+  cleanParams.page_size = "all";
+
+  const response = await api.get(`${IPD_BASE}/`, { params: cleanParams, ...axiosConfig });
+  const data = response.data;
+  let results = Array.isArray(data) ? data : (data.data || data.results || []);
+
+  if (data && data.next && Array.isArray(results)) {
+    let page = 2;
+    let hasNext = true;
+    while (hasNext) {
+      if (signal?.aborted) break;
+      const res = await api.get(`${IPD_BASE}/`, { params: { ...cleanParams, page }, ...axiosConfig });
+      const pageData = res.data;
+      const list = Array.isArray(pageData) ? pageData : (pageData.data || pageData.results || []);
+      results = [...results, ...list];
+      hasNext = pageData.next !== null;
+      page++;
+      if (page > 1000) break;
+    }
+  }
+
+  return results;
 };
 
 export const getIpdss = async (params = {}) => {
@@ -474,7 +500,13 @@ export const createDischargeIpd = async (payload) => {
 export const updateDischargeIpd = async(id, payload) => {
   const response = await api.patch(`discharge_ipd/${id}/`, payload);
   return response.data;
-}
+};
+
+// Delete a specific treatment_chart item from a discharge record by item index
+export const deleteDischargeIpdTreatment = async (dischargeId, itemIndex) => {
+  const response = await api.delete(`discharge_ipd/${dischargeId}/treatment_chart/${itemIndex}/`);
+  return response.data;
+};
 
 export const getDischargeByIpdId = async (ipdId) => {
   const response = await api.get(`discharge_ipd/${ipdId}/`);

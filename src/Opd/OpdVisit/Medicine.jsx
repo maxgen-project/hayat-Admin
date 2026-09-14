@@ -317,13 +317,6 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                       className={`px-2 py-1 cursor-pointer ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                     >
                       <div className="font-medium text-[11px]">{m.medicine_name}</div>
-                      {(m.brand_name || m.composition) && (
-                        <div className="text-[10px] text-gray-500 mt-0.5">
-                          {m.brand_name && <span>Brand: {m.brand_name}</span>}
-                          {m.composition && <span> • Composition: {m.composition}</span>}
-                          {m.dosage && <span> • Dosage: {m.dosage}</span>}
-                        </div>
-                      )}
                     </div>
                   ))}
                   <div

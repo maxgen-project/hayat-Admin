@@ -1,6 +1,6 @@
 // useDischargeForm.jsx
 import { useState, useEffect } from 'react';
-import { diagnosis, medicine, createDiagnosis, createMedicine, getIpdById } from '../../services/ipd.services';
+import { diagnosis, medicine, createDiagnosis, createMedicine, getIpdById, deleteDischargeIpdTreatment } from '../../services/ipd.services';
 import { opinion, createOpinion } from '../../services/opd.services';
 import { toast } from 'react-toastify';
 
@@ -68,6 +68,15 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     doses: '',
     intake_type: '',
     quantity: ''
+  });
+
+  const [deletedItems, setDeletedItems] = useState({
+    treatment_chart: [],
+    diagnosis: [],
+    clinical_notes: [],
+    adviced: [],
+    Note: [],
+    Rx: []
   });
 
   // Fetch IPD data if ipdId is provided and not in edit mode
@@ -497,19 +506,28 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
       }
     }
 
-    // Check for duplicates (optional - based on medicine and date)
-    const isDuplicate = formData.treatment_chart.some(
-      item => item.medicine_data === parseInt(medicineId) && 
-              item.date_time === treatmentForm.date_time
-    );
+    // Check for duplicates
+    const isDuplicate = formData.treatment_chart.some(item => {
+      const itemMedId = typeof item.medicine_data === 'object' ? item.medicine_data?.id : item.medicine_data;
+      const itemMedName = String(item.medicine_name || '').toLowerCase().trim();
+      const targetMedName = String(treatmentForm.medicine_name || '').toLowerCase().trim();
+
+      const sameMed = (Number(itemMedId) === Number(medicineId) && Number(medicineId) > 0) ||
+                      (targetMedName && itemMedName === targetMedName);
+      const sameDate = String(item.date_time || '').trim() === String(treatmentForm.date_time || '').trim();
+      const sameDosage = String(item.dosage || '').trim() === String(treatmentForm.dosage || '').trim();
+
+      return sameMed && sameDate && (sameDosage || !treatmentForm.dosage.trim());
+    });
 
     if (isDuplicate) {
-      toast.warning('This treatment has already been added for this date');
+      toast.warning('This treatment entry has already been added');
       return;
     }
 
     const newTreatment = {
       medicine_data: parseInt(medicineId),
+      medicine_name: treatmentForm.medicine_name,
       dosage: treatmentForm.dosage,
       date_time: treatmentForm.date_time,
       status: treatmentForm.status || "",
@@ -602,7 +620,20 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
   };
 
   // Remove handlers
-  const handleRemoveItem = (arrayName, index) => {
+  const handleRemoveItem = async (arrayName, index) => {
+    const itemToRemove = formData[arrayName]?.[index];
+    
+    // If this is a saved treatment_chart item with a backend id, delete it directly from backend
+    if (arrayName === 'treatment_chart' && itemToRemove?.id && dischargeId) {
+      try {
+        await deleteDischargeIpdTreatment(dischargeId, itemToRemove.id);
+      } catch (err) {
+        // If backend delete fails, still remove from UI
+        console.warn('Backend delete failed for treatment_chart item:', err);
+      }
+    }
+
+    // Always remove from frontend state
     setFormData(prev => ({
       ...prev,
       [arrayName]: prev[arrayName].filter((_, i) => i !== index)
@@ -613,6 +644,8 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
   return {
     formData,
     setFormData,
+    deletedItems,
+    setDeletedItems,
     opinions,
     diagnoses,
     medicines,

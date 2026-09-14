@@ -2,24 +2,28 @@
 
 const PRINT_STYLES = `
   @page { 
-    size: A4; 
-    margin: 10mm; 
+    size: A4 portrait; 
+    margin: 0; 
+  }
+  html, body { 
+    height: 100%;
+    margin: 0; 
+    padding: 0; 
   }
   body { 
     font-family: Arial, Helvetica, sans-serif; 
-    font-size: 11pt; 
+    font-size: 10.5pt; 
     color: #000; 
     background: #fff; 
-    margin: 0; 
-    padding: 0; 
-    line-height: 1.4;
+    line-height: 1.3;
   }
-    .no-right-border { border-right: 0 !important; }
-    .no-left-border { border-left: 0 !important; }
+  .no-right-border { border-right: 0 !important; }
+  .no-left-border { border-left: 0 !important; }
 
   .page-container {
-    width: 100%;
+    width: 150mm;
     margin: 0 auto;
+    padding: 0;
     box-sizing: border-box;
   }
   .top-spacer { 
@@ -27,7 +31,7 @@ const PRINT_STYLES = `
     min-height: 150pt !important; 
     display: block !important; 
   }
-  .table-certificate {
+  .table-certificate { 
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
@@ -35,9 +39,9 @@ const PRINT_STYLES = `
   }
   .table-certificate th, .table-certificate td {
     border: 1px solid #000;
-    padding: 6px 8px;
+    padding: 4px 6px;
     vertical-align: top;
-    font-size: 11pt;
+    font-size: 10.5pt;
     font-family: Arial, Helvetica, sans-serif;
     color: #000;
   }
@@ -52,13 +56,13 @@ const PRINT_STYLES = `
   }
   .text-header {
     text-align: center;
-    font-size: 15pt;
+    font-size: 14pt;
     font-weight: 700;
-    padding: 10px !important;
+    padding: 6px !important;
   }
   .signature-box {
-    margin-top: 30px;
-    height: 100px;
+    margin-top: 15px;
+    height: 75px;
     border: 1px solid #000;
     position: relative;
     -webkit-print-color-adjust: exact; 
@@ -66,9 +70,9 @@ const PRINT_STYLES = `
   }
   .signature-box span {
     position: absolute;
-    top: 10px;
+    top: 8px;
     right: 15px;
-    font-size: 11pt;
+    font-size: 10.5pt;
     font-weight: 700;
   }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -91,7 +95,7 @@ const formatBool = (val) => {
 
 const generatePrintContent = (data) => {
   const ageSex = [data.age, data.gender].filter(Boolean).join('/');
-  
+
   return `
     <!DOCTYPE html>
     <html>
@@ -226,7 +230,7 @@ const generatePrintContent = (data) => {
 
 export const handleFitnessPrint = (data) => {
   if (!data) return;
-  
+
   const iframe = document.createElement('iframe');
   iframe.style.position = 'absolute';
   iframe.style.width = '0';
@@ -235,22 +239,22 @@ export const handleFitnessPrint = (data) => {
   iframe.style.top = '-9999px';
   iframe.style.left = '-9999px';
   document.body.appendChild(iframe);
-  
+
   const iframeDoc = iframe.contentWindow.document;
   iframeDoc.open();
   iframeDoc.write(generatePrintContent(data));
   iframeDoc.close();
-  
+
   iframe.onload = () => {
     setTimeout(() => {
       iframe.contentWindow.focus();
       iframe.contentWindow.print();
-      
+
       const printHandler = () => {
         document.body.removeChild(iframe);
         window.removeEventListener('focus', printHandler);
       };
-      
+
       iframe.contentWindow.onafterprint = printHandler;
       window.addEventListener('focus', printHandler);
     }, 250);

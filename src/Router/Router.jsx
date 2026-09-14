@@ -88,6 +88,9 @@ const Roles = lazy(() => import("../Pages/Roles.jsx"));
 /* ===================== SETTINGS ===================== */
 const Settings = lazy(() => import("../Pages/Setting"));
 
+/* ===================== DEVELOPER TASKS ===================== */
+const DeveloperTasks = lazy(() => import("../Pages/DeveloperTasks"));
+
 /* ===================== SUSPENSE FALLBACK ===================== */
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[60vh]">
@@ -123,9 +126,11 @@ const roleAccess = {
       'opd',
       'ipd',
       'lab',
-      'profile'
+      'profile',
+      'developer'
     ],
     exactRoutes: [
+      '/developer',
       '/lab',
       '/opd',
       '/add-opd',
@@ -157,9 +162,11 @@ const roleAccess = {
       'opd',
       'ipd',
       'lab',
+      'developer'
       // 'settings'
     ],
     exactRoutes: [
+      '/developer',
       '/lab',
       '/opd',
       '/add-opd',
@@ -186,9 +193,11 @@ const roleAccess = {
       'opd',
       'ipd',
       'lab',
+      'developer'
       // 'settings'
     ],
     exactRoutes: [
+      '/developer',
       '/opd',
       '/add-opd',
       '/opd-visit/:id',
@@ -251,6 +260,22 @@ const ProtectedRoute = ({ children, path }) => {
   return <Navigate to="/dashboard" replace />;
 };
 
+// Helper component to restrict developer route to Localhost & Vercel deployment URLs only
+const DevOnlyRoute = ({ children }) => {
+  const host = typeof window !== "undefined" ? window.location.hostname : "";
+  const isAllowedEnv =
+    import.meta.env.DEV ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host.endsWith(".local") ||
+    host.endsWith(".vercel.app");
+
+  if (!isAllowedEnv) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return children;
+};
+
 /* ===================== ROUTER ===================== */
 const router = createBrowserRouter([
   { path: "/login", element: withSuspense(<Login />) },
@@ -264,8 +289,16 @@ const router = createBrowserRouter([
     ),
     children: [
       // Dashboard - accessible to all authenticated users
-      { index: true, element: withSuspense(<Dashboard />) },
+      { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: "dashboard", element: withSuspense(<Dashboard />) },
+      {
+        path: "developer",
+        element: withSuspense(
+          <DevOnlyRoute>
+            <DeveloperTasks />
+          </DevOnlyRoute>
+        ),
+      },
 
       /* SUPERADMIN ONLY ROUTES */
       {

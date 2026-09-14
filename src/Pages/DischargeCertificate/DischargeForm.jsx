@@ -3,7 +3,6 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
-// Import child components
 import DischargeConditionSection from './DischargeConditionSection';
 import DiagnosisSection from './DiagnosisSection';
 import ClinicalNotesSection from './ClinicalNotesSection';
@@ -14,7 +13,6 @@ import NotesSection from './NoteSection';
 import AdditionalFieldsSection from './AdditionalFieldsSection';
 import InvestigationSection from './InvestigationSection';
 
-// Import services
 import { useDischargeForm } from './useDischargeForm';
 import { createDischargeIpd, getDischargeByIpdId, updateDischargeIpd } from '../../services/ipd.services';
 import { getBeds } from '../../services/bed.services';
@@ -24,7 +22,7 @@ import { handleDischargePrint } from '../../utils/dischargePrint';
 const DischargeForm = () => {
   const { ipdId, dischargeId } = useParams();
   const navigate = useNavigate();
-  
+
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(false);
   const [beds, setBeds] = useState([]);
@@ -41,16 +39,15 @@ const DischargeForm = () => {
       setIsIpdMode(true);
       setIsEditMode(false);
     } else {
-      // New discharge
       setIsIpdMode(false);
       setIsEditMode(false);
     }
   }, [location]);
-  
-  // Use custom hook for form state and handlers
+
   const {
     formData,
     setFormData,
+    deletedItems,
     opinions,
     diagnoses,
     medicines,
@@ -71,20 +68,39 @@ const DischargeForm = () => {
     }
   };
 
+  const deduplicateTreatments = (items) => {
+    if (!Array.isArray(items)) return [];
+    const seen = new Set();
+    return items.filter((item) => {
+      if (!item) return false;
+      const medId = typeof item.medicine_data === 'object' ? (item.medicine_data?.id || item.medicine_data) : item.medicine_data;
+      const medName = String(item.medicine_name || '').toLowerCase().trim();
+      const dateTime = String(item.date_time || '').trim();
+      const dosage = String(item.dosage || '').trim();
+
+      const key = item.id
+        ? `id-${item.id}`
+        : `med-${medId || medName}-date-${dateTime}-dosage-${dosage}`;
+
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
+  };
+
   const fetchDischargeData = async (id) => {
     try {
       setFetchLoading(true);
       const response = await getDischargeByIpdId(id);
-      const data = response.data || response;
-      
+      const data = response?.data?.data || response?.data || response;
       console.log('Fetched discharge data:', data);
-      
-      // Format dates for datetime-local inputs
       const formatDateForInput = (dateString) => {
         if (!dateString) return '';
         const [date, time] = dateString.split(' ');
         return `${date}T${time.substring(0, 5)}`;
-      }; 
+      };
       setFormData(prev => {
         const clearedState = {
           ...prev,
@@ -97,7 +113,6 @@ const DischargeForm = () => {
           investigations: [],
           next_visit: []
         };
-        
         return {
           ...clearedState,
           ...data,
@@ -114,19 +129,21 @@ const DischargeForm = () => {
           mobile: data.mobile || '',
           diagnosis: data.diagnosis?.map(d => ({ diagnosis_data: d.id })) || [],
           clinical_notes: data.clinical_notes?.map(c => ({ opinion_data: c.id })) || [],
-          adviced: data.adviced?.map(a => ({ 
-            opinion_details_data: a.opinion_details_data?.id || a.opinion_details_data 
+          adviced: data.adviced?.map(a => ({
+            opinion_details_data: a.opinion_details_data?.id || a.opinion_details_data
           })) || [],
-          Note: data.Note?.map(n => ({ 
-            opinion_details_data: n.opinion_details_data?.id || n.opinion_details_data 
+          Note: data.Note?.map(n => ({
+            opinion_details_data: n.opinion_details_data?.id || n.opinion_details_data
           })) || [],
-          treatment_chart: data.treatment_chart?.map(t => ({
+          treatment_chart: deduplicateTreatments(data.treatment_chart?.map(t => ({
+            id: t.id,
             medicine_data: t.medicine_data?.id || t.medicine_data,
+            medicine_name: t.medicine_data?.medicine_name || t.medicine_name || '',
             dosage: t.dosage,
             date_time: t.date_time,
             status: t.status,
             quantity: t.quantity
-          })) || [],
+          })) || []),
           Rx: data.Rx?.map(r => ({
             medicine_data: r.medicine_data?.id || r.medicine_data,
             doses: r.doses,
@@ -152,7 +169,6 @@ const DischargeForm = () => {
       setBeds(Array.isArray(bedsData) ? bedsData : []);
     } catch (error) {
       console.error('Error fetching beds:', error);
-      toast.error('Failed to fetch beds');
     }
   };
 
@@ -163,7 +179,6 @@ const DischargeForm = () => {
       setDoctors(Array.isArray(doctorsData) ? doctorsData : []);
     } catch (error) {
       console.error('Error fetching doctors:', error);
-      toast.error('Failed to fetch doctors');
     }
   };
 
@@ -180,50 +195,36 @@ const DischargeForm = () => {
   const formatDateForAPI = (datetimeLocal, includeSeconds = false) => {
     if (!datetimeLocal) return null;
     const [date, time] = datetimeLocal.split('T');
-    if (includeSeconds) {
-      return `${date} ${time}:00`;
-    }
-    return `${date} ${time}`;
+    return includeSeconds ? `${date} ${time}:00` : `${date} ${time}`;
   };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleBedChange = (e) => {
     const bedId = parseInt(e.target.value);
     const selectedBed = beds.find(bed => bed.id === bedId);
-    setFormData(prev => ({
-      ...prev,
-      bed_data: selectedBed.id || null
-    }));
+    setFormData(prev => ({ ...prev, bed_data: selectedBed?.id || null }));
   };
 
   const handleDoctorChange = (e) => {
     const doctorId = parseInt(e.target.value);
     const selectedDoctor = doctors.find(doc => doc.id === doctorId);
-    setFormData(prev => ({
-      ...prev,
-      doctor_data: selectedDoctor.id || null
-    }));
+    setFormData(prev => ({ ...prev, doctor_data: selectedDoctor?.id || null }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      // Validate required fields
       if (!formData.patient_name || !formData.age || !formData.gender || !formData.mobile || !formData.address || !formData.bed_data || !formData.doctor_data) {
         toast.error('Please fill all required fields');
         setLoading(false);
         return;
       }
 
-      // Prepare payload
       const payload = {
         ...formData,
         ipd_data: ipdId ? parseInt(ipdId) : null,
@@ -235,18 +236,21 @@ const DischargeForm = () => {
         dd_note: formData.dd_note || null,
         age: parseInt(formData.age),
         mobile: formData.mobile.toString(),
-        // Ensure these are properly formatted
         diagnosis: formData.diagnosis.map(d => ({ diagnosis_data: d.diagnosis_data })),
         clinical_notes: formData.clinical_notes.map(c => ({ opinion_data: c.opinion_data })),
         adviced: formData.adviced.map(a => ({ opinion_details_data: a.opinion_details_data })),
         Note: formData.Note.map(n => ({ opinion_details_data: n.opinion_details_data })),
-        treatment_chart: formData.treatment_chart.map(t => ({
-          medicine_data: t.medicine_data,
-          dosage: t.dosage,
-          date_time: t.date_time,
-          status: t.status || "",
-          quantity: t.quantity || ""
-        })),
+        treatment_chart: deduplicateTreatments(formData.treatment_chart).map(t => {
+          const item = {
+            medicine_data: typeof t.medicine_data === 'object' ? (t.medicine_data?.id || t.medicine_data) : t.medicine_data,
+            dosage: t.dosage,
+            date_time: t.date_time,
+            status: t.status || "",
+            quantity: t.quantity || ""
+          };
+          if (t.id) item.id = t.id;
+          return item;
+        }),
         Rx: formData.Rx.map(r => ({
           medicine_data: r.medicine_data,
           doses: r.doses,
@@ -255,11 +259,8 @@ const DischargeForm = () => {
         }))
       };
 
-      // Remove any undefined or null values
       Object.keys(payload).forEach(key => {
-        if (payload[key] === undefined || payload[key] === null) {
-          delete payload[key];
-        }
+        if (payload[key] === undefined || payload[key] === null) delete payload[key];
       });
 
       console.log('Submitting payload:', payload);
@@ -272,10 +273,7 @@ const DischargeForm = () => {
         res = await createDischargeIpd(payload);
         toast.success('Patient discharged successfully!');
       }
-      
-      console.log('Response:', res);
-      
-      // Fetch full details and print
+
       try {
         const savedId = isEditMode ? dischargeId : (res.data?.id || res.id);
         if (savedId) {
@@ -286,11 +284,8 @@ const DischargeForm = () => {
         console.error('Error triggering print:', printError);
         toast.error('Saved successfully, but failed to trigger print dialog');
       }
-      
-      setTimeout(() => {
-        navigate(`/discharge-ipd`);
-      }, 1500);
-      
+
+      setTimeout(() => navigate('/discharge-ipd'), 1500);
     } catch (error) {
       console.error('Error saving discharge:', error);
       toast.error(error.response?.data?.message || 'Failed to save discharge');
@@ -299,9 +294,7 @@ const DischargeForm = () => {
     }
   };
 
-  const handleCancel = () => {
-    navigate(-1);
-  };
+  const handleCancel = () => navigate(-1);
 
   if (fetchLoading || ipdLoading) {
     return (
@@ -319,31 +312,24 @@ const DischargeForm = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-4 sm:py-6">
       <div className="bg-white rounded-xl shadow-lg p-4 sm:p-5 max-w-5xl mx-auto">
-        {/* Header */}
         <div className="flex justify-between items-center mb-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
               {isEditMode ? 'Edit Discharge Certificate' : ipdId ? 'Discharge IPD Patient' : 'New Discharge Certificate'}
             </h2>
             {ipdId && !isEditMode && (
-              <p className="text-sm text-green-600 mt-1">
-                ✨ Patient data auto-filled from IPD record
-              </p>
+              <p className="text-sm text-green-600 mt-1">✨ Patient data auto-filled from IPD record</p>
             )}
           </div>
-          <button
-            onClick={handleCancel}
-            className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 flex items-center gap-1"
-          >
+          <button onClick={handleCancel} className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 flex items-center gap-1">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
             Back
           </button>
         </div>
-        
+
         <form onSubmit={handleSubmit}>
-          {/* Main Form Section - All fields in one grid */}
           <div className="bg-gray-50 p-4 rounded-xl mb-4">
             <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center">
               <svg className="w-4 h-4 mr-1.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -351,173 +337,66 @@ const DischargeForm = () => {
               </svg>
               Patient & Admission Details
             </h3>
-            
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {/* Patient Name */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Patient Name *</label>
-                <input
-                  type="text"
-                  name="patient_name"
-                  value={formData.patient_name || ''}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter patient name"
-                />
+                <input type="text" name="patient_name" value={formData.patient_name || ''} onChange={handleInputChange} required className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter patient name" />
               </div>
-
-              {/* Age */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Age *</label>
-                <input
-                  type="number"
-                  name="age"
-                  value={formData.age || ''}
-                  onChange={handleInputChange}
-                  required
-                  min="0"
-                  max="150"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter age"
-                />
+                <input type="number" name="age" value={formData.age || ''} onChange={handleInputChange} required min="0" max="150" className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter age" />
               </div>
-
-              {/* Gender */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Gender *</label>
-                <select
-                  name="gender"
-                  value={formData.gender || ''}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
+                <select name="gender" value={formData.gender || ''} onChange={handleInputChange} required className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="">Select Gender</option>
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                   <option value="Other">Other</option>
                 </select>
               </div>
-
-              {/* Mobile */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Mobile *</label>
-                <input
-                  type="tel"
-                  name="mobile"
-                  value={formData.mobile || ''}
-                  onChange={handleInputChange}
-                  required
-                  pattern="[0-9]{10}"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="10 digit mobile"
-                />
+                <input type="tel" name="mobile" value={formData.mobile || ''} onChange={handleInputChange} required pattern="[0-9]{10}" className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="10 digit mobile" />
               </div>
-
-              {/* Address */}
               <div className="sm:col-span-2 lg:col-span-1">
                 <label className="block text-xs font-medium text-gray-600 mb-1">Address *</label>
-                <input
-                  type="text"
-                  name="address"
-                  value={formData.address || ''}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter address"
-                />
+                <input type="text" name="address" value={formData.address || ''} onChange={handleInputChange} required className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter address" />
               </div>
-
-              {/* Bed Selection */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Bed *</label>
-                <select
-                  value={formData.bed_data || ''}
-                  onChange={handleBedChange}
-                  required
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
+                <select value={formData.bed_data || ''} onChange={handleBedChange} required className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="">Select Bed</option>
-                  {beds
-                    .map(bed => (
-                      <option key={bed.id} value={bed.id}>
-                        {bed.name} - {bed.bed_number} ({bed.status})
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              {/* Doctor Selection */}
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Doctor *</label>
-                <select
-                  value={formData.doctor_data || ''}
-                  onChange={handleDoctorChange}
-                  required
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Select Doctor</option>
-                  {doctors.map(doctor => (
-                    <option key={doctor.id} value={doctor.id}>
-                      {doctor.doctor_name} {doctor.specialization_id ? `- ${doctor.specialization_id.specialization_name}` : ''}
-                    </option>
+                  {beds.map(bed => (
+                    <option key={bed.id} value={bed.id}>{bed.name} - {bed.bed_number} ({bed.status})</option>
                   ))}
                 </select>
               </div>
-
-              {/* Admission Date/Time */}
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Doctor *</label>
+                <select value={formData.doctor_data || ''} onChange={handleDoctorChange} required className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="">Select Doctor</option>
+                  {doctors.map(doctor => (
+                    <option key={doctor.id} value={doctor.id}>{doctor.doctor_name} {doctor.specialization_id ? `- ${doctor.specialization_id.specialization_name}` : ''}</option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Admission Date *</label>
-                <input
-                  type="datetime-local"
-                  name="datetime_admission"
-                  value={formData.datetime_admission || ""}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                <input type="datetime-local" name="datetime_admission" value={formData.datetime_admission || ""} onChange={handleInputChange} required className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
-
-              {/* Discharge Date/Time */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Discharge Date *</label>
-                <input
-                  type="datetime-local"
-                  name="date"
-                  value={formData.date || getCurrentDateTimeLocal()}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                <input type="datetime-local" name="date" value={formData.date || getCurrentDateTimeLocal()} onChange={handleInputChange} required className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
-
-              {/* SR No. (optional) */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">SR No.</label>
-                <input
-                  type="text"
-                  name="sr_no"
-                  value={formData.sr_no || ''}
-                  onChange={handleInputChange}
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter SR number"
-                />
+                <input type="text" name="sr_no" value={formData.sr_no || ''} onChange={handleInputChange} className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter SR number" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
-                  Type Of Discharge
-                </label>
-
-                <select
-                  name="type_of_discharge"
-                  value={formData.type_of_discharge || ""}
-                  onChange={handleInputChange}
-                  className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="" disabled>
-                    Select discharge type
-                  </option>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Type Of Discharge</label>
+                <select name="type_of_discharge" value={formData.type_of_discharge || ""} onChange={handleInputChange} className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="" disabled>Select discharge type</option>
                   <option value="Discharge">Discharge</option>
                   <option value="Discharge on Request">Discharge on Request</option>
                   <option value="LAMA">LAMA(left again medical advice)</option>
@@ -526,103 +405,24 @@ const DischargeForm = () => {
               </div>
             </div>
           </div>
-          
-          {/* Other Sections */}
+
           <div className="space-y-4">
-            <DischargeConditionSection 
-              formData={formData}
-              setFormData={setFormData}
-            />
-            
-            <DiagnosisSection 
-              diagnosisInput={handlers.diagnosisInput}
-              setDiagnosisInput={handlers.setDiagnosisInput}
-              diagnoses={diagnoses}
-              formData={formData}
-              handleAddDiagnosis={handlers.handleAddDiagnosis}
-              handleRemoveItem={handlers.handleRemoveItem}
-            />
-            
-            <ClinicalNotesSection 
-              clinicalNoteInput={handlers.clinicalNoteInput}
-              setClinicalNoteInput={handlers.setClinicalNoteInput}
-              opinions={opinions}
-              formData={formData}
-              handleAddClinicalNote={handlers.handleAddClinicalNote}
-              handleRemoveItem={handlers.handleRemoveItem}
-            />
-            
-            <InvestigationSection 
-              investigationInput={handlers.investigationInput}
-              setInvestigationInput={handlers.setInvestigationInput}
-              opinions={opinions}
-              formData={formData}
-              handleAddInvestigation={handlers.handleAddInvestigation}
-              handleRemoveItem={handlers.handleRemoveItem}
-            />
-            
-            <TreatmentChartSection 
-              treatmentForm={handlers.treatmentForm}
-              handleTreatmentChange={handlers.handleTreatmentChange}
-              medicines={medicines}
-              formData={formData}
-              handleAddTreatment={handlers.handleAddTreatment}
-              handleRemoveItem={handlers.handleRemoveItem}
-            />
-            
-            <RxSection 
-              rxForm={handlers.rxForm}
-              handleRxChange={handlers.handleRxChange}
-              medicines={medicines}
-              formData={formData}
-              handleAddRx={handlers.handleAddRx}
-              handleRemoveItem={handlers.handleRemoveItem}
-            />
-            
-            <AdviceSection 
-              adviceInput={handlers.adviceInput}
-              setAdviceInput={handlers.setAdviceInput}
-              opinions={opinions}
-              formData={formData}
-              handleAddAdvice={handlers.handleAddAdvice}
-              handleRemoveItem={handlers.handleRemoveItem}
-            />
-            
-            <NotesSection 
-              noteInput={handlers.noteInput}
-              setNoteInput={handlers.setNoteInput}
-              opinions={opinions}
-              formData={formData}
-              handleAddNote={handlers.handleAddNote}
-              handleRemoveItem={handlers.handleRemoveItem}
-            />
-            
-            <AdditionalFieldsSection 
-              formData={formData}
-              setFormData={setFormData}
-              nextVisitInput={handlers.nextVisitInput}
-              setNextVisitInput={handlers.setNextVisitInput}
-              handleAddNextVisit={handlers.handleAddNextVisit}
-              handleRemoveItem={handlers.handleRemoveItem}
-            />
+            <DischargeConditionSection formData={formData} setFormData={setFormData} />
+            <DiagnosisSection diagnosisInput={handlers.diagnosisInput} setDiagnosisInput={handlers.setDiagnosisInput} diagnoses={diagnoses} formData={formData} handleAddDiagnosis={handlers.handleAddDiagnosis} handleRemoveItem={handlers.handleRemoveItem} />
+            <ClinicalNotesSection clinicalNoteInput={handlers.clinicalNoteInput} setClinicalNoteInput={handlers.setClinicalNoteInput} opinions={opinions} formData={formData} handleAddClinicalNote={handlers.handleAddClinicalNote} handleRemoveItem={handlers.handleRemoveItem} />
+            <InvestigationSection investigationInput={handlers.investigationInput} setInvestigationInput={handlers.setInvestigationInput} opinions={opinions} formData={formData} handleAddInvestigation={handlers.handleAddInvestigation} handleRemoveItem={handlers.handleRemoveItem} />
+            <TreatmentChartSection treatmentForm={handlers.treatmentForm} handleTreatmentChange={handlers.handleTreatmentChange} medicines={medicines} formData={formData} handleAddTreatment={handlers.handleAddTreatment} handleRemoveItem={handlers.handleRemoveItem} />
+            <RxSection rxForm={handlers.rxForm} handleRxChange={handlers.handleRxChange} medicines={medicines} formData={formData} handleAddRx={handlers.handleAddRx} handleRemoveItem={handlers.handleRemoveItem} />
+            <AdviceSection adviceInput={handlers.adviceInput} setAdviceInput={handlers.setAdviceInput} opinions={opinions} formData={formData} handleAddAdvice={handlers.handleAddAdvice} handleRemoveItem={handlers.handleRemoveItem} />
+            <NotesSection noteInput={handlers.noteInput} setNoteInput={handlers.setNoteInput} opinions={opinions} formData={formData} handleAddNote={handlers.handleAddNote} handleRemoveItem={handlers.handleRemoveItem} />
+            <AdditionalFieldsSection formData={formData} setFormData={setFormData} nextVisitInput={handlers.nextVisitInput} setNextVisitInput={handlers.setNextVisitInput} handleAddNextVisit={handlers.handleAddNextVisit} handleRemoveItem={handlers.handleRemoveItem} />
           </div>
 
-          {/* Form Actions */}
           <div className="flex justify-end gap-3 pt-4 mt-4 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="px-4 py-1.5 text-sm border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-              disabled={loading}
-            >
+            <button type="button" onClick={handleCancel} className="px-4 py-1.5 text-sm border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50" disabled={loading}>
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={loading}
-              data-print-btn="true"
-              className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-            >
+            <button type="submit" disabled={loading} data-print-btn="true" className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
               {loading ? (
                 <>
                   <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white"></div>

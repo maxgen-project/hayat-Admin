@@ -8,40 +8,56 @@ export const getOpdsCount = async () => {
   return response.data.count;
 };
 
-export const getOpds = async (params = {}) => {
+export const getOpds = async (params = {}, options = {}) => {
+  const signal = options?.signal || (params?.signal ? params.signal : null);
+  const axiosConfig = signal ? { signal } : {};
 
-  // console.log("Fetching OPDs with params:", params); // Debugging log
   try {
-    // If specific search/pagination params are provided, return raw response for Opd.jsx
-    if (Object.keys(params).length > 0) {
-      const queryString = new URLSearchParams(params).toString();
-      const url = queryString ? `${OPD_BASE}/?${queryString}` : `${OPD_BASE}/`;
-      console.log("Fetching OPDs with query string:", url); // Debugging log
-      return await api.get(url);
-    }
-
-    // Otherwise, fetch ALL pages for Reports.jsx
-    let allResults = [];
-    let page = 1;
-    let hasNext = true;
-
-    while (hasNext) {
-      const response = await api.get(`${OPD_BASE}/?page=${page}`);
-      const data = response.data;
-      // console.log(`Fetched OPDs page ${page}:`, data); // Debugging log
-      if (Array.isArray(data.data)) {
-        allResults = [...allResults, ...data.data];
+    const cleanParams = {};
+    if (typeof params === "object" && params !== null) {
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null && value !== "" && key !== "signal") {
+          cleanParams[key] = value;
+        }
       }
-
-      hasNext = data.next !== null;
-      page++;
-
-      // Safety break to prevent infinite loops if API is misbehaving
-      if (page > 1000) break;
     }
-    return allResults;
 
+    // If specific page parameter is provided without all/dates (like for Opd.jsx table pagination), return raw response
+    if (cleanParams.page && !cleanParams.all && !cleanParams.from_date && !cleanParams.to_date) {
+      return await api.get(`${OPD_BASE}/`, { params: cleanParams, ...axiosConfig });
+    }
+
+    // For Reports or bulk exports, pass all=true and page_size=all along with filters (from_date, to_date, doctor_id)
+    if (!cleanParams.page) {
+      cleanParams.all = true;
+      cleanParams.page_size = "all";
+    }
+
+    const response = await api.get(`${OPD_BASE}/`, { params: cleanParams, ...axiosConfig });
+    const data = response.data;
+    let results = Array.isArray(data) ? data : (data.data || data.results || []);
+
+    // If paginated response is returned, fallback to fetching remaining pages
+    if (data && data.next && Array.isArray(results) && !cleanParams.all) {
+      let page = (cleanParams.page || 1) + 1;
+      let hasNext = true;
+      while (hasNext) {
+        if (signal?.aborted) break;
+        const res = await api.get(`${OPD_BASE}/`, { params: { ...cleanParams, page }, ...axiosConfig });
+        const pageData = res.data;
+        const list = Array.isArray(pageData) ? pageData : (pageData.data || pageData.results || []);
+        results = [...results, ...list];
+        hasNext = pageData.next !== null;
+        page++;
+        if (page > 1000) break;
+      }
+    }
+
+    return results;
   } catch (error) {
+    if (error?.name === "CanceledError" || error?.name === "AbortError" || error?.code === "ERR_CANCELED") {
+      throw error;
+    }
     console.error("Error fetching OPDs:", error);
     throw error;
   }

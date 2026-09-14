@@ -7,6 +7,88 @@ import {
   opdVisitByVisitId,
 } from "../services/opd.services";
 
+const formatNextVisitDate = (datetimeStr) => {
+  if (!datetimeStr) return "";
+  const datePart = datetimeStr.split(" ")[0];
+
+  let year, month, day;
+
+  if (datePart.includes("-")) {
+    const parts = datePart.split("-");
+    if (parts.length === 3 && parts[0].length === 4) {
+      year = parseInt(parts[0], 10);
+      month = parseInt(parts[1], 10);
+      day = parseInt(parts[2], 10);
+    }
+  } else if (datePart.includes("/")) {
+    const parts = datePart.split("/");
+    if (parts.length === 3) {
+      if (parts[0].length === 4) {
+        year = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10);
+        day = parseInt(parts[2], 10);
+      } else if (parts[2].length === 4) {
+        const p1 = parseInt(parts[0], 10);
+        const p2 = parseInt(parts[1], 10);
+        year = parseInt(parts[2], 10);
+
+        if (!isNaN(p1) && !isNaN(p2)) {
+          if (p2 > 12) {
+            month = p1;
+            day = p2;
+          } else if (p1 > 12) {
+            day = p1;
+            month = p2;
+          } else {
+            month = p1;
+            day = p2;
+          }
+        }
+      }
+    }
+  }
+
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+  if (year && month && day) {
+    const dateObj = new Date(year, month - 1, day);
+    if (!isNaN(dateObj.getTime())) {
+      const dayName = days[dateObj.getDay()];
+      const d = String(day).padStart(2, "0");
+      const m = String(month).padStart(2, "0");
+      return `${d}/${m}/${year}, ${dayName}`;
+    }
+  }
+
+  const fallbackObj = new Date(datetimeStr);
+  if (!isNaN(fallbackObj.getTime())) {
+    const dayName = days[fallbackObj.getDay()];
+    const d = String(fallbackObj.getDate()).padStart(2, "0");
+    const m = String(fallbackObj.getMonth() + 1).padStart(2, "0");
+    const y = fallbackObj.getFullYear();
+    return `${d}/${m}/${y}, ${dayName}`;
+  }
+
+  return datePart;
+};
+
+const getTimingText = (doses) => {
+  if (!doses) return "";
+  const trimmed = doses.trim();
+
+  if (trimmed.includes("-")) {
+    const parts = trimmed.split("-").map((p) => p.trim());
+    if (parts.length === 3) {
+      return `Morning ${parts[0] || "0"} | Evening ${parts[1] || "0"} | Night ${parts[2] || "0"}`;
+    }
+    if (parts.length === 4) {
+      return `Morning ${parts[0] || "0"} | Afternoon ${parts[1] || "0"} | Evening ${parts[2] || "0"} | Night ${parts[3] || "0"}`;
+    }
+  }
+
+  return trimmed;
+};
+
 const OpdPrescription = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -214,35 +296,35 @@ const OpdPrescription = () => {
         }
 
         /* Typography matching Image 1 */
-        .rx-title { font-weight: 800; color: #000; font-size: 18px;  }
-        .section-label { font-weight: 900; font-size: 13px; color: #000; text-transform: uppercase; }
-        .data-text { font-size: 13px; color: #000; line-height: 1.5; }
-        .rx-mark { font-size: 24px; font-weight: 900; margin-bottom: 8px; color: #000; }
+        .rx-title { font-weight: 600 !important; color: #000; font-size: 13px; }
+        .section-label { font-weight: 600; font-size: 13px; color: #000; text-transform: uppercase; }
+        .data-text { font-size: 13px; color: #000; line-height: 1.4; }
+        .rx-mark { font-size: 16px; font-weight: 600; margin-bottom: 2px; color: #000; }
         
         /* Medicine table matching Image 2 */
         .medicine-table {
           width: 100%;
           border-collapse: collapse;
-          margin-top: 5px;
+          margin-top: 3px;
           border: 1.5px solid #000 !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
         .medicine-table th { 
           color: #000; 
-          font-weight: 900; 
+          font-weight: 600; 
           font-size: 12px;
           text-align: center;
-          padding: 14px 10px;
+          padding: 4px 6px;
           border: 1.5px solid #000 !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
 
-        .med-name { font-weight: 500; font-size: 13px; text-transform: uppercase; color: #000; }
-        .med-sub { font-size: 11px; color: #333; margin-top: 4px; font-weight: 500; }
+        .med-name { font-weight: 500; font-size: 13px; text-transform: uppercase; color: #000; margin: 0; line-height: 1.2; }
+        .med-sub { font-size: 11px; color: #333; margin-top: 1px; font-weight: 500; line-height: 1.2; }
         .medicine-table td { 
-          padding: 3px 10px;
+          padding: 3px 6px;
           font-size: 12px;
           vertical-align: middle;
           color: #000;
@@ -286,18 +368,18 @@ const OpdPrescription = () => {
         <div className="border border-black rounded-xl p-4 mb-4">
           <div className="flex justify-between items-start">
             <div className="space-y-1">
-              <h1 className="rx-title flex">
-                ({opd.sr_no !== undefined && opd.sr_no !== null ? String(opd.sr_no).padStart(2, "0") : (opd.id ? String(opd.id).padStart(2, "0") : "01")}) &nbsp; <p> {capitalizeWords(opd.patient_name)} </p>&nbsp;  ({opd.age}/{opd.gender})
+              <h1 className="rx-title flex items-center font-semibold" style={{ fontWeight: 600, fontSize: "13px" }}>
+                ({opd.sr_no !== undefined && opd.sr_no !== null ? String(opd.sr_no).padStart(2, "0") : (opd.id ? String(opd.id).padStart(2, "0") : "01")}) &nbsp; <span>{capitalizeWords(opd.patient_name)}</span>&nbsp;  ({opd.age}/{opd.gender})
               </h1>
-              <p className="data-text font-bold">
+              <p className="data-text font-semibold">
                 {capitalizeWords(opd.address)} / {opd.mobile_no}
               </p>
             </div>
             <div className="text-right space-y-1">
-              <p className="data-text font-bold">
+              <p className="data-text font-semibold">
                 {opd.date} {opd.time || ""}
               </p>
-              <p className="data-text font-bold uppercase">UHID : HP{opd.id}</p>
+              <p className="data-text font-semibold uppercase">UHID : HP{opd.id}</p>
             </div>
           </div>
         </div>
@@ -341,8 +423,8 @@ const OpdPrescription = () => {
         </div>
 
         {/* 3. PAST HISTORY & DIAGNOSIS */}
-        <div className="mb-1 space-y-3">
-          <p className="data-text font-bold flex gap-2">
+        <div className="mb-2 space-y-1">
+          <p className="data-text font-semibold flex gap-2">
             <span>PAST HISTORY:</span>
             <span className="font-normal">
               {opd.past_history?.length > 0
@@ -351,7 +433,7 @@ const OpdPrescription = () => {
             </span>
           </p>
 
-          <p className="data-text font-bold flex gap-2">
+          <p className="data-text font-semibold flex gap-2">
             <span>DIAGNOSIS:</span>
             <span className="font-normal">
               {opd.diagnosis_detail?.length > 0
@@ -377,21 +459,25 @@ const OpdPrescription = () => {
               </thead>
               <tbody>
                 {opd.given_medicine.map((m, i) => {
-                  const doseParts = m.doses?.split("-") || [];
+                  const timingText = getTimingText(m.doses);
                   return (
                     <tr key={i}>
                       <td className="text-center">{i + 1}</td>
                       <td>
                         <p className="med-name">
-                          {m.medicine_data?.medicine_name}
+                          {m.medicine_data?.medicine_name || m.name}
                         </p>
-
+                        {timingText && (
+                          <p className="med-sub">
+                            {timingText}
+                          </p>
+                        )}
                       </td>
                       <td className="text-center font-medium">
                         {m.intake_type}
                       </td>
-                      <td className="text-center font-bold">{m.doses}</td>
-                      <td className="text-center font-bold">{m.quantity}</td>
+                      <td className="text-center font-semibold">{m.doses}</td>
+                      <td className="text-center font-semibold">{m.quantity}</td>
                     </tr>
                   );
                 })}
@@ -402,16 +488,15 @@ const OpdPrescription = () => {
 
         {/* 6. ADVICE / NEXT VISIT — kept together so they never split across a page break */}
         <div className="keep-together">
-          <div className="flex">
-            <h4 className="section-label mb-2">ADVICE / OPINION:</h4>
+          <div className="mb-2 flex items-baseline gap-2">
+            <h4 className="section-label">ADVICE / OPINION:</h4>
             <div className="data-text">
-              {opd.adviced?.length > 0 ? (
-                opd.adviced.map((a, i) => (
-                  <p key={i}>• {a.opinion_details_data?.opinion_name}</p>
-                ))
-              ) : (
-                <p></p>
-              )}
+              {opd.adviced?.length > 0
+                ? opd.adviced
+                  .map((a) => a.opinion_details_data?.opinion_name || a.opinion_name || a.name)
+                  .filter(Boolean)
+                  .join(", ")
+                : ""}
             </div>
           </div>
 
@@ -422,7 +507,7 @@ const OpdPrescription = () => {
                 opd.nextVisit.map((v, i) => (
                   <p key={i}>
                     • {v.visit}
-                    {v.datetime && ` (${v.datetime.split(" ")[0]})`}
+                    {v.datetime && ` (${formatNextVisitDate(v.datetime)})`}
                   </p>
                 ))
               ) : (
@@ -433,12 +518,14 @@ const OpdPrescription = () => {
         </div>
 
         {/* 5. FOOTER / SIGNATURE — pinned to the bottom of the page */}
-        <div className="mt-auto flex justify-between items-end">
-          <p className="text-[10px] text-gray-500">
-            Generated: {currentDateTime}
-          </p>
-          <div className="w-64 text-center border-black pt-2">
-            <p className="section-label">DOCTOR SIGNATURE</p>
+        <div className="mt-auto flex justify-end items-end w-full pt-4">
+          <div className="text-right">
+            <div className="inline-block border-t border-black pt-1 text-center">
+              <p className="section-label">DOCTOR SIGNATURE</p>
+            </div>
+            <p className="text-[10px] text-gray-500 mt-0.5">
+              Generated: {currentDateTime}
+            </p>
           </div>
         </div>
       </div>

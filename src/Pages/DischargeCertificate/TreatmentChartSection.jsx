@@ -91,11 +91,13 @@ const TreatmentChartSection = ({
       {formData.treatment_chart.length > 0 && (
         <div className="space-y-2">
           {formData.treatment_chart.map((item, index) => {
-            const medicine = medicines.find(m => m.id === item.medicine_data);
+            const medId = typeof item.medicine_data === 'object' ? item.medicine_data?.id : item.medicine_data;
+            const medicine = medicines.find(m => m.id === parseInt(medId));
+            const displayName = medicine?.medicine_name || medicine?.name || item.medicine_name || (typeof item.medicine_data === 'object' ? item.medicine_data?.medicine_name : null) || `Medicine ID: ${medId}`;
             return (
               <div key={index} className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
                 <div className="flex-1">
-                  <span className="font-medium">{medicine?.medicine_name || medicine?.name || `Medicine ID: ${item.medicine_data}`}</span>
+                  <span className="font-medium">{displayName}</span>
                   <span className="text-sm text-gray-600 ml-3">Dosage: {item.dosage}</span>
                   <span className="text-sm text-gray-600 ml-3">Date: {item.date_time}</span>
                   {item.status && <span className="text-sm text-gray-600 ml-3">Status: {item.status}</span>}

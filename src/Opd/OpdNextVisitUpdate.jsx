@@ -90,8 +90,9 @@ export default function OpdNextVisitUpdate({ id }) {
     if (e.key === "Enter") {
       e.preventDefault();
       if (loading.add) return;
-      if (highlightedIndex >= 0 && highlightedIndex < suggestions.length) {
-        const sel = suggestions[highlightedIndex];
+      const selIndex = highlightedIndex >= 0 ? highlightedIndex : 0;
+      if (selIndex >= 0 && selIndex < suggestions.length) {
+        const sel = suggestions[selIndex];
         setForm({ visit: sel.text }); setSelectedDatetime(sel.datetime); setShowSuggestions(false); setSuggestions([]); setHighlightedIndex(-1);
         handleAdd(sel.text, sel.datetime); return;
       }
@@ -164,6 +165,71 @@ export default function OpdNextVisitUpdate({ id }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const formatNextVisitDate = (datetimeStr) => {
+    if (!datetimeStr) return "";
+    const datePart = datetimeStr.split(" ")[0];
+
+    let year, month, day;
+
+    if (datePart.includes("-")) {
+      const parts = datePart.split("-");
+      if (parts.length === 3 && parts[0].length === 4) {
+        year = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10);
+        day = parseInt(parts[2], 10);
+      }
+    } else if (datePart.includes("/")) {
+      const parts = datePart.split("/");
+      if (parts.length === 3) {
+        if (parts[0].length === 4) {
+          year = parseInt(parts[0], 10);
+          month = parseInt(parts[1], 10);
+          day = parseInt(parts[2], 10);
+        } else if (parts[2].length === 4) {
+          const p1 = parseInt(parts[0], 10);
+          const p2 = parseInt(parts[1], 10);
+          year = parseInt(parts[2], 10);
+
+          if (!isNaN(p1) && !isNaN(p2)) {
+            if (p2 > 12) {
+              month = p1;
+              day = p2;
+            } else if (p1 > 12) {
+              day = p1;
+              month = p2;
+            } else {
+              month = p1;
+              day = p2;
+            }
+          }
+        }
+      }
+    }
+
+    const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+    if (year && month && day) {
+      const dateObj = new Date(year, month - 1, day);
+      if (!isNaN(dateObj.getTime())) {
+        const dayName = days[dateObj.getDay()];
+        const d = String(day).padStart(2, "0");
+        const m = String(month).padStart(2, "0");
+        return `${d}/${m}/${year}, ${dayName}`;
+      }
+    }
+
+    const fallbackObj = new Date(datetimeStr);
+    if (!isNaN(fallbackObj.getTime())) {
+      const dayName = days[fallbackObj.getDay()];
+      const d = String(fallbackObj.getDate()).padStart(2, "0");
+      const m = String(fallbackObj.getMonth() + 1).padStart(2, "0");
+      const y = fallbackObj.getFullYear();
+      return `${d}/${m}/${y}, ${dayName}`;
+    }
+
+    return datePart;
+  };
+
   return (
     <div className="pb-0.5">
       <div className="flex items-center gap-3">
@@ -190,7 +256,7 @@ export default function OpdNextVisitUpdate({ id }) {
                     key={index}
                     onMouseDown={(e) => { e.preventDefault(); selectSuggestion(suggestion); }}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    className="px-2 py-0.5 hover:bg-blue-50 cursor-pointer font-medium text-[11px]"
+                    className={`px-2 py-0.5 cursor-pointer font-medium text-[11px] ${highlightedIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
                     {suggestion.text}
                   </div>
@@ -207,6 +273,9 @@ export default function OpdNextVisitUpdate({ id }) {
             <div key={item.index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
               <div className="flex items-center gap-1.5 leading-tight">
                 <span className="text-[11px] font-bold text-blue-950 uppercase">Next Visit: {item.visit}</span>
+                {item.datetime && (
+                  <span className="text-[10px] text-blue-800 font-bold">({formatNextVisitDate(item.datetime)})</span>
+                )}
               </div>
               <button
                 type="button"

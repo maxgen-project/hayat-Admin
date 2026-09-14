@@ -18,8 +18,74 @@ import {
   ClipboardList,
   History,
   Printer,
-  Plus,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
+
+const formatNextVisitDate = (datetimeStr) => {
+  if (!datetimeStr) return "";
+  const datePart = datetimeStr.split(" ")[0];
+
+  let year, month, day;
+
+  if (datePart.includes("-")) {
+    const parts = datePart.split("-");
+    if (parts.length === 3 && parts[0].length === 4) {
+      year = parseInt(parts[0], 10);
+      month = parseInt(parts[1], 10);
+      day = parseInt(parts[2], 10);
+    }
+  } else if (datePart.includes("/")) {
+    const parts = datePart.split("/");
+    if (parts.length === 3) {
+      if (parts[0].length === 4) {
+        year = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10);
+        day = parseInt(parts[2], 10);
+      } else if (parts[2].length === 4) {
+        const p1 = parseInt(parts[0], 10);
+        const p2 = parseInt(parts[1], 10);
+        year = parseInt(parts[2], 10);
+
+        if (!isNaN(p1) && !isNaN(p2)) {
+          if (p2 > 12) {
+            month = p1;
+            day = p2;
+          } else if (p1 > 12) {
+            day = p1;
+            month = p2;
+          } else {
+            month = p1;
+            day = p2;
+          }
+        }
+      }
+    }
+  }
+
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+  if (year && month && day) {
+    const dateObj = new Date(year, month - 1, day);
+    if (!isNaN(dateObj.getTime())) {
+      const dayName = days[dateObj.getDay()];
+      const d = String(day).padStart(2, "0");
+      const m = String(month).padStart(2, "0");
+      return `${d}/${m}/${year}, ${dayName}`;
+    }
+  }
+
+  const fallbackObj = new Date(datetimeStr);
+  if (!isNaN(fallbackObj.getTime())) {
+    const dayName = days[fallbackObj.getDay()];
+    const d = String(fallbackObj.getDate()).padStart(2, "0");
+    const m = String(fallbackObj.getMonth() + 1).padStart(2, "0");
+    const y = fallbackObj.getFullYear();
+    return `${d}/${m}/${y}, ${dayName}`;
+  }
+
+  return datePart;
+};
 
 const VisitPad = ({ opdId }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -487,7 +553,7 @@ const VisitPad = ({ opdId }) => {
                       {visit.nextVisit.map((nv, i) => (
                         <span key={i} className="inline-flex items-center">
                           <span className="font-semibold text-blue-700">{nv.visit}</span>
-                          {nv.datetime && <span className="text-blue-600 ml-1">({nv.datetime})</span>}
+                          {nv.datetime && <span className="text-blue-600 ml-1">({formatNextVisitDate(nv.datetime)})</span>}
                           {i < visit.nextVisit.length - 1 && (
                             <span className="text-black font-bold mr-1">,</span>
                           )}

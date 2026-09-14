@@ -1,5 +1,5 @@
 // src/components/Sidebar.jsx
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   Home,
   Users,
@@ -8,7 +8,8 @@ import {
   FlaskConical,
   Settings,
   User,
-  ShieldCheck
+  ShieldCheck,
+  Code2
 } from "lucide-react";
 import { clearAuth } from "../services/auth.services";
 
@@ -37,14 +38,13 @@ const ALL_MENUS = [
 
   { name: "Lab", path: "/lab", icon: FlaskConical, roles: ["superadmin", "subadmin", "lab", "accountant"] },
 
-
-
   { name: "Settings", path: "/settings", icon: Settings, roles: ["superadmin", "accountant", "subadmin", "lab"] },
 
 ];
 
 export default function Sidebar({ open = false, onClose }) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   /* =========================
      GET USER ROLE
@@ -94,12 +94,14 @@ export default function Sidebar({ open = false, onClose }) {
               ? (role ? (role.charAt(0).toUpperCase() + role.slice(1)) : "Settings")
               : item.name;
 
+            const isDashboard = item.path === "/dashboard" && (location.pathname === "/" || location.pathname === "/dashboard");
+
             return (
               <NavLink
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `flex items-center gap-2 px-2.5 py-2 rounded-md transition text-xs font-medium ${isActive
+                  `flex items-center gap-2 px-2.5 py-2 rounded-md transition text-xs font-medium ${(isActive || isDashboard)
                     ? "bg-black/25 shadow-md font-semibold text-white"
                     : "hover:bg-white/10 text-blue-50"
                   }`

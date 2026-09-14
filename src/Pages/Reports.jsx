@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { FileText, Download, Plus } from "lucide-react";
+import { FileText, Download, Plus, Loader2, RefreshCw, AlertTriangle, CheckCircle2, Calendar, Filter, XCircle, FileSpreadsheet, Database } from "lucide-react";
 import { handleFitnessPrint } from "../utils/fitnessPrint";
 import { getDoctors } from "../services/doctor.services";
 import { getOpds } from "../services/opd.services";
@@ -86,7 +86,7 @@ let fitnessPDFHtml = (data)=>{
   
             @page { 
               margin: 0; 
-              size: A4;
+              size: A4 portrait;
             }
             
             body, html, main, #root { 
@@ -94,8 +94,8 @@ let fitnessPDFHtml = (data)=>{
               margin: 0 !important; 
               padding: 0 !important;
               color: black !important;
-              overflow: visible !important; /* Prevents scrollbars in print */
-              height: auto !important;
+              overflow: hidden !important; /* Prevents scrollbars & 2nd page in print */
+              height: 100% !important;
             }
 
             .top-spacer {
@@ -115,29 +115,27 @@ let fitnessPDFHtml = (data)=>{
             }
   
             .certificate-container {
-              width: 210mm !important;
-              min-height: 297mm !important;
+              width: 150mm !important;
+              min-height: auto !important;
               margin: 0 auto !important;
-              padding-top: 0 !important;
-              padding-left: 2.5cm !important;
-              padding-right: 1.5cm !important;
-              padding-bottom: 1.5cm !important;
+              padding: 0 !important;
               box-shadow: none !important;
               border: none !important;
               box-sizing: border-box !important;
               display: block !important;
-              overflow: visible !important;
+              overflow: hidden !important;
+              transform: none !important;
             }
   
             .table-certificate th, .table-certificate td {
-              padding: 5px 10px !important;
-              font-size: 13px !important;
+              padding: 4px 6px !important;
+              font-size: 12px !important;
             }
             .text-header {
-              font-size: 18px !important;
+              font-size: 16px !important;
             }
             .signature-cell {
-              height: 100px !important;
+              height: 75px !important;
             }
             .mt-10-print-none {
               margin-top: 0 !important;
@@ -202,170 +200,163 @@ let fitnessPDFHtml = (data)=>{
   
               {/* Referrer & Date */}
               <tr>
-                <td colSpan="3" className="font-bold uppercase">Referring Doctor/Hospital: {data.referrer?.toLowerCase() || "N/A"}</td>
+                <td className="label-bold">Ref By Dr.</td>
+                <td className="font-semibold">{data.referred_by || "N/A"}</td>
                 <td className="font-bold">Date: {data.date || "N/A"}</td>
+                <td className="font-bold">Fitness No: {data.sr_no || "N/A"}</td>
               </tr>
   
-              {/* Patient Name & Age/Sex */}
+              {/* Patient Basic Info */}
               <tr>
-                <td colSpan="3" className="font-bold">Patient's Name: {data.patient_name?.toLowerCase() || "N/A"}</td>
-                <td className="font-bold">Age/ Sex: {data.age || "N/A"} / {data.gender || "N/A"}</td>
+                <td className="label-bold">Patient Name</td>
+                <td colSpan="3" className="font-bold text-lg uppercase">{data.patient_name || "N/A"}</td>
               </tr>
-  
-              {/* Address & Mobile */}
               <tr>
-                <td colSpan="3" className="font-bold">Address: {data.address?.toLowerCase() || "N/A"}</td>
-                <td className="font-bold uppercase">Mobile: {data.mobile_no || "N/A"}</td>
+                <td className="label-bold">Age / Gender</td>
+                <td>{data.age || "N/A"} Yrs / {data.gender || "N/A"}</td>
+                <td className="label-bold">UHID / OPD No.</td>
+                <td>{data.uhid || "N/A"}</td>
+              </tr>
+              <tr>
+                <td className="label-bold">Address</td>
+                <td colSpan="3">{data.address || "N/A"}</td>
               </tr>
   
-              {/* Posted For */}
+              {/* Vitals Section */}
               <tr className="bg-highlight">
-                <td colSpan="4" className="font-bold uppercase">Posted For: {data.posted_for?.toUpperCase() || "N/A"}</td>
+                <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Vitals & Examination</td>
+              </tr>
+              <tr>
+                <td className="label-bold">Height / Weight</td>
+                <td>{data.height ? `${data.height} cm` : "N/A"} / {data.weight ? `${data.weight} kg` : "N/A"}</td>
+                <td className="label-bold">Pulse / BP</td>
+                <td>{data.pulse ? `${data.pulse} bpm` : "N/A"} / {data.bp || "N/A"}</td>
+              </tr>
+              <tr>
+                <td className="label-bold">SpO2 / Temp</td>
+                <td>{data.spo2 ? `${data.spo2}%` : "N/A"} / {data.temp ? `${data.temp} °F` : "N/A"}</td>
+                <td className="label-bold">BMI</td>
+                <td>{data.bmi || "N/A"}</td>
               </tr>
   
-              {/* Complaints Section */}
-              <tr>
-                <td rowSpan="3" className="section-header font-bold">COMPLAINTS:</td>
-                <td>Chest Pain = {checkStatus(data.patient_condition?.complaints, "Chest Pain")}</td>
-                <td>Palpitation = {checkStatus(data.patient_condition?.complaints, "Palpitation")}</td>
-                <td>Breathlessness = {checkStatus(data.patient_condition?.complaints, "Breathlessness")}</td>
+              {/* Medical History */}
+              <tr className="bg-highlight">
+                <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Medical History</td>
               </tr>
               <tr>
-                <td>Cough = {checkStatus(data.patient_condition?.complaints, "Cough")}</td>
-                <td>Dyspnea on Exertion = {checkStatus(data.patient_condition?.complaints, "Exertion")}</td>
-                <td>Angina on Exertion = {checkStatus(data.patient_condition?.complaints, "Angina")}</td>
+                <td className="label-bold">DM (Diabetes)</td>
+                <td>{formatBool(data.is_dm)}</td>
+                <td className="label-bold">HTN (Hypertension)</td>
+                <td>{formatBool(data.is_htn)}</td>
               </tr>
               <tr>
-                <td>Prolonged Fever = {checkStatus(data.patient_condition?.complaints, "Fever")}</td>
-                <td></td>
-                <td></td>
-              </tr>
-  
-              {/* Past History Section */}
-              <tr>
-                <td rowSpan="2" className="section-header font-bold">PAST HISTORY OF:</td>
-                <td>HTN = {checkStatus(data.patient_condition?.past_history, "HTN")}</td>
-                <td>DM = {checkStatus(data.patient_condition?.past_history, "DM")}</td>
-                <td>CAD/CVA = {checkStatus(data.patient_condition?.past_history, "CAD")}</td>
+                <td className="label-bold">IHD (Heart Disease)</td>
+                <td>{formatBool(data.is_ihd)}</td>
+                <td className="label-bold">Asthma / COPD</td>
+                <td>{formatBool(data.is_asthma)}</td>
               </tr>
               <tr>
-                <td>KOCH = {checkStatus(data.patient_condition?.past_history, "KOCH")}</td>
-                <td>CKD = {checkStatus(data.patient_condition?.past_history, "CKD")}</td>
-                <td>Asthma/COPD = {checkStatus(data.patient_condition?.past_history, "Asthma")}</td>
+                <td className="label-bold">Other History</td>
+                <td colSpan="3">{data.other_history || "None"}</td>
               </tr>
   
-              {/* Personal H/O Section */}
-              <tr>
-                <td rowSpan="2" className="section-header font-bold uppercase tracking-tight">Personal H/O:</td>
-                <td>Tobacco = {checkStatus(data.patient_condition?.personal_H_O, "Tobacco")}</td>
-                <td>Bidi/Cigarette = {checkStatus(data.patient_condition?.personal_H_O, "Bidi")}</td>
-                <td>Alcohol = {checkStatus(data.patient_condition?.personal_H_O, "Alcohol")}</td>
+              {/* Systemic Examination */}
+              <tr className="bg-highlight">
+                <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Systemic Examination</td>
               </tr>
               <tr>
-                <td>H/O Hospitalization = {checkStatus(data.patient_condition?.personal_H_O, "Hospitalization")}</td>
-                <td>Any Drug Reaction = {checkStatus(data.patient_condition?.personal_H_O, "Reaction")}</td>
-                <td></td>
-              </tr>
-  
-              {/* General Examination Section */}
-              <tr>
-                <td rowSpan="5" className="section-header font-bold uppercase">General Examination:</td>
-                <td>BP = {data.patient_condition?.blood_pressure || "---/---"}</td>
-                <td>Blood Sugar = {data.patient_condition?.blood_sugar || "--"}</td>
-                <td>Pulse = {data.patient_condition?.pulse || "--"}</td>
+                <td className="label-bold">CVS</td>
+                <td>{data.cvs || "S1 S2 Normal"}</td>
+                <td className="label-bold">RS (Respiratory)</td>
+                <td>{data.rs || "NVBS, Clear"}</td>
               </tr>
               <tr>
-                <td>ECG = {data.patient_condition?.ECG?.toUpperCase() || "---"}</td>
-                <td></td>
-                <td></td>
-              </tr>
-              <tr>
-                <td>Temp = {data.patient_condition?.temperature ? (parseFloat(data.patient_condition.temperature) <= 99 ? 'AFEBRILE' : data.patient_condition.temperature + ' F') : "---"}</td>
-                <td>Pallor = {formatBool(data.patient_condition?.poller)}</td>
-                <td>Icterus = {formatBool(data.patient_condition?.icterus)}</td>
-              </tr>
-              <tr>
-                <td>EdemaFeet = {formatBool(data.patient_condition?.edema_feet)}</td>
-                <td>LAP = {formatBool(data.patient_condition?.LAP)}</td>
-                <td>Clubbing = {formatBool(data.patient_condition?.clubbing)}</td>
-              </tr>
-              <tr>
-                <td>Cyanosis = {formatBool(data.patient_condition?.cyanosis)}</td>
-                <td></td>
-                <td></td>
+                <td className="label-bold">CNS</td>
+                <td>{data.cns || "Conscious, Oriented"}</td>
+                <td className="label-bold">P/A (Abdomen)</td>
+                <td>{data.pa || "Soft, Non-tender"}</td>
               </tr>
   
-              {/* Systemic Examination Section */}
-              <tr>
-                <td rowSpan="2" className="section-header font-bold uppercase">Systemic Examination:</td>
-                <td>RS = {data.patient_condition?.RS?.toUpperCase() || "---"}</td>
-                <td>CVS = {data.patient_condition?.CVS?.toUpperCase() || "---"}</td>
-                <td>P/A = {data.patient_condition?.PA?.toUpperCase() || "---"}</td>
+              {/* Investigations & Fitness Status */}
+              <tr className="bg-highlight">
+                <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Investigations & Remarks</td>
               </tr>
               <tr>
-                <td>CNS = {data.patient_condition?.CNS?.toUpperCase() || "---"}</td>
-                <td></td>
-                <td></td>
+                <td className="label-bold">Lab Results</td>
+                <td colSpan="3">{data.investigations || "Within Normal Limits"}</td>
+              </tr>
+              <tr>
+                <td className="label-bold">Fitness Status</td>
+                <td colSpan="3" className="font-bold text-emerald-700 uppercase">{data.fitness_status || "FIT FOR PROCEDURE / SURGERY"}</td>
+              </tr>
+              <tr>
+                <td className="label-bold">Remarks / Advice</td>
+                <td colSpan="3">{data.remarks || "N/A"}</td>
               </tr>
   
-              {/* Opinion Section */}
-              
+              {/* Signatures */}
+              <tr>
+                <td colSpan="2" className="signature-cell vertical-bottom pt-8 text-center">
+                  <div className="font-bold border-t border-black inline-block px-8 pt-1">Patient / Relative Signature</div>
+                </td>
+                <td colSpan="2" className="signature-cell vertical-bottom pt-8 text-center">
+                  <div className="font-bold border-t border-black inline-block px-8 pt-1">Doctor's Signature & Stamp</div>
+                </td>
+              </tr>
             </tbody>
           </table>
-  
-          {/* Signature Section - Bottom Right */}
-          <div className="mt-6 border-2 border-black" style={{ padding: '15px', minHeight: '120px', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
-            <span style={{ fontWeight: 'bold', textTransform: 'uppercase', paddingRight: '20px', paddingBottom: '10px' }}>Doctor's Signature</span>
-          </div>
         </div>
       </div>
     );
 }
 
   
-const handleFitnessPDFMaker = async (fData) => {
+const handleFitnessPDFMaker = async (fData, customFilename) => {
   const zip = new JSZip();
 
   for (let i = 0; i < fData.length; i++) {
     const item = fData[i];
 
-    // hidden container
+    // Create a temporary hidden container in DOM to render React component
     const container = document.createElement("div");
     container.style.position = "fixed";
-    container.style.left = "-99999px";
+    container.style.left = "-99999px"; // hide far off-screen
     container.style.top = "0";
-    container.style.width = "850px";
+    container.style.width = "850px"; // match width of preview container
     container.style.background = "#fff";
     document.body.appendChild(container);
 
     const root = createRoot(container);
     root.render(fitnessPDFHtml(item));
 
-    // React render complete hone do
+    // Give react time to mount and styles to apply
     await new Promise((r) => setTimeout(r, 300));
 
-  const canvas = await html2canvas(container, {
-  scale: 2,
-  useCORS: true,
-  backgroundColor: "#fff",
-  onclone: (doc) => {
-    doc.querySelectorAll("*").forEach((el) => {
-      const style = getComputedStyle(el);
+    const targetEl = container.querySelector(".certificate-container");
 
-      if (style.color.includes("oklch")) {
-        el.style.color = "#000";
-      }
+    const canvas = await html2canvas(targetEl, {
+      scale: 2, // quality
+      useCORS: true,
+      backgroundColor: "#ffffff",
+      onclone: (doc) => {
+        // Clean OKLCH colors if any exist
+        doc.querySelectorAll("*").forEach((el) => {
+          const style = getComputedStyle(el);
 
-      if (style.backgroundColor.includes("oklch")) {
-        el.style.backgroundColor = "#fff";
-      }
+          if (style.color.includes("oklch")) {
+            el.style.color = "#000";
+          }
 
-      if (style.borderColor.includes("oklch")) {
-        el.style.borderColor = "#000";
-      }
+          if (style.backgroundColor.includes("oklch")) {
+            el.style.backgroundColor = "#fff";
+          }
+
+          if (style.borderColor.includes("oklch")) {
+            el.style.borderColor = "#000";
+          }
+        });
+      },
     });
-  },
-});
 
     const pdf = new jsPDF("p", "mm", "a4");
 
@@ -391,19 +382,113 @@ const handleFitnessPDFMaker = async (fData) => {
     type: "blob",
   });
 
-  saveAs(zipBlob, "Fitness_Certificates.zip");
+  saveAs(zipBlob, customFilename || "Fitness_Certificates.zip");
 
 }
 // ---- Helper functions (local to this component) ----
+
+// Robust Date Parser to avoid JS Date parsing month/day swap issues with DD-MM-YYYY strings
+const parseDateString = (input) => {
+  if (!input) return null;
+  if (input instanceof Date) {
+    return Number.isNaN(input.getTime()) ? null : input;
+  }
+
+  const s = String(input).trim();
+  if (!s) return null;
+
+  // 1. Try DD-MM-YYYY or DD/MM/YYYY with optional time (e.g. "12-09-2026", "05/09/2026 02:30 PM", "12-09-2026 14:30:00")
+  const ddmmyyyyRegex = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:\s+(.*))?$/;
+  const ddmmyyyyMatch = s.match(ddmmyyyyRegex);
+  if (ddmmyyyyMatch) {
+    const day = parseInt(ddmmyyyyMatch[1], 10);
+    const month = parseInt(ddmmyyyyMatch[2], 10) - 1; // 0-indexed month
+    const year = parseInt(ddmmyyyyMatch[3], 10);
+    const timeStr = ddmmyyyyMatch[4] ? ddmmyyyyMatch[4].trim() : "";
+
+    let hours = 0;
+    let minutes = 0;
+    let seconds = 0;
+
+    if (timeStr) {
+      const isPm = /pm$/i.test(timeStr);
+      const isAm = /am$/i.test(timeStr);
+      const cleanTime = timeStr.replace(/(am|pm)/i, "").trim();
+      const timeParts = cleanTime.split(":").map((t) => parseInt(t, 10));
+
+      if (!isNaN(timeParts[0])) hours = timeParts[0];
+      if (!isNaN(timeParts[1])) minutes = timeParts[1];
+      if (!isNaN(timeParts[2])) seconds = timeParts[2];
+
+      if (isPm && hours < 12) hours += 12;
+      if (isAm && hours === 12) hours = 0;
+    }
+
+    const dateObj = new Date(year, month, day, hours, minutes, seconds);
+    if (!Number.isNaN(dateObj.getTime())) {
+      return dateObj;
+    }
+  }
+
+  // 2. Try YYYY-MM-DD or YYYY/MM/DD (e.g. "2026-09-12", "2026-09-12 14:30:00", "2026-09-12T14:30:00.000Z")
+  const yyyymmddRegex = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(.*))?$/;
+  const yyyymmddMatch = s.match(yyyymmddRegex);
+  if (yyyymmddMatch) {
+    const year = parseInt(yyyymmddMatch[1], 10);
+    const month = parseInt(yyyymmddMatch[2], 10) - 1;
+    const day = parseInt(yyyymmddMatch[3], 10);
+    const timeStr = yyyymmddMatch[4] ? yyyymmddMatch[4].trim() : "";
+
+    let hours = 0;
+    let minutes = 0;
+    let seconds = 0;
+
+    if (timeStr) {
+      const isPm = /pm$/i.test(timeStr);
+      const isAm = /am$/i.test(timeStr);
+      const cleanTime = timeStr.replace(/(am|pm|z)/i, "").trim();
+      const timeParts = cleanTime.split(":").map((t) => parseInt(t, 10));
+
+      if (!isNaN(timeParts[0])) hours = timeParts[0];
+      if (!isNaN(timeParts[1])) minutes = timeParts[1];
+      if (!isNaN(timeParts[2])) seconds = timeParts[2];
+
+      if (isPm && hours < 12) hours += 12;
+      if (isAm && hours === 12) hours = 0;
+    }
+
+    const dateObj = new Date(year, month, day, hours, minutes, seconds);
+    if (!Number.isNaN(dateObj.getTime())) {
+      return dateObj;
+    }
+  }
+
+  // 3. Fallback to standard JS Date parsing
+  const d = new Date(s);
+  if (!Number.isNaN(d.getTime())) return d;
+
+  // 4. Fallback for ISO space-to-T
+  if (s.includes(" ") && s.includes(":")) {
+    const isoLike = s.replace(" ", "T");
+    const d2 = new Date(isoLike);
+    if (!Number.isNaN(d2.getTime())) return d2;
+  }
+
+  return null;
+};
+
 const onlyDate = (dateStr) => {
   if (!dateStr) return "N/A";
-  const d = new Date(dateStr);
+  const d = parseDateString(dateStr);
+  if (!d) return dateStr;
   return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
 };
 
 const onlyTime = (dateStr) => {
   if (!dateStr) return "N/A";
-  return new Date(dateStr).toLocaleTimeString("en-IN", {
+  const d = parseDateString(dateStr);
+  if (!d) return "N/A";
+  return d.toLocaleTimeString("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -422,14 +507,14 @@ const formatDosage = (dosage) => {
 
 const formatNextVisit = (nextVisitStr, dischargeDateStr) => {
   if (!nextVisitStr) return null;
-  const nvDate = new Date(nextVisitStr);
-  if (isNaN(nvDate.getTime())) return nextVisitStr;
+  const nvDate = parseDateString(nextVisitStr);
+  if (!nvDate) return nextVisitStr;
 
   const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const dayName = daysOfWeek[nvDate.getDay()];
   const formattedDate = `${String(nvDate.getDate()).padStart(2, '0')}-${String(nvDate.getMonth() + 1).padStart(2, '0')}-${nvDate.getFullYear()}, ${dayName}`;
 
-  const baseDate = dischargeDateStr ? new Date(dischargeDateStr) : new Date();
+  const baseDate = dischargeDateStr ? (parseDateString(dischargeDateStr) || new Date()) : new Date();
   baseDate.setHours(0, 0, 0, 0);
   const targetDate = new Date(nvDate);
   targetDate.setHours(0, 0, 0, 0);
@@ -651,7 +736,7 @@ let dischargePDFHtml = (d) => {
 };
 
 // ---- PDF maker (2 pages per record, zipped like fitness) ----
-const handleDischargePDFMaker = async (fData) => {
+const handleDischargePDFMaker = async (fData, customFilename) => {
   const zip = new JSZip();
 
   for (let i = 0; i < fData.length; i++) {
@@ -719,40 +804,164 @@ const handleDischargePDFMaker = async (fData) => {
   }
 
   const zipBlob = await zip.generateAsync({ type: "blob" });
-  saveAs(zipBlob, "Discharge_Certificates.zip");
+  saveAs(zipBlob, customFilename || "Discharge_Certificates.zip");
 };
+
 const detectDateValue = (row) => {
+  if (!row) return null;
+
   const candidates = [
     row?.date,
+    row?.datetime_admission,
     row?.date_time,
     row?.datetime,
+    row?.datetime_discharge,
+    row?.admission_date,
+    row?.discharge_date,
+    row?.visit_date,
+    row?.appointment_date,
+    row?.issue_date,
     row?.created_at,
     row?.created,
     row?.createdAt,
     row?.updated_at,
-    row?.visit_date,
-    row?.appointment_date,
   ];
 
   for (const c of candidates) {
     if (!c) continue;
-    const s = String(c).trim();
-    if (!s) continue;
-
-    const d = new Date(s);
-    if (!Number.isNaN(d.getTime())) return d;
-
-    // Try "YYYY-MM-DD HH:mm:ss" -> ISO
-    if (s.includes(" ") && s.includes(":")) {
-      const isoLike = s.replace(" ", "T");
-      const d2 = new Date(isoLike);
-      if (!Number.isNaN(d2.getTime())) return d2;
-    }
+    const parsed = parseDateString(c);
+    if (parsed) return parsed;
   }
+
   return null;
 };
-// ---- Bill Excel Maker ----
-const handleBillExcelMaker = async (fData) => {
+
+// ---- Bill PDF HTML template matching BillPdfGenerate.jsx (/ipd-bill/:id) ----
+let billPDFHtml = (item) => {
+  const hsd = item.hospital_service_data || {};
+  const services = hsd.services || [];
+  const bedStr = `${item.bed_data?.name || ''} ${item.bed_data?.bed_number || item.bed_no || ''}`.trim() || "Not Available";
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  return (
+    <div className="font-sans text-black bg-white p-6" style={{ width: "800px", margin: "0 auto", boxSizing: "border-box" }}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        .bill-title { font-size: 18px; font-weight: bold; text-align: center; margin-bottom: 25px; color: #000; text-transform: uppercase; }
+        .bill-info-table { width: 100%; border-collapse: collapse; margin-bottom: 0px; border: 1.5px solid #000; }
+        .bill-info-table th, .bill-info-table td { border: 1.5px solid #000; padding: 10px; font-size: 13px; color: #000; }
+        .bill-info-table th { background-color: #d1d5db !important; font-weight: bold; width: 15%; text-align: left; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .bill-info-table td { width: 35%; font-weight: bold; text-transform: uppercase; }
+
+        .bill-services-table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; }
+        .bill-services-table th, .bill-services-table td { border: 1.5px solid #000; padding: 10px; font-size: 13px; color: #000; }
+        .bill-services-table thead th { background-color: #9ca3af !important; font-weight: bold; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        .bill-bg-light-gray { background-color: #d1d5db !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .bill-bg-red { background-color: #fca5a5 !important; color: #b91c1c !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        .bill-signatures { 
+          display: flex; 
+          justify-content: space-between; 
+          margin-top: 100px; 
+          padding: 0 10px;
+        }
+        .bill-signature-box { text-align: center; font-size: 13px; color: #000; font-weight: bold; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .font-bold { font-weight: bold; }
+      `}} />
+
+      <div className="bill-title">{hsd.bill_type || 'PROVISIONAL BILL'}</div>
+
+      <table className="bill-info-table">
+        <tbody>
+          <tr>
+            <th>Patient Name</th>
+            <td>{item.patient_name || 'Not Available'}{item.age ? ` (${item.age}/${item.gender || ''})` : ''}</td>
+            <th>Date</th>
+            <td>{todayStr}</td>
+          </tr>
+          <tr>
+            <th>Mobile</th>
+            <td>{item.mobile || item.mobile_no || 'Not Available'}</td>
+            <th>Bill No</th>
+            <td>{item.sr_no || item.id || ''}</td>
+          </tr>
+          <tr>
+            <th>Address</th>
+            <td>{item.address || 'Not Available'}</td>
+            <th>Bed No</th>
+            <td>{bedStr}</td>
+          </tr>
+          <tr>
+            <th>DOA</th>
+            <td>{onlyDate(item.datetime_admission) || 'Not Available'}</td>
+            <th>DOD</th>
+            <td>{onlyDate(item.datetime_discharge) || 'Pending'}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table className="bill-services-table">
+        <thead>
+          <tr>
+            <th style={{ width: '8%' }}>Sr</th>
+            <th style={{ width: '47%', textAlign: 'left' }}>Service Particulars</th>
+            <th style={{ width: '15%' }}>Rate</th>
+            <th style={{ width: '10%' }}>Qty</th>
+            <th style={{ width: '20%' }}>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {services && services.length > 0 ? (
+            services.map((s, idx) => (
+              <tr key={idx}>
+                <td className="text-center">{idx + 1}</td>
+                <td className="font-bold">{(s.hospital_service_data?.name || s.name || 'UNKNOWN SERVICE').toUpperCase()}</td>
+                <td className="text-right">{Number(s.fees || 0).toFixed(2)}</td>
+                <td className="text-center">{s.quantity || '1'}</td>
+                <td className="text-right">{Number(s.total || 0).toFixed(2)}</td>
+              </tr>
+            ))
+          ) : (
+            <tr><td colSpan="5" className="text-center">No services added</td></tr>
+          )}
+
+          <tr className="bill-bg-light-gray">
+            <td colSpan="4" className="font-bold text-left uppercase">GROSS TOTAL:</td>
+            <td className="text-right font-bold">{Number(hsd.gross_total || 0).toFixed(2)}</td>
+          </tr>
+          {Number(hsd.discount_total || 0) > 0 && (
+            <tr className="bill-bg-light-gray">
+              <td colSpan="4" className="font-bold text-left uppercase">DISCOUNT:</td>
+              <td className="text-right font-bold">{Number(hsd.discount_total || 0).toFixed(2)}</td>
+            </tr>
+          )}
+          <tr className="bill-bg-light-gray">
+            <td colSpan="4" className="font-bold text-left uppercase">ADVANCED PAID:</td>
+            <td className="text-right font-bold">{Number(hsd.advanced_paid || 0).toFixed(2)}</td>
+          </tr>
+          <tr className="bill-bg-light-gray">
+            <td colSpan="4" className="font-bold text-left uppercase">TOTAL PAID:</td>
+            <td className="text-right font-bold">{Number(hsd.total_paid || 0).toFixed(2)}</td>
+          </tr>
+          <tr className="bill-bg-red">
+            <td colSpan="4" className="font-bold text-left uppercase">BALANCE DUE:</td>
+            <td className="text-right font-bold">{Number(hsd.total_due || 0).toFixed(2)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div className="bill-signatures">
+        <div className="bill-signature-box">Doctor's Signature</div>
+        <div className="bill-signature-box">Cashier's Signature</div>
+      </div>
+    </div>
+  );
+};
+
+// ---- Bill PDF Maker (ZIP of PDF files matching /ipd-bill/:id) ----
+const handleBillPDFMaker = async (fData, customFilename) => {
   const zip = new JSZip();
   let skippedCount = 0;
 
@@ -766,66 +975,50 @@ const handleBillExcelMaker = async (fData) => {
       continue;
     }
 
-    const wb = XLSX.utils.book_new();
+    const container = document.createElement("div");
+    container.style.position = "fixed";
+    container.style.left = "-99999px";
+    container.style.top = "0";
+    container.style.width = "800px";
+    container.style.background = "#fff";
+    document.body.appendChild(container);
 
-    // ---- Sheet 1: Summary ----
-    const summaryRows = [
-      ["Patient Name", item.patient_name || "N/A"],
-      ["SR No", item.sr_no || "N/A"],
-      ["Age / Gender", `${item.age || "N/A"} / ${item.gender || "N/A"}`],
-      ["Address", item.address || "N/A"],
-      ["Mobile", item.mobile || "N/A"],
-      ["Bed", `${hsd?.bed_name || item.bed_data?.name || ""} ${item.bed_data?.bed_number || ""}`.trim()],
-      [],
-      ["Bill Type", hsd.bill_type || "N/A"],
-      ["Gross Total", hsd.gross_total ?? 0],
-      ["Discount Total", hsd.discount_total ?? 0],
-      ["Net Total", hsd.net_total ?? 0],
-      ["Advanced Paid", hsd.advanced_paid ?? 0],
-      ["Total Paid", hsd.total_paid ?? 0],
-      ["Total Due", hsd.total_due ?? 0],
-      ["Balance", hsd.balance ?? 0],
-      ["Is Settled", hsd.is_settled ? "YES" : "NO"],
-      ["Is Received", hsd.is_receive ? "YES" : "NO"],
-    ];
-    const summarySheet = XLSX.utils.aoa_to_sheet(summaryRows);
-    summarySheet["!cols"] = [{ wch: 22 }, { wch: 30 }];
-    XLSX.utils.book_append_sheet(wb, summarySheet, "Summary");
+    const root = createRoot(container);
+    root.render(billPDFHtml(item));
 
-    // ---- Sheet 2: Services ----
-    const servicesHeader = ["Sr", "Service Name", "Fees", "Quantity", "Total"];
-    const servicesRows = (hsd.services || []).map((s, idx) => [
-      idx + 1,
-      s.hospital_service_data?.name || "N/A",
-      s.fees ?? 0,
-      s.quantity ?? "0",
-      s.total ?? 0,
-    ]);
-    const servicesSheet = XLSX.utils.aoa_to_sheet([servicesHeader, ...servicesRows]);
-    servicesSheet["!cols"] = [{ wch: 6 }, { wch: 25 }, { wch: 10 }, { wch: 10 }, { wch: 10 }];
-    XLSX.utils.book_append_sheet(wb, servicesSheet, "Services");
+    await new Promise((r) => setTimeout(r, 300));
 
-    // ---- Sheet 3: Payment History ----
-    const paymentHeader = ["Sr", "Type", "Amount", "Payment Mode", "Timestamp"];
-    const paymentRows = (hsd.payment_history || []).map((p, idx) => [
-      idx + 1,
-      p.type || "N/A",
-      p.amount ?? 0,
-      p.payment_mode || "N/A",
-      p.timestamp || "N/A",
-    ]);
-    const paymentSheet = XLSX.utils.aoa_to_sheet([paymentHeader, ...paymentRows]);
-    paymentSheet["!cols"] = [{ wch: 6 }, { wch: 18 }, { wch: 10 }, { wch: 15 }, { wch: 20 }];
-    XLSX.utils.book_append_sheet(wb, paymentSheet, "Payment History");
+    const cleanOklch = (doc) => {
+      doc.querySelectorAll("*").forEach((el) => {
+        const style = getComputedStyle(el);
+        if (style.color.includes("oklch")) el.style.color = "#000";
+        if (style.backgroundColor.includes("oklch")) el.style.backgroundColor = "#fff";
+        if (style.borderColor.includes("oklch")) el.style.borderColor = "#000";
+      });
+    };
 
-    // ---- Convert workbook to binary and add to zip ----
-    const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-    const blob = new Blob([wbout], { type: "application/octet-stream" });
+    const canvas = await html2canvas(container, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#ffffff",
+      onclone: cleanOklch,
+    });
+
+    const pdf = new jsPDF("p", "mm", "a4");
+    const img = canvas.toDataURL("image/png");
+    const pdfWidth = 210;
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+    pdf.addImage(img, "PNG", 0, 0, pdfWidth, pdfHeight);
+    const blob = pdf.output("blob");
 
     zip.file(
-      `${(item.patient_name || "bill").replace(/[^\w\s]/gi, "_")}_${item.id}.xlsx`,
+      `${(item.patient_name || "bill").replace(/[^\w\s]/gi, "_")}_${item.id}.pdf`,
       blob
     );
+
+    root.unmount();
+    container.remove();
   }
 
   if (skippedCount > 0) {
@@ -833,10 +1026,10 @@ const handleBillExcelMaker = async (fData) => {
   }
 
   const zipBlob = await zip.generateAsync({ type: "blob" });
-  saveAs(zipBlob, "Bill_Reports.zip");
+  saveAs(zipBlob, customFilename || "Bill_Reports.zip");
 };
+
 const rowDoctorId = (row, type) => {
-  // For OPD records, check all possible doctor field variations
   if (type === "opd") {
     return (
       row?.doctor_id ||           // Direct doctor_id
@@ -853,7 +1046,6 @@ const rowDoctorId = (row, type) => {
     );
   }
 
-  // For other types
   return (
     row?.doctor_data?.id ||
     row?.doctor_data?._id ||
@@ -870,7 +1062,6 @@ const formatDateForCsv = (d) => {
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
-  // Using DD-MM-YYYY and prefixing with tab to force Excel to treat as text, preventing #### issue
   return `\t${dd}-${mm}-${yyyy}`;
 };
 
@@ -902,7 +1093,6 @@ const buildCsvFromColumns = (rows, columns) => {
 
 const getColumnsForType = (type) => {
   const doctorName = (r) => {
-    // Try multiple possible paths for doctor name
     return (
       r?.doctor_data?.doctor_name ||
       r?.doctor_data?.name ||
@@ -917,35 +1107,32 @@ const getColumnsForType = (type) => {
   const date = (r) => formatDateForCsv(detectDateValue(r));
 
   if (type === "opd") {
-  return [
-    { header: "OPD ID", get: (r) => r?.id ?? r?.opd_id ?? r?.opd_number ?? "" },
-    { header: "Date", get: date },
-    { header: "SR Number", get: (r) => r?.sr_no ?? "" },
-    { header: "Address", get: (r) => r?.address ?? "" },
-    { header: "Time", get: (r) => {
-      const d = detectDateValue(r);
-      if (!d) return "";
-      const t = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      return `\t${t}`;
-    }},
-    { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
-    { header: "Mobile", get: (r) => {
-      const val = r?.mobile_no ?? r?.mobile ?? r?.phone ?? "";
-      return val ? `\t${val}` : ""; // Prefix with tab to force Excel to treat as text
-    }},
-    { header: "Age", get: (r) => r?.age ?? "" },
-    { header: "Gender", get: (r) => r?.gender ?? "" },
-    { header: "Doctor", get: doctorName },
-    { header: "Total Amount", get: (r) => r?.total_amount ?? r?.amount ?? r?.fees ?? "" },
-    { header: "Payment Mode", get: (r) => r?.payment_mode ?? r?.payment_method ?? "" },
-    { header: "Status", get: (r) => r?.status ?? r?.visit_status ?? "" },
-  ];
-}
+    return [
+      { header: "OPD ID", get: (r) => r?.id ?? r?.opd_id ?? r?.opd_number ?? "" },
+      { header: "Date", get: date },
+      { header: "SR Number", get: (r) => r?.sr_no ?? "" },
+      { header: "Address", get: (r) => r?.address ?? "" },
+      { header: "Time", get: (r) => {
+        const d = detectDateValue(r);
+        if (!d) return "";
+        const t = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        return `\t${t}`;
+      }},
+      { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
+      { header: "Mobile", get: (r) => {
+        const val = r?.mobile_no ?? r?.mobile ?? r?.phone ?? "";
+        return val ? `\t${val}` : "";
+      }},
+      { header: "Age", get: (r) => r?.age ?? "" },
+      { header: "Gender", get: (r) => r?.gender ?? "" },
+      { header: "Doctor", get: doctorName },
+      { header: "Total Amount", get: (r) => r?.total_amount ?? r?.amount ?? r?.fees ?? "" },
+      { header: "Payment Mode", get: (r) => r?.payment_mode ?? r?.payment_method ?? "" },
+      { header: "Status", get: (r) => r?.status ?? r?.visit_status ?? "" },
+    ];
+  }
 
-      
-
-
- if (type === "ipd") {
+  if (type === "ipd") {
     const billServicesText = (r) => {
       const services = r?.hospital_service_data?.services;
       if (!Array.isArray(services) || services.length === 0) return "";
@@ -980,8 +1167,8 @@ const getColumnsForType = (type) => {
       { header: "Date", get: date },
       { header: "Admission Date & Time", get: (r) => {
         if (!r?.datetime_admission) return "";
-        const d = new Date(r.datetime_admission);
-        return Number.isNaN(d.getTime()) ? r.datetime_admission : `${d.toLocaleDateString("en-IN")} ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+        const d = parseDateString(r.datetime_admission);
+        return !d ? r.datetime_admission : `${d.toLocaleDateString("en-IN")} ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
       }},
       { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
       { header: "Mobile", get: (r) => {
@@ -993,9 +1180,22 @@ const getColumnsForType = (type) => {
       { header: "Address", get: (r) => r?.address ?? "" },
       { header: "Doctor", get: doctorName },
       { header: "Referred By", get: (r) => r?.referred_by ?? r?.admitted_by ?? "" },
-      { header: "Bed", get: (r) => r?.bed_data?.bed_number ?? r?.bed_data?.bed_no ?? r?.bed_no ?? r?.bed?.bed_no ?? "" },
+      { header: "Bed", get: (r) => {
+        const b = r?.bed_data || r?.bed;
+        if (typeof b === "string" || typeof b === "number") return String(b);
+        if (!b) return r?.bed_no ?? "";
 
-      // ---- hospital_service_data (bill) fields ----
+        const name = b.name || b.bed_name || b.category_name || b.title || "";
+        const number = b.bed_number || b.bed_no || r?.bed_no || "";
+
+        if (name && number) {
+          if (String(name).includes(String(number))) {
+            return name;
+          }
+          return `${name} - ${number}`;
+        }
+        return name || number || "";
+      }},
       { header: "Bill Type", get: (r) => r?.hospital_service_data?.bill_type ?? "" },
       { header: "Services Detail", get: billServicesText },
       { header: "Gross Total", get: (r) => r?.hospital_service_data?.gross_total ?? "" },
@@ -1016,7 +1216,6 @@ const getColumnsForType = (type) => {
         return hsd.is_receive ? "Yes" : "No";
       }},
       { header: "Payment History", get: paymentHistoryText },
-
       { header: "Discharge Status", get: (r) => r?.is_discharge ? "Discharged" : "Active" },
     ];
   }
@@ -1029,7 +1228,7 @@ const getColumnsForType = (type) => {
       { header: "Patient Name", get: (r) => r?.name ?? r?.patient_name ?? r?.patient?.name ?? "" },
       { header: "Mobile", get: (r) => {
         const val = r?.mobile_no ?? r?.mobile ?? "";
-        return val ? `\t${val}` : ""; // Prefix with tab to force Excel to treat as text
+        return val ? `\t${val}` : "";
       }},
       { header: "Age", get: (r) => r?.age ?? "" },
       { header: "Gender", get: (r) => r?.gender ?? "" },
@@ -1038,14 +1237,13 @@ const getColumnsForType = (type) => {
     ];
   }
 
-  // scalp + fallback
   return [
     { header: "ID", get: (r) => r?.id ?? "" },
     { header: "Date", get: date },
     { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
     { header: "Mobile", get: (r) => {
       const val = r?.mobile_no ?? r?.mobile ?? "";
-      return val ? `\t${val}` : ""; // Prefix with tab to force Excel to treat as text
+      return val ? `\t${val}` : "";
     }},
     { header: "Age", get: (r) => r?.age ?? "" },
     { header: "Gender", get: (r) => r?.gender ?? "" },
@@ -1066,17 +1264,22 @@ const downloadTextFile = (text, filename, mime = "text/csv;charset=utf-8") => {
 };
 
 export default function Reports() {
-  const [type, setType] = useState("opd");
+  const [type, setType] = useState("");
   const [doctorId, setDoctorId] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [isAllData, setIsAllData] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [doctors, setDoctors] = useState([]);
   const [doctorLimit, setDoctorLimit] = useState(10);
 
   const [rawData, setRawData] = useState([]);
   const [dataLoadError, setDataLoadError] = useState(null);
+
+  const abortControllerRef = useRef(null);
+  const fetchSeqRef = useRef(0);
 
   const showDoctor = type === "opd";
 
@@ -1095,8 +1298,10 @@ export default function Reports() {
   }, []);
 
   useEffect(() => {
-    // reset doctor when switching type
     setDoctorId("");
+    setFromDate("");
+    setToDate("");
+    setIsAllData(false);
   }, [type]);
 
   const shownDoctors = useMemo(() => {
@@ -1104,83 +1309,135 @@ export default function Reports() {
     return doctors.slice(0, doctorLimit);
   }, [doctors, doctorLimit]);
 
-  const fetchReportData = async () => {
+  const fetchReportData = async (targetType = type) => {
+    if (!targetType || (!isAllData && (!fromDate || !toDate))) {
+      setRawData([]);
+      setDataLoadError(null);
+      setLoading(false);
+      return;
+    }
+
+    // Cancel any previous ongoing fetch request immediately
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const currentSeq = ++fetchSeqRef.current;
+
     setLoading(true);
     setDataLoadError(null);
+    setRawData([]); // Clear previous data for clean transition
+
     try {
       let res;
-      console.log(`Fetching ${type} data...`);
+      const options = { signal: controller.signal };
 
-      if (type === "opd") {
-        res = await getOpds();
-        console.log("OPD Response:", res);
-      } else if (type === "ipd") {
-        res = await getIpds();
-        console.log("IPD Response:", res);
-      } else if (type === "lab") {
-        res = await getLabForms();
-        console.log("Lab Response:", res);
-      } else if (type === "scalp") {
-        res = await getScalps();
-        console.log("Scalp Response:", res);
-      }else if (type === "fitnessCertificate") {
-    res = await getAllFC();
-    console.log("Fitness Certificate Response:", res);
-}
- else if (type === "dischargeCertificate") {
-    res = await getAllDischarge();
-    console.log("Discharge Certificate Response:", res);
-}
- else if (type === "bill") {
-    res = await getIpds();
-    console.log("Discharge Certificate Response:", res);
-}
- else {
+      // Query params for backend filtering across endpoints
+      const queryParams = {
+        all: true,
+        page_size: "all",
+      };
+
+      if (!isAllData) {
+        if (fromDate) queryParams.from_date = fromDate;
+        if (toDate) queryParams.to_date = toDate;
+      }
+
+      if (targetType === "opd" && doctorId) {
+        queryParams.doctor_id = doctorId;
+      }
+
+      if (targetType === "opd") {
+        res = await getOpds(queryParams, options);
+      } else if (targetType === "ipd") {
+        res = await getIpds(queryParams, options);
+      } else if (targetType === "lab") {
+        res = await getLabForms(queryParams, options);
+      } else if (targetType === "scalp") {
+        res = await getScalps(queryParams, options);
+      } else if (targetType === "fitnessCertificate") {
+        res = await getAllFC(queryParams, options);
+      } else if (targetType === "dischargeCertificate") {
+        res = await getAllDischarge(queryParams, options);
+      } else if (targetType === "bill") {
+        res = await getIpds(queryParams, options);
+      } else {
         res = null;
+      }
+
+      // Ignore results if user switched inputs while this fetch was in progress
+      if (currentSeq !== fetchSeqRef.current || controller.signal.aborted) {
+        return;
       }
 
       const list = toList(res);
       const dataArray = Array.isArray(list) ? list : [];
-      
-
-      // Log first record structure for debugging
-      if (dataArray.length > 0) {
-        JSON.stringify(dataArray.find(r => r.payment_details && r.payment_details.length > 0)?.payment_details, null, 2)
-        
-        console.log(`Sample ${type} record:`, dataArray[0]);
-        console.log(`Doctor field in sample:`, dataArray[0].doctor_id, dataArray[0].doctor);
-      }
 
       setRawData(dataArray);
 
       if (dataArray.length === 0) {
-        toast.info(`No ${type.toUpperCase()} records found`);
+        toast.info(isAllData ? `No ${targetType.toUpperCase()} records found in server` : `No ${targetType.toUpperCase()} records found between ${fromDate} and ${toDate}`);
       } else {
-        toast.success(`Loaded ${dataArray.length} ${type.toUpperCase()} records`);
+        toast.success(`Loaded ${dataArray.length} ${targetType.toUpperCase()} records ${isAllData ? "(All Data)" : ""}`);
       }
     } catch (e) {
-      console.error(`Failed to load ${type} data:`, e);
-      setDataLoadError(e.message);
-      toast.error(`Failed to load ${type.toUpperCase()} report data: ${e.message || "Unknown error"}`);
+      // Ignore abort/cancel errors silently
+      if (e?.name === "CanceledError" || e?.name === "AbortError" || e?.code === "ERR_CANCELED" || controller.signal.aborted) {
+        console.log("Fetch request cancelled by user input change");
+        return;
+      }
+
+      if (currentSeq !== fetchSeqRef.current) return;
+
+      console.error(`Failed to load ${targetType} data:`, e);
+      setDataLoadError(e.message || "Could not connect to server or fetch records.");
+      toast.error(`Failed to load ${targetType.toUpperCase()} report data: ${e.message || "Unknown error"}`);
       setRawData([]);
     } finally {
-      setLoading(false);
+      if (currentSeq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    fetchReportData();
+    if (!type || (!isAllData && (!fromDate || !toDate))) {
+      setRawData([]);
+      setDataLoadError(null);
+      setLoading(false);
+      return;
+    }
+    fetchReportData(type);
+
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type]);
+  }, [type, fromDate, toDate, doctorId, isAllData]);
 
   const filtered = useMemo(() => {
     const rows = Array.isArray(rawData) ? rawData : [];
+
+    if (isAllData) {
+      if (showDoctor && doctorId) {
+        const doctorIdStr = String(doctorId);
+        return rows.filter((r) => {
+          const id = rowDoctorId(r, type);
+          return String(id ?? "") === doctorIdStr;
+        });
+      }
+      return rows;
+    }
 
     const from = fromDate ? new Date(`${fromDate}T00:00:00`) : null;
     const to = toDate ? new Date(`${toDate}T23:59:59`) : null;
 
     const filteredRows = rows.filter((r) => {
-      // Date filtering
+      // Date filtering fallback using robust date parser
       const d = detectDateValue(r);
       if (from && (!d || d < from)) return false;
       if (to && (!d || d > to)) return false;
@@ -1190,23 +1447,28 @@ export default function Reports() {
         const id = rowDoctorId(r, type);
         const doctorIdStr = String(doctorId);
         const rowDoctorIdStr = String(id ?? "");
-
-        // Debug logging for doctor filtering
-        if (process.env.NODE_ENV === 'development') {
-          console.log(`Comparing doctor: ${rowDoctorIdStr} with filter: ${doctorIdStr}`);
-        }
-
         return rowDoctorIdStr === doctorIdStr;
       }
 
       return true;
     });
 
-    console.log(`Filtered ${filteredRows.length} records from ${rows.length} total`);
     return filteredRows;
-  }, [rawData, fromDate, toDate, doctorId, showDoctor, type]);
+  }, [rawData, fromDate, toDate, doctorId, showDoctor, type, isAllData]);
+
+  const fetchAllDataHandler = () => {
+    if (!type) {
+      toast.error("Please select a Report Type first");
+      return;
+    }
+    setFromDate("");
+    setToDate("");
+    setIsAllData(true);
+    toast.info(`Fetching ALL records for ${REPORT_TYPES.find((t) => t.key === type)?.label}...`);
+  };
 
   const todayOnly = () => {
+    setIsAllData(false);
     const now = new Date();
     const yyyy = now.getFullYear();
     const mm = String(now.getMonth() + 1).padStart(2, "0");
@@ -1217,9 +1479,52 @@ export default function Reports() {
     toast.info(`Date range set to today: ${s}`);
   };
 
-  const downloadReport = () => {
-    if (!fromDate || !toDate) {
-      toast.error("Please select From and To dates");
+  const clearDates = () => {
+    setFromDate("");
+    setToDate("");
+    setIsAllData(false);
+    setRawData([]);
+    toast.info("Cleared filters. Select Date Range or click 'Fetch All Data'.");
+  };
+
+  const generateReportFilename = (typeKey, extension) => {
+    const typeLabelMap = {
+      opd: "OPD_Report",
+      ipd: "IPD_Report",
+      lab: "Lab_Report",
+      scalp: "Scalp_Report",
+      fitnessCertificate: "Fitness_Certificates",
+      dischargeCertificate: "Discharge_Certificates",
+      bill: "Bill_Report",
+    };
+
+    const prefix = typeLabelMap[typeKey] || `${typeKey}_Report`;
+
+    let dateSuffix = "";
+    if (isAllData) {
+      const today = new Date().toISOString().split("T")[0];
+      dateSuffix = `All_Data_${today}`;
+    } else if (fromDate && toDate) {
+      dateSuffix = fromDate === toDate ? fromDate : `${fromDate}_to_${toDate}`;
+    } else if (fromDate) {
+      dateSuffix = `From_${fromDate}`;
+    } else if (toDate) {
+      dateSuffix = `Until_${toDate}`;
+    } else {
+      dateSuffix = new Date().toISOString().split("T")[0];
+    }
+
+    return `${prefix}_${dateSuffix}.${extension}`.replaceAll(" ", "_");
+  };
+
+  const downloadReport = async () => {
+    if (!type) {
+      toast.error("Please select a Report Type first");
+      return;
+    }
+
+    if (!isAllData && (!fromDate || !toDate)) {
+      toast.error("Please select From and To dates or click 'Fetch All Data'");
       return;
     }
 
@@ -1233,26 +1538,38 @@ export default function Reports() {
       return;
     }
 
-    if(type === "fitnessCertificate") {
-      handleFitnessPDFMaker(filtered);
-      return;
-    }
-     if(type === "dischargeCertificate") {
-      handleDischargePDFMaker(filtered);
-      return;
-    } if(type === "bill") {
-      handleBillExcelMaker(filtered);
-      return;
-    }
+    setDownloading(true);
+    try {
+      if (type === "fitnessCertificate") {
+        const filename = generateReportFilename(type, "zip");
+        await handleFitnessPDFMaker(filtered, filename);
+        toast.success(`Fitness Certificates ZIP downloaded as "${filename}" (${filtered.length} records)`);
+        return;
+      }
+      if (type === "dischargeCertificate") {
+        const filename = generateReportFilename(type, "zip");
+        await handleDischargePDFMaker(filtered, filename);
+        toast.success(`Discharge Certificates ZIP downloaded as "${filename}" (${filtered.length} records)`);
+        return;
+      }
+      if (type === "bill") {
+        const filename = generateReportFilename(type, "zip");
+        await handleBillPDFMaker(filtered, filename);
+        toast.success(`Bill PDF Reports ZIP downloaded as "${filename}" (${filtered.length} records)`);
+        return;
+      }
 
-console.log('filtered data' , filtered, filtered.length)
-    const columns = getColumnsForType(type);
-    const csv = buildCsvFromColumns(filtered, columns);
-
-    const typeLabel = REPORT_TYPES.find((t) => t.key === type)?.label || type;
-    const filename = `report_${typeLabel}_${fromDate}_to_${toDate}.csv`.replaceAll(" ", "_");
-    downloadTextFile(csv, filename);
-    toast.success(`Report downloaded with ${filtered.length} records`);
+      const columns = getColumnsForType(type);
+      const csv = buildCsvFromColumns(filtered, columns);
+      const filename = generateReportFilename(type, "csv");
+      downloadTextFile(csv, filename);
+      toast.success(`Report downloaded as "${filename}" (${filtered.length} records)`);
+    } catch (err) {
+      console.error("Error downloading report:", err);
+      toast.error(`Error generating report: ${err.message || "Unknown error"}`);
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const selectedDoctorName = useMemo(() => {
@@ -1263,13 +1580,14 @@ console.log('filtered data' , filtered, filtered.length)
 
   const selectedSummary = useMemo(() => {
     const typeLabel = REPORT_TYPES.find((t) => t.key === type)?.label || "";
-    if (!typeLabel) return "";
+    if (!typeLabel) return "No Report Type Selected";
     const doc = showDoctor && selectedDoctorName ? ` | Doctor: ${selectedDoctorName}` : "";
-    const range = fromDate && toDate ? `${fromDate} to ${toDate}` : "All dates";
-    const count = ` | Total Records: ${filtered.length}`;
+    const range = isAllData
+      ? "All Historical Records (No Date Limit)"
+      : (fromDate && toDate ? `${fromDate} to ${toDate}` : (fromDate ? `From ${fromDate}` : (toDate ? `Until ${toDate}` : "Select Date Range")));
 
-    return `${typeLabel} Report${doc} | Date: ${range}${count}`;
-  }, [type, fromDate, toDate, showDoctor, selectedDoctorName, filtered.length]);
+    return `${typeLabel} Report${doc} | Range: ${range}`;
+  }, [type, fromDate, toDate, showDoctor, selectedDoctorName, isAllData]);
 
   return (
     <div className="hp-page">
@@ -1284,27 +1602,63 @@ console.log('filtered data' , filtered, filtered.length)
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-800">Reports Dashboard</h1>
-            <div className="mt-2 text-sm text-gray-600">Generate and download filtered reports</div>
+            <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
+              <FileSpreadsheet className="text-indigo-600 h-8 w-8" />
+              Reports Dashboard
+            </h1>
+            <div className="mt-2 text-sm text-gray-600">Generate, filter and download accurate hospital reports</div>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 p-4 sm:p-6 hp-animate-pop">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="h-10 w-10 rounded-xl bg-indigo-50 flex items-center justify-center">
-              <FileText className="text-indigo-600" size={20} />
+          <div className="flex items-center justify-between mb-6 border-b pb-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-indigo-50 flex items-center justify-center">
+                <FileText className="text-indigo-600" size={20} />
+              </div>
+              <div>
+                <div className="text-xl font-bold text-gray-800">Generate Report</div>
+                <div className="text-xs text-gray-500">Select report type and date range or click "Fetch All Data" below</div>
+              </div>
             </div>
-            <div className="text-xl font-bold text-gray-800">Generate Report</div>
+
+            {/* Quick Status Pill */}
+            <div className="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 text-slate-700">
+              <span className={`h-2 w-2 rounded-full ${!type ? "bg-slate-400" : (!isAllData && (!fromDate || !toDate)) ? "bg-amber-400" : loading ? "bg-amber-500 animate-ping" : dataLoadError ? "bg-rose-500" : "bg-emerald-500"}`} />
+              {!type ? "Select Report Type" : (!isAllData && (!fromDate || !toDate)) ? "Select Date / All Data" : loading ? "Fetching Data..." : dataLoadError ? "Server Error" : `${rawData.length} Loaded`}
+            </div>
           </div>
+
+          {/* Error Banner */}
+          {dataLoadError && (
+            <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-start justify-between gap-3 text-rose-800">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="text-rose-600 shrink-0 mt-0.5" size={20} />
+                <div>
+                  <div className="font-semibold text-sm">Failed to Load Report Data</div>
+                  <div className="text-xs text-rose-600 mt-1">{dataLoadError}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => fetchReportData(type)}
+                className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium rounded-lg transition-colors shrink-0 flex items-center gap-1.5"
+              >
+                <RefreshCw size={14} /> Retry
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Report Type</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Report Type (Select First)</label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
-                className="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                disabled={loading || downloading}
+                className="w-full border rounded-lg px-4 py-2.5 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors font-medium text-gray-800"
               >
+                <option value="">-- Select Report Type --</option>
                 {REPORT_TYPES.map((t) => (
                   <option key={t.key} value={t.key}>
                     {t.label} Report
@@ -1315,13 +1669,14 @@ console.log('filtered data' , filtered, filtered.length)
 
             {showDoctor && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Doctor (Required)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Doctor (Optional)</label>
                 <select
                   value={doctorId}
                   onChange={(e) => setDoctorId(e.target.value)}
-                  className="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  disabled={loading || downloading}
+                  className="w-full border rounded-lg px-4 py-2.5 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
                 >
-                  <option value="">-- Select Doctor --</option>
+                  <option value="">-- All Doctors --</option>
                   {shownDoctors.map((d) => (
                     <option key={d.id || d._id} value={d.id || d._id}>
                       {d.doctor_name || d.name || `Doctor #${d.id || d._id}`}
@@ -1330,87 +1685,213 @@ console.log('filtered data' , filtered, filtered.length)
                 </select>
 
                 {doctors.length > shownDoctors.length && (
-                  <div className="mt-3">
+                  <div className="mt-2">
                     <button
                       type="button"
                       onClick={() => setDoctorLimit((p) => Math.min((doctors || []).length, p + 10))}
-                      className="hp-action-btn hp-action-neutral hp-glow-btn px-4 py-2 inline-flex items-center gap-2 text-sm"
+                      className="hp-action-btn hp-action-neutral hp-glow-btn px-3 py-1.5 inline-flex items-center gap-1.5 text-xs"
                     >
-                      <Plus size={18} className="shrink-0" />
+                      <Plus size={16} className="shrink-0" />
                       Load More Doctors ({shownDoctors.length}/{doctors.length})
                     </button>
                   </div>
                 )}
 
-                <div className="mt-2 text-xs text-gray-500">
+                <div className="mt-1 text-xs text-gray-500">
                   {doctors.length} doctors available
                 </div>
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">From Date</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center justify-between">
+                <span>From Date</span>
+                {fromDate && (
+                  <span className="text-xs text-indigo-600 font-normal">Active</span>
+                )}
+              </label>
               <input
                 type="date"
                 value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                onChange={(e) => {
+                  setIsAllData(false);
+                  setFromDate(e.target.value);
+                }}
+                disabled={loading || downloading || !type}
+                className="w-full border rounded-lg px-4 py-2 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors disabled:opacity-50"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">To Date</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center justify-between">
+                <span>To Date</span>
+                {toDate && (
+                  <span className="text-xs text-indigo-600 font-normal">Active</span>
+                )}
+              </label>
               <input
                 type="date"
                 value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                onChange={(e) => {
+                  setIsAllData(false);
+                  setToDate(e.target.value);
+                }}
+                disabled={loading || downloading || !type}
+                className="w-full border rounded-lg px-4 py-2 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors disabled:opacity-50"
               />
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col sm:flex-row gap-3">
+          <div className="mt-6 flex flex-wrap gap-3 items-center">
             <button
               type="button"
               onClick={todayOnly}
-              className="hp-action-btn hp-action-neutral hp-glow-btn px-4 py-3"
+              disabled={loading || downloading || !type}
+              className="hp-action-btn hp-action-neutral hp-glow-btn px-4 py-2.5 text-sm inline-flex items-center gap-2 disabled:opacity-50"
             >
+              <Calendar size={16} />
               Today's Report Only
             </button>
 
             <button
               type="button"
-              onClick={downloadReport}
-              disabled={loading}
-              className="hp-glow-btn bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-rose-600 text-white px-5 py-3 rounded-2xl shadow-[0_18px_48px_rgba(99,102,241,0.35)] hover:shadow-[0_22px_70px_rgba(236,72,153,0.28)] transition-all duration-300 inline-flex items-center justify-center gap-2 disabled:opacity-60"
+              onClick={fetchAllDataHandler}
+              disabled={loading || downloading || !type}
+              className={`hp-glow-btn px-4 py-2.5 text-sm font-medium rounded-xl transition-all duration-300 inline-flex items-center gap-2 disabled:opacity-50 ${isAllData ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/30" : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200"}`}
             >
-              <Download size={18} className="shrink-0" />
-              {loading ? "Loading Data..." : "Download Report"}
+              <Database size={16} />
+              Fetch All Data (All Dates)
             </button>
+
+            {(fromDate || toDate || isAllData) && (
+              <button
+                type="button"
+                onClick={clearDates}
+                disabled={loading || downloading || !type}
+                className="px-3 py-2.5 text-xs text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-xl border border-gray-200 transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <XCircle size={15} />
+                Clear Filters
+              </button>
+            )}
 
             <button
               type="button"
-              onClick={fetchReportData}
-              disabled={loading}
-              className="px-4 py-3 border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors"
+              onClick={downloadReport}
+              disabled={!type || (!isAllData && (!fromDate || !toDate)) || loading || downloading || filtered.length === 0}
+              className="hp-glow-btn bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-rose-600 text-white px-6 py-2.5 rounded-xl shadow-[0_12px_32px_rgba(99,102,241,0.35)] hover:shadow-[0_16px_48px_rgba(236,72,153,0.3)] transition-all duration-300 inline-flex items-center justify-center gap-2 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Refresh Data
+              {downloading ? (
+                <>
+                  <Loader2 size={18} className="animate-spin shrink-0" />
+                  Generating File...
+                </>
+              ) : loading ? (
+                <>
+                  <Loader2 size={18} className="animate-spin shrink-0" />
+                  Loading Data...
+                </>
+              ) : (
+                <>
+                  <Download size={18} className="shrink-0" />
+                  Download Report ({filtered.length})
+                </>
+              )}
             </button>
+
+            {type && (fromDate && toDate || isAllData) && (
+              <button
+                type="button"
+                onClick={() => fetchReportData(type)}
+                disabled={loading || downloading}
+                className="px-4 py-2.5 border border-gray-300 rounded-xl hover:bg-gray-50 text-sm font-medium text-gray-700 transition-colors inline-flex items-center gap-2 disabled:opacity-50"
+              >
+                <RefreshCw size={16} className={loading ? "animate-spin text-indigo-600" : ""} />
+                Refresh Data
+              </button>
+            )}
           </div>
 
-          {selectedSummary && (
-            <div className="mt-5 p-3 bg-gray-50 rounded-lg">
-              <div className="text-sm text-gray-700 font-medium">{selectedSummary}</div>
-              {loading && <div className="text-xs text-gray-500 mt-1">Loading data...</div>}
-              {dataLoadError && (
-                <div className="text-xs text-red-600 mt-1">Error: {dataLoadError}</div>
+          {/* Initial Prompt state when no report type is selected */}
+          {!type ? (
+            <div className="mt-6 p-8 text-center bg-slate-50/80 border border-dashed border-slate-200 rounded-2xl">
+              <FileSpreadsheet className="w-12 h-12 text-indigo-400 mx-auto mb-3" />
+              <div className="text-base font-semibold text-slate-800">Select a Report Type to Begin</div>
+              <div className="text-xs text-slate-500 max-w-md mx-auto mt-1">
+                Select a Report Type (e.g. OPD, IPD, Lab, Bill) and choose Date Range or click "Fetch All Data" to get records from server.
+              </div>
+            </div>
+          ) : !isAllData && (!fromDate || !toDate) ? (
+            <div className="mt-6 p-8 text-center bg-amber-50/60 border border-dashed border-amber-200 rounded-2xl">
+              <Calendar className="w-12 h-12 text-amber-500 mx-auto mb-3" />
+              <div className="text-base font-semibold text-amber-900">Select Date Range or Fetch All Data</div>
+              <div className="text-xs text-amber-700 max-w-md mx-auto mt-1 mb-4">
+                Please select both <strong>From Date</strong> and <strong>To Date</strong> above, or click <strong>"Fetch All Data"</strong> to load all historical records for <strong>{REPORT_TYPES.find(t => t.key === type)?.label}</strong>.
+              </div>
+              <div className="flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={todayOnly}
+                  className="hp-action-btn hp-action-neutral hp-glow-btn px-4 py-2 text-xs inline-flex items-center gap-2"
+                >
+                  <Calendar size={14} />
+                  Today's Report Only
+                </button>
+                <button
+                  type="button"
+                  onClick={fetchAllDataHandler}
+                  className="hp-glow-btn bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs inline-flex items-center gap-2 font-medium shadow-sm transition-all"
+                >
+                  <Database size={14} />
+                  Fetch All Data (All Dates)
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* Response & Status Summary Card */
+            <div className="mt-6 p-4 bg-gray-50 rounded-xl border border-gray-100">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                    <Filter size={16} className="text-indigo-600" />
+                    {selectedSummary}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    Total Records Fetched: <span className="font-semibold text-gray-700">{rawData.length}</span> | Matched Filter: <span className="font-semibold text-indigo-600">{filtered.length}</span>
+                  </div>
+                </div>
+
+                <div className="shrink-0">
+                  {loading ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-100 text-amber-800 text-xs font-semibold rounded-full">
+                      <Loader2 size={14} className="animate-spin" /> Fetching Records...
+                    </span>
+                  ) : filtered.length > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-full">
+                      <CheckCircle2 size={14} /> Ready for Export ({filtered.length} records)
+                    </span>
+                  ) : rawData.length === 0 ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-100 text-amber-800 text-xs font-semibold rounded-full">
+                      <AlertTriangle size={14} /> No Records Found
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full">
+                      <Filter size={14} /> No Records Match Filters
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Detailed feedback when 0 records match */}
+              {filtered.length === 0 && !loading && !dataLoadError && (
+                <div className="mt-3 text-xs text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
+                  <span>
+                    No <strong>{REPORT_TYPES.find((t) => t.key === type)?.label}</strong> records found {isAllData ? "in system." : `for the date range (${fromDate} to ${toDate}) ${showDoctor && doctorId ? "and doctor filter." : "."}`}
+                  </span>
+                </div>
               )}
             </div>
           )}
-
-          <div className="mt-2 text-xs text-gray-500">
-            {filtered.length} record(s) match the selected criteria
-          </div>
         </div>
       </div>
     </div>

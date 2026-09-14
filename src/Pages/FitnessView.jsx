@@ -96,7 +96,7 @@ const FitnessView = () => {
 
           @page { 
             margin: 0; 
-            size: A4;
+            size: A4 portrait;
           }
           
           body, html, main, #root { 
@@ -104,8 +104,8 @@ const FitnessView = () => {
             margin: 0 !important; 
             padding: 0 !important;
             color: black !important;
-            overflow: visible !important; /* Prevents scrollbars in print */
-            height: auto !important;
+            overflow: hidden !important; /* Prevents scrollbars & 2nd page in print */
+            height: 100% !important;
           }
 
           .top-spacer {
@@ -125,29 +125,27 @@ const FitnessView = () => {
           }
 
           .certificate-container {
-            width: 210mm !important;
-            min-height: 297mm !important;
+            width: 150mm !important;
+            min-height: auto !important;
             margin: 0 auto !important;
-            padding-top: 0 !important;
-            padding-left: 2.5cm !important;
-            padding-right: 1.5cm !important;
-            padding-bottom: 1.5cm !important;
+            padding: 0 !important;
             box-shadow: none !important;
             border: none !important;
             box-sizing: border-box !important;
             display: block !important;
-            overflow: visible !important;
+            overflow: hidden !important;
+            transform: none !important;
           }
 
           .table-certificate th, .table-certificate td {
-            padding: 5px 10px !important;
-            font-size: 13px !important;
+            padding: 4px 6px !important;
+            font-size: 12px !important;
           }
           .text-header {
-            font-size: 18px !important;
+            font-size: 16px !important;
           }
           .signature-cell {
-            height: 100px !important;
+            height: 75px !important;
           }
           .mt-10-print-none {
             margin-top: 0 !important;
@@ -336,8 +334,8 @@ const FitnessView = () => {
         </table>
 
         {/* Signature Section - Bottom Right */}
-        <div className="mt-6 border-2 border-black" style={{ padding: '15px', minHeight: '120px', display: 'flex', justifyContent: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
-          <span style={{ fontWeight: 'bold', textTransform: 'uppercase', paddingRight: '20px', paddingBottom: '10px' }}>Doctor's Signature</span>
+        <div className="mt-4 border-2 border-black" style={{ padding: '10px', minHeight: '75px', display: 'flex', justifyContent: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+          <span style={{ fontWeight: 'bold', textTransform: 'uppercase', paddingRight: '20px', paddingBottom: '5px' }}>Doctor's Signature</span>
         </div>
       </div>
     </div>

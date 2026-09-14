@@ -172,23 +172,49 @@ export const getFC = async (page = 1, search = "") => {
 };
 
 // Kept separately for bulk operations (PDF/Excel export) where full data is needed
-export const getAllFC = async () => {
-  let allResults = [];
-  let page = 1;
-  let hasNext = true;
-
-  while (hasNext) {
-    const response = await api.get(`fc/?page=${page}`);
-    const data = response.data;
-
-    if (Array.isArray(data.data)) {
-      allResults = [...allResults, ...data.data];
-    }
-
-    hasNext = data.next !== null;
-    page++;
+export const getAllFC = async (params = {}, options = {}) => {
+  let actualParams = params;
+  let actualOptions = options;
+  if (params && (params.signal || params.headers)) {
+    actualOptions = params;
+    actualParams = {};
   }
-  return allResults;
+
+  const signal = actualOptions?.signal || null;
+  const axiosConfig = signal ? { signal } : {};
+
+  const cleanParams = {};
+  if (typeof actualParams === "object" && actualParams !== null) {
+    for (const [key, value] of Object.entries(actualParams)) {
+      if (value !== undefined && value !== null && value !== "" && key !== "signal") {
+        cleanParams[key] = value;
+      }
+    }
+  }
+
+  cleanParams.all = true;
+  cleanParams.page_size = "all";
+
+  const response = await api.get(`fc/`, { params: cleanParams, ...axiosConfig });
+  const data = response.data;
+  let results = Array.isArray(data) ? data : (data.data || data.results || []);
+
+  if (data && data.next && Array.isArray(results)) {
+    let page = 2;
+    let hasNext = true;
+    while (hasNext) {
+      if (signal?.aborted) break;
+      const res = await api.get(`fc/`, { params: { ...cleanParams, page }, ...axiosConfig });
+      const pageData = res.data;
+      const list = Array.isArray(pageData) ? pageData : (pageData.data || pageData.results || []);
+      results = [...results, ...list];
+      hasNext = pageData.next !== null;
+      page++;
+      if (page > 1000) break;
+    }
+  }
+
+  return results;
 }; 
 
 export const getFCById = async (id) => {
@@ -458,23 +484,49 @@ export const getDischarge = async (page = 1, search = "") => {
 };
 
 // Kept separately for bulk operations (PDF/Excel export) where full data is needed
-export const getAllDischarge = async () => {
-  let allResults = [];
-  let page = 1;
-  let hasNext = true;
-
-  while (hasNext) {
-    const response = await api.get(`discharge_ipd/?page=${page}`);
-    const data = response.data;
-
-    if (Array.isArray(data.data)) {
-      allResults = [...allResults, ...data.data];
-    }
-
-    hasNext = data.next !== null;
-    page++;
+export const getAllDischarge = async (params = {}, options = {}) => {
+  let actualParams = params;
+  let actualOptions = options;
+  if (params && (params.signal || params.headers)) {
+    actualOptions = params;
+    actualParams = {};
   }
-  return allResults;
+
+  const signal = actualOptions?.signal || null;
+  const axiosConfig = signal ? { signal } : {};
+
+  const cleanParams = {};
+  if (typeof actualParams === "object" && actualParams !== null) {
+    for (const [key, value] of Object.entries(actualParams)) {
+      if (value !== undefined && value !== null && value !== "" && key !== "signal") {
+        cleanParams[key] = value;
+      }
+    }
+  }
+
+  cleanParams.all = true;
+  cleanParams.page_size = "all";
+
+  const response = await api.get(`discharge_ipd/`, { params: cleanParams, ...axiosConfig });
+  const data = response.data;
+  let results = Array.isArray(data) ? data : (data.data || data.results || []);
+
+  if (data && data.next && Array.isArray(results)) {
+    let page = 2;
+    let hasNext = true;
+    while (hasNext) {
+      if (signal?.aborted) break;
+      const res = await api.get(`discharge_ipd/`, { params: { ...cleanParams, page }, ...axiosConfig });
+      const pageData = res.data;
+      const list = Array.isArray(pageData) ? pageData : (pageData.data || pageData.results || []);
+      results = [...results, ...list];
+      hasNext = pageData.next !== null;
+      page++;
+      if (page > 1000) break;
+    }
+  }
+
+  return results;
 };
 
 export const updateDischarge = async (id, payload) => {

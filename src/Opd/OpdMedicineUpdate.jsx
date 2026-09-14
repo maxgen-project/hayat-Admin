@@ -184,13 +184,6 @@ export default function OpdMedicineUpdate({ id }) {
                     className={`px-2 py-1 cursor-pointer ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
                     <div className="font-medium text-[11px]">{med.medicine_name}</div>
-                    {(med.dosage || med.meal_time || med.quantity) && (
-                      <div className="text-[10px] text-gray-500 mt-0.5">
-                        {med.dosage && <span>Dosage: {med.dosage}</span>}
-                        {med.meal_time && <span> • {med.meal_time}</span>}
-                        {med.quantity && <span> • Qty: {med.quantity}</span>}
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>

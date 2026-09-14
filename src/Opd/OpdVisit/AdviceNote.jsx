@@ -4,6 +4,71 @@ import { Controller } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { opinion, createOpinion } from '../../services/opd.services';
 
+const formatNextVisitDate = (datetimeStr) => {
+  if (!datetimeStr) return "";
+  const datePart = datetimeStr.split(" ")[0];
+
+  let year, month, day;
+
+  if (datePart.includes("-")) {
+    const parts = datePart.split("-");
+    if (parts.length === 3 && parts[0].length === 4) {
+      year = parseInt(parts[0], 10);
+      month = parseInt(parts[1], 10);
+      day = parseInt(parts[2], 10);
+    }
+  } else if (datePart.includes("/")) {
+    const parts = datePart.split("/");
+    if (parts.length === 3) {
+      if (parts[0].length === 4) {
+        year = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10);
+        day = parseInt(parts[2], 10);
+      } else if (parts[2].length === 4) {
+        const p1 = parseInt(parts[0], 10);
+        const p2 = parseInt(parts[1], 10);
+        year = parseInt(parts[2], 10);
+
+        if (!isNaN(p1) && !isNaN(p2)) {
+          if (p2 > 12) {
+            month = p1;
+            day = p2;
+          } else if (p1 > 12) {
+            day = p1;
+            month = p2;
+          } else {
+            month = p1;
+            day = p2;
+          }
+        }
+      }
+    }
+  }
+
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+  if (year && month && day) {
+    const dateObj = new Date(year, month - 1, day);
+    if (!isNaN(dateObj.getTime())) {
+      const dayName = days[dateObj.getDay()];
+      const d = String(day).padStart(2, "0");
+      const m = String(month).padStart(2, "0");
+      return `${d}/${m}/${year}, ${dayName}`;
+    }
+  }
+
+  const fallbackObj = new Date(datetimeStr);
+  if (!isNaN(fallbackObj.getTime())) {
+    const dayName = days[fallbackObj.getDay()];
+    const d = String(fallbackObj.getDate()).padStart(2, "0");
+    const m = String(fallbackObj.getMonth() + 1).padStart(2, "0");
+    const y = fallbackObj.getFullYear();
+    return `${d}/${m}/${y}, ${dayName}`;
+  }
+
+  return datePart;
+};
+
 const AdviceForm = ({ control, watch, setValue }) => {
   const notes = watch('Note') || [];
   const nextVisits = watch('nextVisit') || [];
@@ -14,6 +79,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
   const [nextVisitInput, setNextVisitInput] = useState('');
   const [visitSuggestions, setVisitSuggestions] = useState([]);
   const [showVisitSuggestions, setShowVisitSuggestions] = useState(false);
+  const [visitHighlightedIndex, setVisitHighlightedIndex] = useState(-1);
   const visitInputRef = useRef(null);
   const timeUnits = ["hours", "days", "weeks", "months", "years"];
 
@@ -99,6 +165,54 @@ const AdviceForm = ({ control, watch, setValue }) => {
     addNextVisit(dateString, suggestion.text);
     setNextVisitInput('');
     setShowVisitSuggestions(false);
+    setVisitHighlightedIndex(-1);
+  };
+
+  const handleVisitKeyDown = (e) => {
+    if (!showVisitSuggestions || visitSuggestions.length === 0) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const val = nextVisitInput.trim();
+        if (val) {
+          const num = parseInt(val);
+          if (!isNaN(num) && num > 0) {
+            handleVisitSelect({ text: `${num} days`, unit: 'days', value: num });
+          } else {
+            addNextVisit('', val);
+            setNextVisitInput('');
+          }
+        }
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setVisitHighlightedIndex((prev) => (prev < visitSuggestions.length - 1 ? prev + 1 : 0));
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setVisitHighlightedIndex((prev) => (prev > 0 ? prev - 1 : visitSuggestions.length - 1));
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const targetIndex = visitHighlightedIndex >= 0 ? visitHighlightedIndex : 0;
+      if (targetIndex >= 0 && targetIndex < visitSuggestions.length) {
+        handleVisitSelect(visitSuggestions[targetIndex]);
+      }
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setShowVisitSuggestions(false);
+      setVisitHighlightedIndex(-1);
+      return;
+    }
   };
 
   const formatVisitDate = (dateString) => {
@@ -121,7 +235,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
     const ampm = hours >= 12 ? 'PM' : 'AM';
     hours = hours % 12;
     hours = hours ? hours : 12;
-    const datetime = `${datetimeMonth}/${datetimeDay}/${datetimeYear} ${hours}:${minutes} ${ampm}`;
+    const datetime = `${datetimeDay}/${datetimeMonth}/${datetimeYear} ${hours}:${minutes} ${ampm}`;
 
     return { visit, datetime };
   };
@@ -288,7 +402,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
       <div className="pb-0.5">
         <div className="flex items-center gap-3">
           <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Next Visit</h4>
-          <div className="flex-1 flex gap-2">
+          <div className="flex-1 flex gap-2 items-center">
             <div className="relative flex-1">
               <input
                 ref={visitInputRef}
@@ -302,28 +416,61 @@ const AdviceForm = ({ control, watch, setValue }) => {
                   if (val && !isNaN(num) && num > 0) {
                     setVisitSuggestions(timeUnits.map(u => ({ text: `${num} ${u}`, unit: u, value: num })));
                     setShowVisitSuggestions(true);
+                    setVisitHighlightedIndex(0);
                   } else {
                     setShowVisitSuggestions(false);
+                    setVisitHighlightedIndex(-1);
                   }
                 }}
+                onKeyDown={handleVisitKeyDown}
                 onBlur={() => setTimeout(() => setShowVisitSuggestions(false), 200)}
                 className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />
 
               {showVisitSuggestions && visitSuggestions.length > 0 && (
-                <div className="absolute z-30 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
+                <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                   {visitSuggestions.map((s, i) => (
                     <div
                       key={i}
-                      onMouseDown={() => handleVisitSelect(s)}
-                      className="px-2 py-0.5 hover:bg-blue-50 cursor-pointer font-medium text-[11px]"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleVisitSelect(s);
+                      }}
+                      onMouseEnter={() => setVisitHighlightedIndex(i)}
+                      className={`px-2 py-0.5 cursor-pointer ${
+                        i === visitHighlightedIndex ? "bg-blue-100" : "hover:bg-blue-50"
+                      }`}
                     >
-                      {s.text}
+                      <div className="font-medium text-[11px]">{s.text}</div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (showVisitSuggestions && visitHighlightedIndex >= 0 && visitHighlightedIndex < visitSuggestions.length) {
+                  handleVisitSelect(visitSuggestions[visitHighlightedIndex]);
+                } else if (visitSuggestions.length > 0) {
+                  handleVisitSelect(visitSuggestions[0]);
+                } else if (nextVisitInput.trim()) {
+                  const num = parseInt(nextVisitInput);
+                  if (!isNaN(num) && num > 0) {
+                    handleVisitSelect({ text: `${num} days`, unit: 'days', value: num });
+                  } else {
+                    addNextVisit('', nextVisitInput.trim());
+                    setNextVisitInput('');
+                  }
+                }
+              }}
+              style={{ backgroundColor: "rgb(1, 65, 162)" }}
+              className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              title="Add Next Visit"
+            >
+              <Plus size={16} />
+            </button>
           </div>
         </div>
 
@@ -342,7 +489,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                 <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
                   <div className="flex items-center gap-1.5 leading-tight">
                     <span className="text-[11px] font-bold text-blue-950 uppercase">Next Visit: {visit.visit}</span>
-                    <span className="text-[10px] text-blue-800 font-bold">({visit.datetime})</span>
+                    <span className="text-[10px] text-blue-800 font-bold">({formatNextVisitDate(visit.datetime)})</span>
                   </div>
 
                   <button
