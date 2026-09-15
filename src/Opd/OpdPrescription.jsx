@@ -153,14 +153,16 @@ const OpdPrescription = () => {
             date: visitDateStr,
             time: visitTimeStr,
 
-            chief_complaints: visitData.chief_complaints || [],
-            vitals: visitData.vitals || {},
-            examination: visitData.examination || {},
-            past_history: visitData.past_history || [],
-            diagnosis_detail: visitData.diagnosis_detail || [],
-            given_medicine: visitData.given_medicine || [],
-            adviced: visitData.adviced || [],
-            nextVisit: visitData.nextVisit || [],
+            chief_complaints: getNonEmptyArray(visitData?.chief_complaints, opdData.chief_complaints),
+            vitals: (visitData?.vitals && Object.keys(visitData.vitals).length > 0) ? visitData.vitals : (opdData.vitals || {}),
+            examination: (visitData?.examination && Object.keys(visitData.examination).length > 0) ? visitData.examination : (opdData.examination || {}),
+            past_history: getNonEmptyArray(visitData?.past_history, opdData.past_history),
+            diagnosis_detail: getNonEmptyArray(visitData?.diagnosis_detail, opdData.diagnosis_detail),
+            given_medicine: getNonEmptyArray(visitData?.given_medicine, opdData.given_medicine),
+            adviced: getNonEmptyArray(visitData?.adviced, opdData.adviced, opdData.advice),
+            Note: getNonEmptyArray(visitData?.Note, visitData?.note, opdData.Note, opdData.note),
+            suggested_diet: getNonEmptyArray(visitData?.suggested_diet, visitData?.diet, opdData.suggested_diet, opdData.diet),
+            nextVisit: getNonEmptyArray(visitData?.nextVisit, visitData?.next_visit, opdData.nextVisit, opdData.next_visit),
           });
         } else {
           // No visits exist yet — use baseline OPD registration data
@@ -181,13 +183,22 @@ const OpdPrescription = () => {
             past_history: opdData.past_history || [],
             diagnosis_detail: opdData.diagnosis_detail || [],
             given_medicine: opdData.given_medicine || [],
-            adviced: opdData.adviced || [],
-            nextVisit: opdData.nextVisit || [],
+            adviced: opdData.adviced || opdData.advice || [],
+            Note: opdData.Note || opdData.note || [],
+            suggested_diet: opdData.suggested_diet || opdData.diet || [],
+            nextVisit: opdData.nextVisit || opdData.next_visit || [],
           });
         }
       } catch (err) {
         console.error("Error fetching prescription data:", err);
       }
+    };
+
+    const getNonEmptyArray = (...arrays) => {
+      for (const arr of arrays) {
+        if (Array.isArray(arr) && arr.length > 0) return arr;
+      }
+      return [];
     };
 
     fetchData();
@@ -486,42 +497,116 @@ const OpdPrescription = () => {
           </div>
         )}
 
-        {/* 6. ADVICE / NEXT VISIT — kept together so they never split across a page break */}
+        {/* 6. ADVICE, NOTES, SUGGESTED DIET, NEXT VISIT */}
         {(() => {
-          const adviceText = opd.adviced?.length > 0
-            ? opd.adviced
-              .map((a) => a.opinion_details_data?.opinion_name || a.opinion_name || a.name)
-              .filter(Boolean)
-              .join(", ")
-            : "";
-          const hasAdvice = Boolean(adviceText && adviceText.trim());
-          const validNextVisits = (opd.nextVisit || []).filter(
-            (v) => v && (v.visit || v.datetime)
-          );
-          const hasNextVisit = validNextVisits.length > 0;
+          const getAdviceText = (a) => {
+            if (!a) return "";
+            if (typeof a === "string") return a.trim();
+            if (typeof a === "object") {
+              return (
+                a.opinion_details_data?.opinion_name ||
+                a.opinion_name ||
+                a.name ||
+                (typeof a.opinion_details_data === "string" ? a.opinion_details_data : "") ||
+                ""
+              ).trim();
+            }
+            return "";
+          };
 
-          if (!hasAdvice && !hasNextVisit) return null;
+          const getNoteText = (n) => {
+            if (!n) return "";
+            if (typeof n === "string") return n.trim();
+            if (typeof n === "object") {
+              return (
+                n.opinion_details_data?.opinion_name ||
+                n.opinion_name ||
+                n.name ||
+                n.note ||
+                (typeof n.opinion_details_data === "string" ? n.opinion_details_data : "") ||
+                ""
+              ).trim();
+            }
+            return "";
+          };
+
+          const getDietText = (d) => {
+            if (!d) return "";
+            if (typeof d === "string") return d.trim();
+            if (typeof d === "object") {
+              return (
+                d.name ||
+                d.diet_name ||
+                d.diet_data?.name ||
+                (typeof d.diet_data === "string" ? d.diet_data : "") ||
+                ""
+              ).trim();
+            }
+            return "";
+          };
+
+          const getNextVisitText = (v) => {
+            if (!v) return "";
+            if (typeof v === "string") return v.trim();
+            if (typeof v === "object") {
+              const visitStr = (v.visit || "").trim();
+              const dateStr = v.datetime ? formatNextVisitDate(v.datetime) : "";
+              if (visitStr && dateStr) return `${visitStr} (${dateStr})`;
+              return visitStr || dateStr || "";
+            }
+            return "";
+          };
+
+          const adviceItems = (Array.isArray(opd.adviced) ? opd.adviced : [])
+            .map(getAdviceText)
+            .filter(Boolean);
+          const adviceText = adviceItems.join(", ");
+
+          const noteItems = (Array.isArray(opd.Note) ? opd.Note : [])
+            .map(getNoteText)
+            .filter(Boolean);
+          const notesText = noteItems.join(", ");
+
+          const dietItems = (Array.isArray(opd.suggested_diet) ? opd.suggested_diet : [])
+            .map(getDietText)
+            .filter(Boolean);
+          const dietText = dietItems.join(", ");
+
+          const nextVisitItems = (Array.isArray(opd.nextVisit) ? opd.nextVisit : [])
+            .map(getNextVisitText)
+            .filter(Boolean);
+          const nextVisitText = nextVisitItems.join(", ");
+
+          const hasAny = adviceText || notesText || dietText || nextVisitText;
+          if (!hasAny) return null;
 
           return (
-            <div className="keep-together">
-              {hasAdvice && (
-                <div className="mb-2 flex items-baseline gap-2">
-                  <h4 className="section-label">ADVICE / OPINION:</h4>
-                  <div className="data-text">{adviceText}</div>
+            <div className="keep-together space-y-1.5 mt-3 mb-4">
+              {Boolean(adviceText) && (
+                <div className="flex items-baseline gap-2">
+                  <h4 className="section-label whitespace-nowrap">ADVICE / OPINION:</h4>
+                  <div className="data-text font-medium">{adviceText}</div>
                 </div>
               )}
 
-              {hasNextVisit && (
-                <div className="mb-4 flex">
-                  <h4 className="section-label mb-2">NEXT VISIT:</h4>
-                  <div className="data-text">
-                    {validNextVisits.map((v, i) => (
-                      <p key={i}>
-                        • {v.visit}
-                        {v.datetime && ` (${formatNextVisitDate(v.datetime)})`}
-                      </p>
-                    ))}
-                  </div>
+              {Boolean(notesText) && (
+                <div className="flex items-baseline gap-2">
+                  <h4 className="section-label whitespace-nowrap">NOTES:</h4>
+                  <div className="data-text font-medium">{notesText}</div>
+                </div>
+              )}
+
+              {Boolean(dietText) && (
+                <div className="flex items-baseline gap-2">
+                  <h4 className="section-label whitespace-nowrap">SUGGESTED DIET:</h4>
+                  <div className="data-text font-medium">{dietText}</div>
+                </div>
+              )}
+
+              {Boolean(nextVisitText) && (
+                <div className="flex items-baseline gap-2">
+                  <h4 className="section-label whitespace-nowrap">NEXT VISIT:</h4>
+                  <div className="data-text font-medium">{nextVisitText}</div>
                 </div>
               )}
             </div>

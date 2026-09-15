@@ -2,8 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { Plus, Trash2, ClipboardList } from "lucide-react";
 import { getOpdById, opinion, updateOpd, createOpinion, deleteOpdNote } from "../services/opd.services";
 
-export default function OpdNoteUpdate({ id }) {
-  const [opd, setOpd] = useState({ Note: [] });
+export default function OpdNoteUpdate({ id, data = [], onUpdate }) {
   const [opinionList, setOpinionList] = useState([]);
   const [loading, setLoading] = useState({});
 
@@ -15,37 +14,18 @@ export default function OpdNoteUpdate({ id }) {
   const noteInputRef = useRef(null);
   const addButtonRef = useRef(null);
 
-  useEffect(() => { fetchOpd(); fetchOpinion(); }, [id]);
+  useEffect(() => { fetchOpinion(); }, []);
 
   const getCurrentDateTime = () => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
   };
 
-  const formatDateTimeForDisplay = (datetime) => {
-    if (!datetime) return "";
-    try {
-      return new Date(datetime).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
-    } catch (error) { return datetime; }
-  };
-
-  const fetchOpd = async () => {
-    try {
-      const res = await getOpdById(id);
-      const opdData = Array.isArray(res.data) ? res.data[0] : res.data;
-      const transformedNote = (opdData?.Note || []).map((item, index) => ({
-        index, datetime: item.datetime || "", formatted_datetime: formatDateTimeForDisplay(item.datetime),
-        opinion_id: item.opinion_details_data?.id, opinion_name: item.opinion_details_data?.opinion_name
-      }));
-      setOpd({ ...opdData, Note: transformedNote });
-    } catch (error) { console.error("Error fetching OPD:", error); }
-  };
-
   const fetchOpinion = async () => {
     try {
       const res = await opinion();
-      let data = Array.isArray(res) ? res : (Array.isArray(res.results) ? res.results : res.data || []);
-      setOpinionList(data);
+      let listData = Array.isArray(res) ? res : (Array.isArray(res.results) ? res.results : res.data || []);
+      setOpinionList(listData);
     } catch (error) { console.error("Error fetching opinion:", error); setOpinionList([]); }
   };
 
@@ -58,8 +38,8 @@ export default function OpdNoteUpdate({ id }) {
     } else { setSearchResults([]); setShowDropdown(false); }
   };
 
-  const selectOpinion = (opinion) => {
-    setForm({ ...form, opinion_name: opinion.opinion_name, opinion_id: opinion.id });
+  const selectOpinion = (op) => {
+    setForm({ ...form, opinion_name: op.opinion_name, opinion_id: op.id });
     setShowDropdown(false); setSearchResults([]); setNoteHighlightIndex(-1);
   };
 
@@ -96,27 +76,54 @@ export default function OpdNoteUpdate({ id }) {
   };
 
   const handleAdd = async (selectedName = null, selectedId = null) => {
-    const name = (selectedName || form.opinion_name).trim();
+    let name = (selectedName || form.opinion_name || "").trim();
+    let opinionId = selectedId || form.opinion_id;
+
+    if (!selectedName && showDropdown && noteHighlightIndex >= 0 && noteHighlightIndex < searchResults.length) {
+      const sel = searchResults[noteHighlightIndex];
+      name = sel.opinion_name;
+      opinionId = sel.id;
+    }
+
     if (!name) { alert("Please enter note"); noteInputRef.current?.focus(); return; }
     try {
       setLoading({ add: true });
-      let result = selectedId ? { id: selectedId } : await findOrCreateOpinion(name);
-      const newEntry = { datetime: getCurrentDateTime(), opinion_details_data: result.id };
-      const existingEntries = opd.Note.map(item => ({ datetime: item.datetime || "", opinion_details_data: item.opinion_id }));
-      await updateOpd(id, { Note: [...existingEntries, newEntry] });
-      setForm({ opinion_name: "", opinion_id: null }); setSearchResults([]); setShowDropdown(false); setNoteHighlightIndex(-1);
-      await fetchOpd();
+      let result = opinionId ? { id: opinionId } : await findOrCreateOpinion(name);
+
+      const newEntry = {
+        datetime: getCurrentDateTime(),
+        opinion_id: result.id,
+        opinion_details_data: { id: result.id, opinion_name: name },
+        opinion_name: name
+      };
+
+      const currentList = Array.isArray(data) ? data : [];
+      if (onUpdate) {
+        onUpdate([...currentList, newEntry]);
+      }
+
+      setForm({ opinion_name: "", opinion_id: null });
+      setSearchResults([]);
+      setShowDropdown(false);
+      setNoteHighlightIndex(-1);
+    } catch (error) {
+      console.error("Error adding note:", error);
+      alert("Failed to add note");
+    } finally {
+      setLoading({ add: false });
       requestAnimationFrame(() => noteInputRef.current?.focus());
-    } catch (error) { console.error("Error adding note:", error); alert("Failed to add note"); requestAnimationFrame(() => noteInputRef.current?.focus()); }
-    finally { setLoading({ add: false }); }
+    }
   };
 
-  const handleDelete = async (index) => {
-    try {
-      setLoading({ [index]: true }); await deleteOpdNote(id, index); await fetchOpd();
-    } catch (error) { console.error("Error deleting note:", error); alert("Failed to delete note"); }
-    finally { setLoading({ [index]: false }); }
+  const handleDelete = (indexToDelete) => {
+    const currentList = Array.isArray(data) ? data : [];
+    const updatedList = currentList.filter((_, idx) => idx !== indexToDelete);
+    if (onUpdate) {
+      onUpdate(updatedList);
+    }
   };
+
+  const currentNotes = Array.isArray(data) ? data : [];
 
   return (
     <div className="pb-0.5">
@@ -154,7 +161,8 @@ export default function OpdNoteUpdate({ id }) {
 
           <button
             type="button"
-            onClick={handleAdd}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleAdd()}
             ref={addButtonRef}
             disabled={loading.add}
             style={{ backgroundColor: "rgb(1, 65, 162)" }}
@@ -166,22 +174,24 @@ export default function OpdNoteUpdate({ id }) {
         </div>
       </div>
 
-      {opd.Note.length > 0 && (
+      {currentNotes.length > 0 && (
         <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
-          {opd.Note.map((item) => (
-            <div key={item.index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
-              <span className="font-bold text-blue-950 text-[11px]">{item.opinion_name}</span>
-              <button
-                type="button"
-                onClick={() => handleDelete(item.index)}
-                disabled={loading[item.index]}
-                className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-1"
-                title="Remove note"
-              >
-                <Trash2 size={13} />
-              </button>
-            </div>
-          ))}
+          {currentNotes.map((item, index) => {
+            const noteText = item.opinion_name || item.opinion_details_data?.opinion_name || "--";
+            return (
+              <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
+                <span className="font-bold text-blue-950 text-[11px]">{noteText}</span>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(index)}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-1"
+                  title="Remove note"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

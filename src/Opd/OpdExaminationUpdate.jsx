@@ -2,8 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { Stethoscope } from "lucide-react";
 import { getOpdById, updateOpd } from "../services/opd.services";
 
-export default function OpdExaminationUpdate({ id }) {
-  const [loading, setLoading] = useState(false);
+export default function OpdExaminationUpdate({ id, data, onUpdate }) {
   const [examination, setExamination] = useState({
     RS: "BL Clear",
     CVS: "S1 S2+",
@@ -12,64 +11,29 @@ export default function OpdExaminationUpdate({ id }) {
     opinion: "",
   });
 
-  const examinationRef = useRef(examination);
-  useEffect(() => { examinationRef.current = examination; }, [examination]);
-
-  const [savedExamination, setSavedExamination] = useState(null);
+  useEffect(() => {
+    if (data && typeof data === "object") {
+      setExamination(prev => ({
+        RS: data.RS || prev.RS,
+        CVS: data.CVS || prev.CVS,
+        CNS: data.CNS || prev.CNS,
+        PA: data.PA || prev.PA,
+        opinion: data.opinion || prev.opinion,
+      }));
+    }
+  }, [data]);
 
   const rsRef = useRef(null);
   const cvsRef = useRef(null);
   const paRef = useRef(null);
   const cnsRef = useRef(null);
   const opinionRef = useRef(null);
-  const saveButtonRef = useRef(null);
 
-  useEffect(() => {
-    fetchExamination();
-
-    const handleGlobalSave = () => handleSave(true);
-    window.addEventListener('opd_save_all_requested', handleGlobalSave);
-    return () => window.removeEventListener('opd_save_all_requested', handleGlobalSave);
-  }, [id]);
-
-  const fetchExamination = async () => {
-    try {
-      const res = await getOpdById(id);
-      const opd = Array.isArray(res.data) ? res.data[0] : res.data;
-
-      if (opd?.examination) {
-        setSavedExamination(opd.examination);
-        setExamination(prev => ({ ...prev, ...opd.examination }));
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleSave = async (isSilent = false) => {
-    try {
-      setLoading(true);
-      const payload = { examination: {} };
-
-      Object.keys(examinationRef.current).forEach((key) => {
-        if (examinationRef.current[key]?.trim()) {
-          payload.examination[key] = examinationRef.current[key];
-        }
-      });
-
-      if (!Object.keys(payload.examination).length) return;
-
-      await updateOpd(id, payload);
-      setSavedExamination(payload.examination);
-
-      if (!isSilent) {
-        setTimeout(() => rsRef.current?.focus(), 100);
-      }
-    } catch (err) {
-      console.error(err);
-      if (!isSilent) alert("Failed to save examination");
-    } finally {
-      setLoading(false);
+  const handleInputChange = (key, value) => {
+    const updated = { ...examination, [key]: value };
+    setExamination(updated);
+    if (onUpdate) {
+      onUpdate(updated);
     }
   };
 
@@ -81,7 +45,6 @@ export default function OpdExaminationUpdate({ id }) {
         case 'pa': paRef.current?.focus(); break;
         case 'cns': cnsRef.current?.focus(); break;
         case 'opinion': opinionRef.current?.focus(); break;
-        case 'save': saveButtonRef.current?.click(); break;
         default: rsRef.current?.focus();
       }
     }
@@ -100,7 +63,7 @@ export default function OpdExaminationUpdate({ id }) {
     { key: "CVS", ref: cvsRef, next: "cns" },
     { key: "CNS", ref: cnsRef, next: "pa" },
     { key: "PA", ref: paRef, next: "opinion" },
-    { key: "opinion", label: "Opinion", ref: opinionRef, next: "save" },
+    { key: "opinion", label: "Opinion", ref: opinionRef, next: "rs" },
   ];
 
   return (
@@ -118,8 +81,8 @@ export default function OpdExaminationUpdate({ id }) {
               <input
                 ref={fieldRef}
                 type="text"
-                value={examination[key]}
-                onChange={(e) => setExamination({ ...examination, [key]: e.target.value })}
+                value={examination[key] || ""}
+                onChange={(e) => handleInputChange(key, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(e, next)}
                 placeholder={placeholders[key]}
                 autoFocus={idx === 0}

@@ -2,8 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { Trash2, Plus, Check } from "lucide-react";
 import { getOpdById, diet, updateOpd, createDiet } from "../services/opd.services";
 
-export default function OpdDietUpdate({ id }) {
-  const [opd, setOpd] = useState({ suggested_diet: [] });
+export default function OpdDietUpdate({ id, data = [], onUpdate }) {
   const [dietList, setDietList] = useState([]);
   const [loading, setLoading] = useState({});
 
@@ -15,22 +14,13 @@ export default function OpdDietUpdate({ id }) {
   const dietInputRef = useRef(null);
   const addButtonRef = useRef(null);
 
-  useEffect(() => { fetchOpd(); fetchDiet(); }, [id]);
-
-  const fetchOpd = async () => {
-    try {
-      const res = await getOpdById(id);
-      const opdData = Array.isArray(res.data) ? res.data[0] : res.data;
-      const transformedDiet = (opdData?.suggested_diet || []).map((item, index) => ({ index, diet_id: item.id, diet_name: item.name }));
-      setOpd({ ...opdData, suggested_diet: transformedDiet });
-    } catch (error) { console.error("Error fetching OPD:", error); }
-  };
+  useEffect(() => { fetchDiet(); }, []);
 
   const fetchDiet = async () => {
     try {
       const res = await diet();
-      let data = Array.isArray(res) ? res : (Array.isArray(res.results) ? res.results : res.data || []);
-      setDietList(data);
+      let listData = Array.isArray(res) ? res : (Array.isArray(res.results) ? res.results : res.data || []);
+      setDietList(listData);
     } catch (error) { console.error("Error fetching diet:", error); setDietList([]); }
   };
 
@@ -42,8 +32,8 @@ export default function OpdDietUpdate({ id }) {
     } else { setSearchResults([]); setShowDropdown(false); }
   };
 
-  const selectDiet = (diet) => {
-    setForm({ ...form, diet_name: diet.name, diet_id: diet.id }); setShowDropdown(false); setDietHighlightIndex(-1);
+  const selectDiet = (dt) => {
+    setForm({ ...form, diet_name: dt.name, diet_id: dt.id }); setShowDropdown(false); setDietHighlightIndex(-1);
   };
 
   const handleDietKeyDown = (e) => {
@@ -70,30 +60,55 @@ export default function OpdDietUpdate({ id }) {
   };
 
   const handleAdd = async (selectedName = null) => {
-    const dietName = (selectedName ?? form.diet_name).trim();
+    let dietName = (selectedName ?? form.diet_name ?? "").trim();
+    if (!selectedName && showDropdown && dietHighlightIndex >= 0 && dietHighlightIndex < searchResults.length) {
+      dietName = searchResults[dietHighlightIndex].name;
+    }
+
     if (!dietName) { alert("Please enter diet suggestion"); dietInputRef.current?.focus(); return; }
+
+    const currentList = Array.isArray(data) ? data : [];
+    const isDuplicate = currentList.some(item => {
+      const exName = (item.name || item.diet_name || "").trim().toLowerCase();
+      const exId = item.id || item.diet_id;
+      return exName === dietName.toLowerCase();
+    });
+
+    if (isDuplicate) {
+      alert(`Diet "${dietName}" is already added.`);
+      return;
+    }
+
     try {
       setLoading({ add: true });
       const result = await findOrCreateDiet(dietName);
-      const existingIds = opd.suggested_diet.map(item => item.diet_id);
-      if (existingIds.includes(result.id)) { alert("Diet already added"); return; }
-      await updateOpd(id, { suggested_diet: [...existingIds, result.id] });
+
+      const newEntry = {
+        id: result.id,
+        diet_id: result.id,
+        name: result.name || dietName,
+        diet_name: result.name || dietName
+      };
+
+      if (onUpdate) {
+        onUpdate([...currentList, newEntry]);
+      }
+
       setForm({ diet_name: "", diet_id: null }); setSearchResults([]); setShowDropdown(false); setDietHighlightIndex(-1);
-      await fetchOpd();
       requestAnimationFrame(() => dietInputRef.current?.focus());
     } catch (error) { console.error("Error adding diet:", error); alert("Failed to add diet"); requestAnimationFrame(() => dietInputRef.current?.focus()); }
     finally { setLoading({ add: false }); }
   };
 
-  const handleDelete = async (index) => {
-    try {
-      setLoading({ [index]: true });
-      const updatedIds = opd.suggested_diet.filter((_, i) => i !== index).map(item => item.diet_id);
-      await updateOpd(id, { suggested_diet: updatedIds });
-      await fetchOpd();
-    } catch (error) { console.error("Error deleting diet:", error); alert("Failed to delete diet"); }
-    finally { setLoading({ [index]: false }); }
+  const handleDelete = (indexToDelete) => {
+    const currentList = Array.isArray(data) ? data : [];
+    const updatedList = currentList.filter((_, idx) => idx !== indexToDelete);
+    if (onUpdate) {
+      onUpdate(updatedList);
+    }
   };
+
+  const currentDiets = Array.isArray(data) ? data : [];
 
   return (
     <div className="pb-0.5">
@@ -132,7 +147,8 @@ export default function OpdDietUpdate({ id }) {
           <button
             type="button"
             ref={addButtonRef}
-            onClick={handleAdd}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleAdd()}
             disabled={loading.add}
             style={{ backgroundColor: "rgb(1, 65, 162)" }}
             className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
@@ -143,24 +159,26 @@ export default function OpdDietUpdate({ id }) {
         </div>
       </div>
 
-      {opd.suggested_diet.length > 0 && (
+      {currentDiets.length > 0 && (
         <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
-          {opd.suggested_diet.map((item) => (
-            <div key={item.index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
-              <Check className="w-3.5 h-3.5 text-blue-800 flex-shrink-0" />
-              <span className="font-bold text-blue-950 text-[11px]">{item.diet_name}</span>
+          {currentDiets.map((item, index) => {
+            const dietText = item.name || item.diet_name || "--";
+            return (
+              <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
+                <Check className="w-3.5 h-3.5 text-blue-800 flex-shrink-0" />
+                <span className="font-bold text-blue-950 text-[11px]">{dietText}</span>
 
-              <button
-                type="button"
-                onClick={() => handleDelete(item.index)}
-                disabled={loading[item.index]}
-                className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors ml-1 shrink-0"
-                title="Remove diet"
-              >
-                <Trash2 size={13} />
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  onClick={() => handleDelete(index)}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors ml-1 shrink-0"
+                  title="Remove diet"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

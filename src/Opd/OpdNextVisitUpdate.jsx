@@ -2,8 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { Plus, Trash2, CalendarDays } from "lucide-react";
 import { getOpdById, updateOpd, deleteOpdNextVisit } from "../services/opd.services";
 
-export default function OpdNextVisitUpdate({ id }) {
-  const [opd, setOpd] = useState({ nextVisit: [] });
+export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
   const [loading, setLoading] = useState({});
 
   const [form, setForm] = useState({ visit: "" });
@@ -16,8 +15,6 @@ export default function OpdNextVisitUpdate({ id }) {
   const inputRef = useRef(null);
   const addButtonRef = useRef(null);
   const suggestionsRef = useRef(null);
-
-  useEffect(() => { fetchOpd(); }, [id]);
 
   const calculateFutureDate = (value, unit) => {
     const now = new Date();
@@ -107,18 +104,6 @@ export default function OpdNextVisitUpdate({ id }) {
     setShowSuggestions(false); setSuggestions([]); setHighlightedIndex(-1);
   };
 
-  const fetchOpd = async () => {
-    try {
-      const res = await getOpdById(id);
-      const opdData = Array.isArray(res.data) ? res.data[0] : res.data;
-      const transformedVisits = (opdData?.nextVisit || []).map((item, index) => ({
-        index, visit: item.visit || "", datetime: item.datetime || "",
-        formatted_datetime: formatDateTimeForDisplay(item.datetime),
-      }));
-      setOpd({ ...opdData, nextVisit: transformedVisits });
-    } catch (error) { console.error("Error fetching OPD:", error); }
-  };
-
   const parseVisitToDatetime = (visitText) => {
     if (!visitText) return formatDateForStorage(new Date());
     if (visitText.includes('-') && (visitText.includes(':') || visitText.includes(' '))) return visitText;
@@ -128,16 +113,28 @@ export default function OpdNextVisitUpdate({ id }) {
   };
 
   const handleAdd = async (selectedVisit = null, selectedDateTime = null) => {
-    const visit = (selectedVisit || form.visit).trim();
+    let visit = (selectedVisit || form.visit || "").trim();
+    let datetime = selectedDateTime || selectedDatetime;
+
+    if (!selectedVisit && showSuggestions && highlightedIndex >= 0 && highlightedIndex < suggestions.length) {
+      const sel = suggestions[highlightedIndex];
+      visit = sel.text;
+      datetime = sel.datetime;
+    }
+
     if (!visit) { alert("Please enter next visit details"); inputRef.current?.focus(); return; }
     try {
       setLoading({ add: true });
-      let datetime = selectedDateTime || selectedDatetime;
       if (!datetime) datetime = parseVisitToDatetime(visit);
-      const existingEntries = opd.nextVisit.map(item => ({ visit: item.visit, datetime: item.datetime }));
-      await updateOpd(id, { nextVisit: [...existingEntries, { visit, datetime }] });
+      
+      const newEntry = { visit, datetime };
+
+      const currentList = Array.isArray(data) ? data : [];
+      if (onUpdate) {
+        onUpdate([...currentList, newEntry]);
+      }
+
       setForm({ visit: "" }); setSelectedDatetime(null); setSuggestions([]); setShowSuggestions(false); setHighlightedIndex(-1);
-      await fetchOpd();
       requestAnimationFrame(() => inputRef.current?.focus());
     } catch (error) {
       console.error("Error adding next visit:", error);
@@ -146,14 +143,15 @@ export default function OpdNextVisitUpdate({ id }) {
     } finally { setLoading({ add: false }); }
   };
 
-  const handleDelete = async (index) => {
-    try {
-      setLoading({ [index]: true });
-      await deleteOpdNextVisit(id, index);
-      await fetchOpd();
-    } catch (error) { console.error("Error deleting next visit:", error); alert("Failed to delete next visit"); }
-    finally { setLoading({ [index]: false }); }
+  const handleDelete = (indexToDelete) => {
+    const currentList = Array.isArray(data) ? data : [];
+    const updatedList = currentList.filter((_, idx) => idx !== indexToDelete);
+    if (onUpdate) {
+      onUpdate(updatedList);
+    }
   };
+
+  const currentNextVisits = Array.isArray(data) ? data : [];
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -234,7 +232,7 @@ export default function OpdNextVisitUpdate({ id }) {
     <div className="pb-0.5">
       <div className="flex items-center gap-3">
         <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Next Visit</h3>
-        <div className="flex-1 flex gap-2" ref={suggestionsRef}>
+        <div className="flex-1 flex gap-2 items-center" ref={suggestionsRef}>
           <div className="relative flex-1">
             <input
               ref={inputRef}
@@ -264,13 +262,25 @@ export default function OpdNextVisitUpdate({ id }) {
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleAdd()}
+            disabled={loading.add}
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            title="Add Next Visit"
+          >
+            <Plus size={16} />
+          </button>
         </div>
       </div>
 
-      {opd.nextVisit.length > 0 && (
+      {currentNextVisits.length > 0 && (
         <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
-          {opd.nextVisit.map((item) => (
-            <div key={item.index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
+          {currentNextVisits.map((item, index) => (
+            <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
               <div className="flex items-center gap-1.5 leading-tight">
                 <span className="text-[11px] font-bold text-blue-950 uppercase">Next Visit: {item.visit}</span>
                 {item.datetime && (
@@ -279,8 +289,7 @@ export default function OpdNextVisitUpdate({ id }) {
               </div>
               <button
                 type="button"
-                onClick={() => handleDelete(item.index)}
-                disabled={loading[item.index]}
+                onClick={() => handleDelete(index)}
                 className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors ml-1 shrink-0"
                 title="Remove date"
               >

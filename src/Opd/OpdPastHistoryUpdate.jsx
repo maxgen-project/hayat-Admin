@@ -96,8 +96,15 @@ export default function OpdPastHistoryUpdate({ id, data, onUpdate }) {
   };
 
   const handleAdd = async (selectedHistory = null) => {
-    const name = selectedHistory?.name || form.past_history_name.trim();
-    const selectedId = selectedHistory?.id || form.past_history_id;
+    let name = (selectedHistory?.name || form.past_history_name || "").trim();
+    let selectedId = selectedHistory?.id || form.past_history_id;
+
+    if (!selectedHistory && showDropdown && historyHighlightIndex >= 0 && historyHighlightIndex < searchResults.length) {
+      const sel = searchResults[historyHighlightIndex];
+      name = sel.name;
+      selectedId = sel.id;
+    }
+
     if (!name) {
       alert("Please enter past history name");
       requestAnimationFrame(() => historyInputRef.current?.focus());
@@ -168,7 +175,8 @@ export default function OpdPastHistoryUpdate({ id, data, onUpdate }) {
           <button
             type="button"
             ref={addButtonRef}
-            onClick={handleAdd}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleAdd()}
             disabled={loading.add}
             style={{ backgroundColor: "rgb(1, 65, 162)" }}
             className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"

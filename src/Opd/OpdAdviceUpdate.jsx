@@ -2,8 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { Plus, Trash2, ClipboardList } from "lucide-react";
 import { getOpdById, opinion, updateOpd, createOpinion, deleteOpdOpinion } from "../services/opd.services";
 
-export default function OpdAdviceUpdate({ id }) {
-  const [opd, setOpd] = useState({ adviced: [] });
+export default function OpdAdviceUpdate({ id, data = [], onUpdate }) {
   const [opinionList, setOpinionList] = useState(() => {
     const cached = localStorage.getItem("master_opinion");
     try { return cached ? JSON.parse(cached) : []; } catch (e) { return []; }
@@ -19,30 +18,11 @@ export default function OpdAdviceUpdate({ id }) {
   const adviceInputRef = useRef(null);
   const addButtonRef = useRef(null);
 
-  useEffect(() => { fetchOpd(); fetchOpinion(); }, [id]);
+  useEffect(() => { fetchOpinion(); }, []);
 
   const getCurrentDateTime = () => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
-  };
-
-  const formatDateTimeForDisplay = (datetime) => {
-    if (!datetime) return "";
-    try {
-      return new Date(datetime).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
-    } catch (error) { return datetime; }
-  };
-
-  const fetchOpd = async () => {
-    try {
-      const res = await getOpdById(id);
-      const opdData = Array.isArray(res.data) ? res.data[0] : res.data;
-      const transformedAdvice = (opdData?.adviced || []).map((item, index) => ({
-        index, datetime: item.datetime || "", formatted_datetime: formatDateTimeForDisplay(item.datetime),
-        opinion_id: item.opinion_details_data?.id, opinion_name: item.opinion_details_data?.opinion_name
-      }));
-      setOpd({ ...opdData, adviced: transformedAdvice });
-    } catch (error) { console.error("Error fetching OPD:", error); }
   };
 
   const fetchOpinion = async () => {
@@ -50,9 +30,9 @@ export default function OpdAdviceUpdate({ id }) {
     if (!cached) setIsAdviceLoading(true);
     try {
       const res = await opinion();
-      let data = Array.isArray(res) ? res : (Array.isArray(res.results) ? res.results : res.data || []);
-      setOpinionList(data);
-      localStorage.setItem("master_opinion", JSON.stringify(data));
+      let listData = Array.isArray(res) ? res : (Array.isArray(res.results) ? res.results : res.data || []);
+      setOpinionList(listData);
+      localStorage.setItem("master_opinion", JSON.stringify(listData));
     } catch (error) { console.error("Error fetching opinion:", error); if (!cached) setOpinionList([]); }
     finally { setIsAdviceLoading(false); }
   };
@@ -71,8 +51,8 @@ export default function OpdAdviceUpdate({ id }) {
     } else { setSearchResults([]); setShowDropdown(false); }
   };
 
-  const selectOpinion = (opinion) => {
-    setForm({ ...form, opinion_name: opinion.opinion_name, opinion_id: opinion.id }); setShowDropdown(false); setAdviceHighlightIndex(-1);
+  const selectOpinion = (op) => {
+    setForm({ ...form, opinion_name: op.opinion_name, opinion_id: op.id }); setShowDropdown(false); setAdviceHighlightIndex(-1);
   };
 
   const handleAdviceKeyDown = (e) => {
@@ -99,27 +79,43 @@ export default function OpdAdviceUpdate({ id }) {
   };
 
   const handleAdd = async (selectedName = null) => {
-    const opinionName = (selectedName ?? form.opinion_name).trim();
+    let opinionName = (selectedName ?? form.opinion_name ?? "").trim();
+    if (!selectedName && showDropdown && adviceHighlightIndex >= 0 && adviceHighlightIndex < searchResults.length) {
+      opinionName = searchResults[adviceHighlightIndex].opinion_name;
+    }
+
     if (!opinionName) { alert("Please enter advice/opinion"); adviceInputRef.current?.focus(); return; }
     try {
       setLoading({ add: true });
       const result = await findOrCreateOpinion(opinionName);
-      const newEntry = { datetime: getCurrentDateTime(), opinion_details_data: result.id };
-      const existingEntries = opd.adviced.map(item => ({ datetime: item.datetime || "", opinion_details_data: item.opinion_id }));
-      await updateOpd(id, { adviced: [...existingEntries, newEntry] });
+
+      const newEntry = {
+        datetime: getCurrentDateTime(),
+        opinion_id: result.id,
+        opinion_details_data: { id: result.id, opinion_name: opinionName },
+        opinion_name: opinionName
+      };
+
+      const currentList = Array.isArray(data) ? data : [];
+      if (onUpdate) {
+        onUpdate([...currentList, newEntry]);
+      }
+
       setForm({ opinion_name: "", opinion_id: null }); setSearchResults([]); setShowDropdown(false); setAdviceHighlightIndex(-1);
-      await fetchOpd();
       requestAnimationFrame(() => adviceInputRef.current?.focus());
     } catch (error) { console.error("Error adding advice:", error); alert("Failed to add advice"); requestAnimationFrame(() => adviceInputRef.current?.focus()); }
     finally { setLoading({ add: false }); }
   };
 
-  const handleDelete = async (index) => {
-    try {
-      setLoading({ [index]: true }); await deleteOpdOpinion(id, index); await fetchOpd();
-    } catch (error) { console.error("Error deleting advice:", error); alert("Failed to delete advice"); }
-    finally { setLoading({ [index]: false }); }
+  const handleDelete = (indexToDelete) => {
+    const currentList = Array.isArray(data) ? data : [];
+    const updatedList = currentList.filter((_, idx) => idx !== indexToDelete);
+    if (onUpdate) {
+      onUpdate(updatedList);
+    }
   };
+
+  const currentAdvices = Array.isArray(data) ? data : [];
 
   return (
     <div className="pb-0.5">
@@ -158,7 +154,8 @@ export default function OpdAdviceUpdate({ id }) {
           <button
             type="button"
             ref={addButtonRef}
-            onClick={handleAdd}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleAdd()}
             disabled={loading.add}
             style={{ backgroundColor: "rgb(1, 65, 162)" }}
             className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
@@ -169,23 +166,25 @@ export default function OpdAdviceUpdate({ id }) {
         </div>
       </div>
 
-      {opd.adviced.length > 0 && (
+      {currentAdvices.length > 0 && (
         <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
-          {opd.adviced.map((item) => (
-            <div key={item.index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
-              <span className="font-bold text-blue-950 text-[11px]">{item.opinion_name}</span>
+          {currentAdvices.map((item, index) => {
+            const adviceText = item.opinion_name || item.opinion_details_data?.opinion_name || "--";
+            return (
+              <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
+                <span className="font-bold text-blue-950 text-[11px]">{adviceText}</span>
 
-              <button
-                type="button"
-                onClick={() => handleDelete(item.index)}
-                disabled={loading[item.index]}
-                className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-1"
-                title="Remove advice"
-              >
-                <Trash2 size={13} />
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  onClick={() => handleDelete(index)}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-1"
+                  title="Remove advice"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

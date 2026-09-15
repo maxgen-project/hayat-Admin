@@ -168,6 +168,39 @@ export default function OpdFooterSummary({ id, localOpd }) {
       past_history_data: h.past_history_data?.id || h.past_history_data
     }));
 
+    const diagnosisDetail = (localOpd.diagnosis_detail || []).map(d => ({
+      diagnosis_data: d.diagnosis_data?.id || d.diagnosis_data || d.diagnosis_id
+    }));
+
+    const givenMedicine = (localOpd.given_medicine || []).map(m => {
+      const medId = m.medicine_id || (typeof m.medicine_data === "object" && m.medicine_data !== null ? m.medicine_data.id : m.medicine_data);
+      return {
+        medicine_data: Number(medId) || medId,
+        quantity: m.quantity,
+        doses: m.doses,
+        intake_type: m.intake_type
+      };
+    });
+
+    const nextVisit = (localOpd.nextVisit || []).map(nv => ({
+      visit: nv.visit,
+      datetime: nv.datetime
+    }));
+
+    const adviced = (localOpd.adviced || []).map(a => ({
+      datetime: a.datetime || "",
+      opinion_details_data: a.opinion_details_data?.id || a.opinion_details_data || a.opinion_id
+    }));
+
+    const Note = (localOpd.Note || []).map(n => ({
+      datetime: n.datetime || "",
+      opinion_details_data: n.opinion_details_data?.id || n.opinion_details_data || n.opinion_id
+    }));
+
+    const suggestedDiet = (localOpd.suggested_diet || []).map(dt =>
+      typeof dt === "object" && dt !== null ? dt.id || dt.diet_id : dt
+    );
+
     const payload = {
       service_id: form.service_ids.map(id => Number(id)),
       total_amount: parseFloat(form.total_amount),
@@ -179,10 +212,12 @@ export default function OpdFooterSummary({ id, localOpd }) {
       past_history: pastHistory,
       vitals: localOpd.vitals,
       examination: localOpd.examination,
-      diagnosis_detail: localOpd.diagnosis_detail,
-      Note: localOpd.Note,
-      suggested_diet: localOpd.suggested_diet,
-      adviced: localOpd.adviced
+      diagnosis_detail: diagnosisDetail,
+      given_medicine: givenMedicine,
+      nextVisit: nextVisit,
+      Note: Note,
+      suggested_diet: suggestedDiet,
+      adviced: adviced
     };
 
     console.log("Saving full OPD payload:", payload);

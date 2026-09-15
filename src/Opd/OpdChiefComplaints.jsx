@@ -205,8 +205,17 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
     }
   };
 
-  const handleAdd = async () => {
-    if (!form.complaints_data_name.trim()) {
+  const handleAdd = async (overrideComplaint = null) => {
+    let name = (overrideComplaint?.name || form.complaints_data_name || "").trim();
+    let complaintId = overrideComplaint?.id || form.complaints_data_id;
+
+    if (!overrideComplaint && showDropdown && complaintHighlightIndex >= 0 && complaintHighlightIndex < searchResults.length) {
+      const sel = searchResults[complaintHighlightIndex];
+      name = sel.name;
+      complaintId = sel.id;
+    }
+
+    if (!name) {
       alert("Please enter complaint name");
       complaintInputRef.current?.focus();
       return;
@@ -215,9 +224,7 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
     try {
       setLoading({ add: true });
 
-      const name = form.complaints_data_name.trim();
-
-      const result = await findOrCreateComplaint(name);
+      const result = complaintId ? { id: complaintId } : await findOrCreateComplaint(name);
 
       const newEntry = {
         complaints_data: {
@@ -248,7 +255,7 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
     } finally {
       setLoading({ add: false });
 
-      // Focus input again after add
+      // Focus input again
       requestAnimationFrame(() => {
         complaintInputRef.current?.focus();
       });
@@ -264,17 +271,17 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
     <div className="pb-0.5">
       {/* Add Complaint Form - Inline title + fields */}
       <div className="flex items-center gap-3 mb-1">
-        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Complaints</h3>
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Chief Complaints</h3>
         <div className="flex-1 flex gap-2 items-center">
           {/* Complaint Input */}
           <div className="relative flex-1">
             <input
               ref={complaintInputRef}
               type="text"
-              placeholder="Type complaint name"
+              placeholder="Type chief complaint name"
               value={form.complaints_data_name}
               onChange={(e) => handleSearchInput(e.target.value)}
-              onFocus={() => handleSearchInput(form.complaints_data_name || "")}
+              onFocus={() => form.complaints_data_name && handleSearchInput(form.complaints_data_name)}
               onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
               onKeyDown={handleComplaintKeyDown}
               className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
@@ -300,7 +307,8 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
           <button
             ref={addButtonRef}
             type="button"
-            onClick={handleAdd}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleAdd()}
             disabled={loading.add}
             style={{ backgroundColor: "rgb(1, 65, 162)" }}
             className="text-white rounded w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
