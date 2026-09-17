@@ -34,6 +34,7 @@ const ALL_MENUS = [
 
   { name: "Services", path: "/service", icon: Users, roles: ["superadmin"] },
   { name: "Medicines", path: "/medicine", icon: Users, roles: ["superadmin"] },
+  { name: "Complaints", path: "/complaint", icon: Users, roles: ["superadmin"] },
   { name: "Reports", path: "/reports", icon: Users, roles: ["superadmin"] },
 
   { name: "Lab", path: "/lab", icon: FlaskConical, roles: ["superadmin", "subadmin", "lab", "accountant"] },

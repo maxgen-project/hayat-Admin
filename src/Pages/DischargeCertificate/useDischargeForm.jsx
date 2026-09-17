@@ -45,14 +45,14 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
   const [medicines, setMedicines] = useState([]);
   const [loading, setLoading] = useState(false);
   const [ipdLoading, setIpdLoading] = useState(false);
-  
+
   const [diagnosisInput, setDiagnosisInput] = useState({ id: '', name: '' });
   const [clinicalNoteInput, setClinicalNoteInput] = useState({ id: '', name: '' });
   const [adviceInput, setAdviceInput] = useState({ id: '', name: '' });
   const [noteInput, setNoteInput] = useState({ id: '', name: '' });
   const [investigationInput, setInvestigationInput] = useState({ id: '', name: '' });
   const [nextVisitInput, setNextVisitInput] = useState('');
-  
+
   const [treatmentForm, setTreatmentForm] = useState({
     medicine_id: '',
     medicine_name: '',
@@ -91,7 +91,7 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
   useEffect(() => {
     fetchDropdownData();
   }, []);
-  
+
 
   const fetchIpdData = async (id) => {
     try {
@@ -140,41 +140,41 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
         diagnosis(),
         medicine()
       ]);
-      
+
       // Transform API data to match your structure
-      const transformedOpinions = Array.isArray(opinionsData) 
+      const transformedOpinions = Array.isArray(opinionsData)
         ? opinionsData.map(item => ({
-            id: item.id,
-            name: item.opinion_name || item.name,
-            label: item.opinion_name || item.name
-          }))
+          id: item.id,
+          name: item.opinion_name || item.name,
+          label: item.opinion_name || item.name
+        }))
         : [];
-      
+
       const transformedDiagnoses = Array.isArray(diagnosesData)
         ? diagnosesData.map(item => ({
-            id: item.id,
-            name: item.diagnosis_name || item.name,
-            label: item.diagnosis_name || item.name,
-            dosage: item.dosage,
-            meal_time: item.meal_time,
-          }))
+          id: item.id,
+          name: item.diagnosis_name || item.name,
+          label: item.diagnosis_name || item.name,
+          dosage: item.dosage,
+          meal_time: item.meal_time,
+        }))
         : [];
-      
+
       const transformedMedicines = Array.isArray(medicinesData)
         ? medicinesData.map(item => ({
-            id: item.id,
-            name: item.medicine_name || item.name,
-            medicine_name: item.medicine_name || item.name,
-            label: item.medicine_name || item.name,
-            dosage: item.dosage,
-            meal_time: item.meal_time,
-          }))
+          id: item.id,
+          name: item.medicine_name || item.name,
+          medicine_name: item.medicine_name || item.name,
+          label: item.medicine_name || item.name,
+          dosage: item.dosage,
+          meal_time: item.meal_time,
+        }))
         : [];
 
       setOpinions(transformedOpinions);
       setDiagnoses(transformedDiagnoses);
       setMedicines(transformedMedicines);
-      
+
       console.log('Dropdown data loaded:', {
         opinions: transformedOpinions.length,
         diagnoses: transformedDiagnoses.length,
@@ -259,11 +259,11 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     }
 
     let diagnosisId = '';
-    
+
     if (diagnosisInput.id) {
       diagnosisId = diagnosisInput.id;
     } else {
-      const existingDiagnosis = diagnoses.find(d => 
+      const existingDiagnosis = diagnoses.find(d =>
         d.name.toLowerCase() === diagnosisInput.name.toLowerCase()
       );
 
@@ -305,11 +305,11 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     }
 
     let opinionId = '';
-    
+
     if (clinicalNoteInput.id) {
       opinionId = clinicalNoteInput.id;
     } else {
-      const existingOpinion = opinions.find(o => 
+      const existingOpinion = opinions.find(o =>
         o.name.toLowerCase() === clinicalNoteInput.name.toLowerCase()
       );
 
@@ -368,55 +368,55 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
   // Advice handlers
   const handleAddAdvice = async () => {
-  if (!adviceInput.name || !adviceInput.name.trim()) {
-    toast.warning('Please enter advice');
-    return;
-  }
-  
+    if (!adviceInput.name || !adviceInput.name.trim()) {
+      toast.warning('Please enter advice');
+      return;
+    }
 
-  let opinionId = null;
 
-  if (adviceInput.id) {
-    opinionId = adviceInput.id;
-    console.log('Using existing advice ID:', opinionId);
-  } else {
-    const existingOpinion = opinions.find(
-      o => o.name.toLowerCase() === adviceInput.name.toLowerCase()
-    );
+    let opinionId = null;
 
-    if (existingOpinion) {
-      opinionId = existingOpinion.id;
+    if (adviceInput.id) {
+      opinionId = adviceInput.id;
+      console.log('Using existing advice ID:', opinionId);
     } else {
-      try {
-        opinionId = await handleCreateNewOpinion(adviceInput.name, 'advice');
-      } catch {
-        return;
+      const existingOpinion = opinions.find(
+        o => o.name.toLowerCase() === adviceInput.name.toLowerCase()
+      );
+
+      if (existingOpinion) {
+        opinionId = existingOpinion.id;
+      } else {
+        try {
+          opinionId = await handleCreateNewOpinion(adviceInput.name, 'advice');
+        } catch {
+          return;
+        }
       }
     }
-  }
 
-  // ✅ Duplicate check (FIXED KEY)
-  const isDuplicate = formData.adviced.some(
-    item => item.opinion_details_data === Number(opinionId)
-  );
+    // ✅ Duplicate check (FIXED KEY)
+    const isDuplicate = formData.adviced.some(
+      item => item.opinion_details_data === Number(opinionId)
+    );
 
-  if (isDuplicate) {
-    toast.warning('This advice has already been added');
-    return;
-  }
+    if (isDuplicate) {
+      toast.warning('This advice has already been added');
+      return;
+    }
 
-  // ✅ STORE WHAT BACKEND EXPECTS
-  setFormData(prev => ({
-    ...prev,
-    adviced: [
-      ...prev.adviced,
-      { opinion_details_data: Number(opinionId) }
-    ]
-  }));
+    // ✅ STORE WHAT BACKEND EXPECTS
+    setFormData(prev => ({
+      ...prev,
+      adviced: [
+        ...prev.adviced,
+        { opinion_details_data: Number(opinionId) }
+      ]
+    }));
 
-  setAdviceInput({ id: '', name: '' });
-  toast.success('Advice added successfully');
-};
+    setAdviceInput({ id: '', name: '' });
+    toast.success('Advice added successfully');
+  };
 
 
   // Note handlers
@@ -427,11 +427,11 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     }
 
     let opinionId = '';
-    
+
     if (noteInput.id) {
       opinionId = noteInput.id;
     } else {
-      const existingOpinion = opinions.find(o => 
+      const existingOpinion = opinions.find(o =>
         o.name.toLowerCase() === noteInput.name.toLowerCase()
       );
 
@@ -488,9 +488,9 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     }
 
     let medicineId = treatmentForm.medicine_id;
-    
+
     if (!medicineId) {
-      const existingMedicine = medicines.find(m => 
+      const existingMedicine = medicines.find(m =>
         m.medicine_name?.toLowerCase() === treatmentForm.medicine_name.toLowerCase()
       );
 
@@ -513,7 +513,7 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
       const targetMedName = String(treatmentForm.medicine_name || '').toLowerCase().trim();
 
       const sameMed = (Number(itemMedId) === Number(medicineId) && Number(medicineId) > 0) ||
-                      (targetMedName && itemMedName === targetMedName);
+        (targetMedName && itemMedName === targetMedName);
       const sameDate = String(item.date_time || '').trim() === String(treatmentForm.date_time || '').trim();
       const sameDosage = String(item.dosage || '').trim() === String(treatmentForm.dosage || '').trim();
 
@@ -569,9 +569,9 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     }
 
     let medicineId = rxForm.medicine_id;
-    
+
     if (!medicineId) {
-      const existingMedicine = medicines.find(m => 
+      const existingMedicine = medicines.find(m =>
         m.medicine_name?.toLowerCase() === rxForm.medicine_name.toLowerCase()
       );
 
@@ -622,7 +622,7 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
   // Remove handlers
   const handleRemoveItem = async (arrayName, index) => {
     const itemToRemove = formData[arrayName]?.[index];
-    
+
     // If this is a saved treatment_chart item with a backend id, delete it directly from backend
     if (arrayName === 'treatment_chart' && itemToRemove?.id && dischargeId) {
       try {

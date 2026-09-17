@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { Plus, Trash2, FileText } from "lucide-react";
-import { getOpdById, diagnosis, updateOpd, createDiagnosis, deleteOpdDiagnosis } from "../services/opd.services";
+import { getOpdById, diagnosis, updateOpd, createDiagnosis, deleteOpdDiagnosis, deleteMasterDiagnosis } from "../services/opd.services";
 
 export default function OpdDiagnosisUpdate({ id, data = [], onUpdate }) {
   const [diagnosisList, setDiagnosisList] = useState(() => {
@@ -71,6 +71,29 @@ export default function OpdDiagnosisUpdate({ id, data = [], onUpdate }) {
     setForm({ ...form, diagnosis_name: diag.diagnosis_name, diagnosis_id: diag.id });
     setShowDropdown(false);
     setSelectedSuggestionIndex(-1);
+  };
+
+  const handleDeleteMasterSuggestion = async (e, diag) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    if (!window.confirm(`Are you sure you want to delete "${diag.diagnosis_name}" from suggestions?`)) {
+      return;
+    }
+
+    try {
+      if (diag.id) {
+        await deleteMasterDiagnosis(diag.id);
+      }
+
+      setSearchResults(prev => prev.filter(d => d.id !== diag.id && d.diagnosis_name !== diag.diagnosis_name));
+      const updatedList = diagnosisList.filter(d => d.id !== diag.id && d.diagnosis_name !== diag.diagnosis_name);
+      setDiagnosisList(updatedList);
+      localStorage.setItem("master_diagnosis", JSON.stringify(updatedList));
+    } catch (error) {
+      console.error("Error deleting diagnosis suggestion:", error);
+      alert("Failed to delete diagnosis suggestion.");
+    }
   };
 
   const handleDiagnosisKeyDown = (e) => {
@@ -171,11 +194,30 @@ export default function OpdDiagnosisUpdate({ id, data = [], onUpdate }) {
     }
   };
 
-  const handleDelete = (indexToDelete) => {
+  const handleDelete = async (indexToDelete) => {
+    if (loading[`delete-${indexToDelete}`]) return;
+
     const currentList = Array.isArray(data) ? data : [];
     const updatedList = currentList.filter((_, idx) => idx !== indexToDelete);
+
     if (onUpdate) {
       onUpdate(updatedList);
+    }
+
+    if (!id) return;
+
+    try {
+      setLoading(prev => ({ ...prev, [`delete-${indexToDelete}`]: true }));
+      await deleteOpdDiagnosis(id, indexToDelete);
+      window.dispatchEvent(new Event('opd_info_updated'));
+    } catch (error) {
+      console.error("Error deleting OPD diagnosis:", error);
+      alert("Failed to delete diagnosis");
+      if (onUpdate) {
+        onUpdate(currentList);
+      }
+    } finally {
+      setLoading(prev => ({ ...prev, [`delete-${indexToDelete}`]: false }));
     }
   };
 
@@ -205,13 +247,25 @@ export default function OpdDiagnosisUpdate({ id, data = [], onUpdate }) {
               <div ref={dropdownRef} className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-60 overflow-auto">
                 {searchResults.map((d, idx) => (
                   <div
-                    key={d.id}
+                    key={d.id || idx}
                     ref={el => suggestionRefs.current[idx] = el}
                     onMouseDown={() => selectDiagnosis(d)}
                     onMouseEnter={() => setSelectedSuggestionIndex(idx)}
-                    className={`px-2 py-0.5 cursor-pointer ${idx === selectedSuggestionIndex ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2 py-1 cursor-pointer flex items-center justify-between group ${idx === selectedSuggestionIndex ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-[11px]">{d.diagnosis_name}</div>
+                    <div className="font-medium text-[11px] truncate flex-1">{d.diagnosis_name}</div>
+                    <button
+                      type="button"
+                      title="Delete suggestion"
+                      onMouseDown={(e) => handleDeleteMasterSuggestion(e, d)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      className="p-0.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors ml-2 shrink-0"
+                    >
+                      <Trash2 size={12} />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -225,7 +279,7 @@ export default function OpdDiagnosisUpdate({ id, data = [], onUpdate }) {
             onClick={() => handleAdd()}
             disabled={loading.add}
             style={{ backgroundColor: "rgb(1, 65, 162)" }}
-            className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            className="text-white rounded w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
             title="Add Diagnosis"
           >
             <Plus size={16} />
@@ -233,6 +287,7 @@ export default function OpdDiagnosisUpdate({ id, data = [], onUpdate }) {
         </div>
       </div>
 
+      {/* Added Diagnosis List - In one line format */}
       <div className="mt-1 ml-[142px]">
         {currentDiagnoses.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -248,8 +303,9 @@ export default function OpdDiagnosisUpdate({ id, data = [], onUpdate }) {
                   </span>
                   <button
                     type="button"
+                    disabled={loading[`delete-${index}`]}
                     onClick={() => handleDelete(index)}
-                    className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-1"
+                    className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-1 disabled:opacity-50"
                     title="Remove diagnosis"
                   >
                     <Trash2 size={13} />

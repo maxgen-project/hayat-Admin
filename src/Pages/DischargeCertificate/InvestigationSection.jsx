@@ -30,7 +30,7 @@ const InvestigationSection = ({
           Add
         </button>
       </div>
-      
+
       {formData.investigations && formData.investigations.length > 0 && (
         <div className="space-y-2">
           {formData.investigations.map((item, index) => (

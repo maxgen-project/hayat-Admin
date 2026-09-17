@@ -107,11 +107,30 @@ export default function OpdAdviceUpdate({ id, data = [], onUpdate }) {
     finally { setLoading({ add: false }); }
   };
 
-  const handleDelete = (indexToDelete) => {
+  const handleDelete = async (indexToDelete) => {
+    if (loading[`delete-${indexToDelete}`]) return;
+
     const currentList = Array.isArray(data) ? data : [];
     const updatedList = currentList.filter((_, idx) => idx !== indexToDelete);
+
     if (onUpdate) {
       onUpdate(updatedList);
+    }
+
+    if (!id) return;
+
+    try {
+      setLoading(prev => ({ ...prev, [`delete-${indexToDelete}`]: true }));
+      await deleteOpdOpinion(id, indexToDelete);
+      window.dispatchEvent(new Event('opd_info_updated'));
+    } catch (error) {
+      console.error("Error deleting OPD advice:", error);
+      alert("Failed to delete advice");
+      if (onUpdate) {
+        onUpdate(currentList);
+      }
+    } finally {
+      setLoading(prev => ({ ...prev, [`delete-${indexToDelete}`]: false }));
     }
   };
 

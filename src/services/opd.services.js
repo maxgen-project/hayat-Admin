@@ -180,6 +180,14 @@ export const createComplaint = async (payload) => {
   return response.data;
 };
 
+export const deleteMasterComplaint = async (id) => {
+  const response = await api.delete(`/complaint/${id}/`);
+  if (complaintCache && Array.isArray(complaintCache)) {
+    complaintCache = complaintCache.filter(c => c.id !== id);
+  }
+  return response.data;
+};
+
 export const deleteOpdComplaint = async (opdId, index) => {
   const response = await api.delete(`/opd_update/${opdId}/chief_complaints_opd/${index}/`);
   return response.data;
@@ -213,7 +221,12 @@ export const diagnosis = async () => {
 export const createDiagnosis = async (payload) => {
   const response = await api.post(`/diagnosis/`, payload);
   return response.data;
-}
+};
+
+export const deleteMasterDiagnosis = async (id) => {
+  const response = await api.delete(`/diagnosis/${id}/`);
+  return response.data;
+};
 
 export const updateOpdDiagnosis = async (opdId, index, payload) => {
   const response = await api.patch(`/opd_update/${opdId}/diagnosis_detail/${index}/`, payload);
@@ -325,6 +338,11 @@ export const medicine = async (type) => {
 
 export const createMedicine = async (payload) => {
   const response = await api.post(`/medicine/`, payload);
+  return response.data;
+}
+
+export const deleteMasterMedicine = async (id) => {
+  const response = await api.delete(`/medicine/${id}/`);
   return response.data;
 }
 

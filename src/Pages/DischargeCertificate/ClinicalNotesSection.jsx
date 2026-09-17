@@ -30,7 +30,7 @@ const ClinicalNotesSection = ({
           Add
         </button>
       </div>
-      
+
       {formData.clinical_notes.length > 0 && (
         <div className="space-y-2">
           {formData.clinical_notes.map((item, index) => {

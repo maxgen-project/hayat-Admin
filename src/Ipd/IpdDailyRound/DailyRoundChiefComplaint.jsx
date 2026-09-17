@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { complaint, createComplaint } from '../../services/ipd.services';
+import { complaint, createComplaint, deleteMasterComplaint } from '../../services/ipd.services';
 import { Plus, Trash2 } from 'lucide-react';
 
 const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints }) => {
@@ -196,6 +196,27 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
     setTimeout(() => durationInputRef.current?.focus(), 10);
   };
 
+  const handleDeleteMasterSuggestion = async (e, complaintItem) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    if (!window.confirm(`Are you sure you want to delete "${complaintItem.name}" from suggestions?`)) {
+      return;
+    }
+
+    try {
+      if (complaintItem.id) {
+        await deleteMasterComplaint(complaintItem.id);
+      }
+
+      setSearchResults(prev => prev.filter(c => c.id !== complaintItem.id && c.name !== complaintItem.name));
+      setComplaintList(prev => prev.filter(c => c.id !== complaintItem.id && c.name !== complaintItem.name));
+    } catch (error) {
+      console.error("Error deleting complaint suggestion:", error);
+      alert("Failed to delete complaint suggestion.");
+    }
+  };
+
   const createNewComplaint = async (name) => {
     const response = await createComplaint({ name });
     const created = response?.data || response;
@@ -289,12 +310,24 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
                       <div className="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-auto">
                         {searchResults.map((c, index) => (
                           <div
-                            key={c.id}
+                            key={c.id || index}
                             onMouseDown={() => selectComplaint(c)}
                             onMouseEnter={() => setComplaintHighlightIndex(index)}
-                            className={`px-4 py-1 cursor-pointer border-b border-gray-200 last:border-b-0 ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                            className={`px-3 py-1.5 cursor-pointer border-b border-gray-200 last:border-b-0 flex items-center justify-between group ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                           >
-                            <div className="font-medium text-sm">{c.name}</div>
+                            <div className="font-medium text-sm truncate flex-1">{c.name}</div>
+                            <button
+                              type="button"
+                              title="Delete suggestion"
+                              onMouseDown={(e) => handleDeleteMasterSuggestion(e, c)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                e.preventDefault();
+                              }}
+                              className="p-1 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors ml-2 shrink-0"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           </div>
                         ))}
                         <div

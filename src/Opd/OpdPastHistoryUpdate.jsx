@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { pastHistory, createPastHistory } from "../services/opd.services";
+import { pastHistory, createPastHistory, deleteOpdPastHistory } from "../services/opd.services";
 import { Plus, Trash2, History } from "lucide-react";
 
 export default function OpdPastHistoryUpdate({ id, data, onUpdate }) {
@@ -131,9 +131,29 @@ export default function OpdPastHistoryUpdate({ id, data, onUpdate }) {
     }
   };
 
-  const handleDelete = (index) => {
-    const updatedList = (data || []).filter((_, i) => i !== index);
+  const handleDelete = async (index) => {
+    if (loading[`delete-${index}`]) return;
+
+    const previousList = data || [];
+    const updatedList = previousList.filter((_, i) => i !== index);
+
+    // Optimistically update UI
     onUpdate(updatedList);
+
+    if (!id) return;
+
+    try {
+      setLoading(prev => ({ ...prev, [`delete-${index}`]: true }));
+      await deleteOpdPastHistory(id, index);
+      window.dispatchEvent(new Event('opd_info_updated'));
+    } catch (error) {
+      console.error("Error deleting OPD past history:", error);
+      alert("Failed to delete past history");
+      // Rollback UI
+      onUpdate(previousList);
+    } finally {
+      setLoading(prev => ({ ...prev, [`delete-${index}`]: false }));
+    }
   };
 
   return (

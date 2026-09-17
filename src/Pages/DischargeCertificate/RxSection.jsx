@@ -10,22 +10,22 @@ const RxSection = ({
   handleRemoveItem,
   handleCreateNewMedicine  // Add this prop
 }) => {
-    const handleMedicineChange = (value) => {
+  const handleMedicineChange = (value) => {
     // Check if value is an object (selected from dropdown) or string (typed)
     if (typeof value === 'object' && value !== null && value.id) {
       // When selecting from dropdown - get the complete medicine object
       const selectedMedicine = medicines.find(m => m.id === value.id) || value;
       console.log('Selected medicine from dropdown:', selectedMedicine);
-      
+
       // Set medicine ID and name
       handleRxChange('medicine_id', selectedMedicine.id);
       handleRxChange('medicine_name', selectedMedicine.name || selectedMedicine.medicine_name || '');
-      
+
       // Auto-fill dosage if they exist in the medicine object
       if (selectedMedicine.dosage) {
         handleRxChange('doses', selectedMedicine.dosage);
       }
-      
+
       // Auto-fill intake type if it exists
       if (selectedMedicine.meal_time) {
         handleRxChange('intake_type', selectedMedicine.meal_time);
@@ -87,7 +87,7 @@ const RxSection = ({
           </div>
         </div>
       </div>
-      
+
       {formData.Rx.length > 0 && (
         <div className="space-y-2">
           {formData.Rx.map((item, index) => {

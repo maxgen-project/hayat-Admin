@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { complaint, updateOpd, createComplaint } from "../services/opd.services";
+import { complaint, updateOpd, createComplaint, deleteMasterComplaint, deleteOpdChiefComplaint } from "../services/opd.services";
 import { Plus, Trash2, AlertCircle } from "lucide-react";
 
 export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
@@ -101,6 +101,29 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
     setShowDropdown(false);
     setSearchResults([]);
     setComplaintHighlightIndex(-1);
+  };
+
+  const handleDeleteMasterSuggestion = async (e, complaintItem) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    if (!window.confirm(`Are you sure you want to delete "${complaintItem.name}" from suggestions?`)) {
+      return;
+    }
+
+    try {
+      if (complaintItem.id) {
+        await deleteMasterComplaint(complaintItem.id);
+      }
+
+      setSearchResults(prev => prev.filter(c => c.id !== complaintItem.id && c.name !== complaintItem.name));
+      const updatedList = complaintList.filter(c => c.id !== complaintItem.id && c.name !== complaintItem.name);
+      setComplaintList(updatedList);
+      localStorage.setItem("chief_complaints", JSON.stringify(updatedList));
+    } catch (error) {
+      console.error("Error deleting complaint suggestion:", error);
+      alert("Failed to delete complaint suggestion.");
+    }
   };
   const addSelectedComplaint = async (complaint) => {
     if (!complaint) return;
@@ -262,9 +285,29 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
     }
   };
 
-  const handleDelete = (index) => {
-    const updatedList = (data || []).filter((_, i) => i !== index);
+  const handleDelete = async (index) => {
+    if (loading[`delete-${index}`]) return;
+
+    const previousList = data || [];
+    const updatedList = previousList.filter((_, i) => i !== index);
+
+    // Optimistically update UI state
     onUpdate(updatedList);
+
+    if (!id) return;
+
+    try {
+      setLoading(prev => ({ ...prev, [`delete-${index}`]: true }));
+      await deleteOpdChiefComplaint(id, index);
+      window.dispatchEvent(new Event('opd_info_updated'));
+    } catch (error) {
+      console.error("Error deleting OPD chief complaint:", error);
+      alert("Failed to delete complaint");
+      // Rollback UI
+      onUpdate(previousList);
+    } finally {
+      setLoading(prev => ({ ...prev, [`delete-${index}`]: false }));
+    }
   };
 
   return (
@@ -291,12 +334,24 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
               <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-60 overflow-auto">
                 {searchResults.map((c, index) => (
                   <div
-                    key={c.id}
+                    key={c.id || index}
                     onMouseDown={() => selectComplaint(c)}
                     onMouseEnter={() => setComplaintHighlightIndex(index)}
-                    className={`px-2 py-0.5 cursor-pointer ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2 py-1 cursor-pointer flex items-center justify-between group ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-[11px]">{c.name}</div>
+                    <div className="font-medium text-[11px] truncate flex-1">{c.name}</div>
+                    <button
+                      type="button"
+                      title="Delete suggestion"
+                      onMouseDown={(e) => handleDeleteMasterSuggestion(e, c)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      className="p-0.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors ml-2 shrink-0"
+                    >
+                      <Trash2 size={12} />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -333,8 +388,9 @@ export default function OpdComplaintsUpdate({ id, data, onUpdate }) {
                 </span>
                 <button
                   type="button"
+                  disabled={loading[`delete-${index}`]}
                   onClick={() => handleDelete(index)}
-                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0"
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 disabled:opacity-50"
                   title="Delete complaint"
                 >
                   <Trash2 size={13} />

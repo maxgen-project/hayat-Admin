@@ -16,11 +16,11 @@ const TreatmentChartSection = ({
       // When selecting from dropdown - get the complete medicine object
       const selectedMedicine = medicines.find(m => m.id === value.id) || value;
       console.log('Selected medicine from dropdown:', selectedMedicine);
-      
+
       // Set medicine ID and name
       handleTreatmentChange('medicine_id', selectedMedicine.id);
       handleTreatmentChange('medicine_name', selectedMedicine.name || selectedMedicine.medicine_name || '');
-      
+
       // Auto-fill dosage if they exist in the medicine object
       if (selectedMedicine.dosage) {
         handleTreatmentChange('dosage', selectedMedicine.dosage);
@@ -87,7 +87,7 @@ const TreatmentChartSection = ({
           </div>
         </div>
       </div>
-      
+
       {formData.treatment_chart.length > 0 && (
         <div className="space-y-2">
           {formData.treatment_chart.map((item, index) => {

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { Trash2, Plus, Pill } from "lucide-react";
-import { getOpdById, medicine, updateOpd, createMedicine, deleteOpdMedicine } from "../services/opd.services";
+import { getOpdById, medicine, updateOpd, createMedicine, deleteOpdMedicine, deleteMasterMedicine } from "../services/opd.services";
 
 export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
   const [medicineList, setMedicineList] = useState([]);
@@ -14,12 +14,51 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
   const [showAddDropdown, setShowAddDropdown] = useState(false);
   const [medicineHighlightIndex, setMedicineHighlightIndex] = useState(-1);
 
+  const [showDosesDropdown, setShowDosesDropdown] = useState(false);
+  const [dosesHighlightIndex, setDosesHighlightIndex] = useState(-1);
+
   const medicineInputRef = useRef(null);
   const quantityInputRef = useRef(null);
   const dosesInputRef = useRef(null);
   const intakeTypeInputRef = useRef(null);
   const addButtonRef = useRef(null);
   const dropdownRef = useRef(null);
+  const dosesDropdownRef = useRef(null);
+
+  const dosesList = [
+    "1-1-0", "1-1-1", "1-0-1", "0-1-1", "0-0-1", "0-1-0", "1-0-0",
+    "1/2-0-1/2", "1/2-1/2-1/2", "1/2-0-0", "0-0-1/2", "1/2",
+    "SOS", "STAT", "PRN", "HS", "AC", "PC", "BID", "TID", "QID", "QD", "BBF", "BD"
+  ];
+
+  const filteredDosesOptions = form.doses
+    ? dosesList.filter(d => d.toLowerCase().includes(form.doses.toLowerCase()))
+    : dosesList;
+
+  const selectDose = (doseValue) => {
+    setForm(prev => ({ ...prev, doses: doseValue }));
+    setShowDosesDropdown(false);
+    setDosesHighlightIndex(-1);
+    setTimeout(() => intakeTypeInputRef.current?.focus(), 100);
+  };
+
+  const handleDosesKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setDosesHighlightIndex(prev => prev < filteredDosesOptions.length - 1 ? prev + 1 : prev);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setDosesHighlightIndex(prev => prev > 0 ? prev - 1 : 0);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (showDosesDropdown && dosesHighlightIndex >= 0 && dosesHighlightIndex < filteredDosesOptions.length) {
+        selectDose(filteredDosesOptions[dosesHighlightIndex]);
+      } else {
+        setShowDosesDropdown(false);
+        intakeTypeInputRef.current?.focus();
+      }
+    }
+  };
 
   useEffect(() => {
     if (showAddDropdown && medicineHighlightIndex >= 0 && dropdownRef.current) {
@@ -66,6 +105,27 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
     });
     setShowAddDropdown(false);
     setTimeout(() => quantityInputRef.current?.focus(), 100);
+  };
+
+  const handleDeleteMasterSuggestion = async (e, med) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    if (!window.confirm(`Are you sure you want to delete "${med.medicine_name}" from suggestions?`)) {
+      return;
+    }
+
+    try {
+      if (med.id) {
+        await deleteMasterMedicine(med.id);
+      }
+
+      setAddResults(prev => prev.filter(m => m.id !== med.id && m.medicine_name !== med.medicine_name));
+      setMedicineList(prev => prev.filter(m => m.id !== med.id && m.medicine_name !== med.medicine_name));
+    } catch (error) {
+      console.error("Error deleting medicine suggestion:", error);
+      alert("Failed to delete medicine suggestion.");
+    }
   };
 
   const findOrCreateMedicine = async (name, quantity, doses, intake_type) => {
@@ -175,11 +235,30 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
     } finally { setLoading({ add: false }); }
   };
 
-  const handleDelete = (indexToDelete) => {
+  const handleDelete = async (indexToDelete) => {
+    if (loading[`delete-${indexToDelete}`]) return;
+
     const currentList = Array.isArray(data) ? data : [];
     const updatedList = currentList.filter((_, idx) => idx !== indexToDelete);
+
     if (onUpdate) {
       onUpdate(updatedList);
+    }
+
+    if (!id) return;
+
+    try {
+      setLoading(prev => ({ ...prev, [`delete-${indexToDelete}`]: true }));
+      await deleteOpdMedicine(id, indexToDelete);
+      window.dispatchEvent(new Event('opd_info_updated'));
+    } catch (error) {
+      console.error("Error deleting OPD medicine:", error);
+      alert("Failed to delete prescription");
+      if (onUpdate) {
+        onUpdate(currentList);
+      }
+    } finally {
+      setLoading(prev => ({ ...prev, [`delete-${indexToDelete}`]: false }));
     }
   };
 
@@ -205,12 +284,24 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
               <div ref={dropdownRef} className="absolute z-20 w-full md:w-[calc(400%+2.25rem)] mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                 {addResults.map((med, index) => (
                   <div
-                    key={med.id}
+                    key={med.id || index}
                     onMouseDown={() => selectMedicine(med)}
                     onMouseEnter={() => setMedicineHighlightIndex(index)}
-                    className={`px-2 py-1 cursor-pointer ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2 py-1 cursor-pointer flex items-center justify-between group ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-[11px]">{med.medicine_name}</div>
+                    <div className="font-medium text-[11px] truncate flex-1">{med.medicine_name}</div>
+                    <button
+                      type="button"
+                      title="Delete suggestion"
+                      onMouseDown={(e) => handleDeleteMasterSuggestion(e, med)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      className="p-0.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors ml-2 shrink-0"
+                    >
+                      <Trash2 size={12} />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -230,19 +321,36 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
             />
           </div>
 
-          <div>
-            <select
+          <div className="relative">
+            <input
               ref={dosesInputRef}
+              type="text"
+              placeholder="Doses (e.g. 1-0-1, 1/2)"
               value={form.doses}
-              onChange={(e) => setForm({ ...form, doses: e.target.value })}
-              onKeyDown={(e) => handleKeyDown(e, 'intake_type')}
+              onChange={(e) => {
+                setForm({ ...form, doses: e.target.value });
+                setShowDosesDropdown(true);
+                setDosesHighlightIndex(-1);
+              }}
+              onFocus={() => setShowDosesDropdown(true)}
+              onBlur={() => setTimeout(() => setShowDosesDropdown(false), 200)}
+              onKeyDown={handleDosesKeyDown}
               className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
-            >
-              <option value="" disabled>Select dosage</option>
-              {["1-1-0", "1-1-1", "1-0-1", "0-1-1", "0-0-1", "0-1-0", "1-0-0", "SOS", "STAT", "PRN", "HS", "AC", "PC", "BID", "TID", "QID", "QD", "BBF", "BD"].map(d => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
+            />
+            {showDosesDropdown && filteredDosesOptions.length > 0 && (
+              <div ref={dosesDropdownRef} className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-48 overflow-auto">
+                {filteredDosesOptions.map((d, index) => (
+                  <div
+                    key={d}
+                    onMouseDown={() => selectDose(d)}
+                    onMouseEnter={() => setDosesHighlightIndex(index)}
+                    className={`px-2.5 py-1 cursor-pointer text-xs font-medium text-gray-700 ${dosesHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  >
+                    {d}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
@@ -305,8 +413,9 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
                       <td className="px-2 py-1 text-right">
                         <button
                           type="button"
+                          disabled={loading[`delete-${index}`]}
                           onClick={() => handleDelete(index)}
-                          className="p-1 text-red-500 hover:bg-red-50 rounded transition-all active:scale-90 ml-auto flex items-center justify-center border border-transparent hover:border-red-100"
+                          className="p-1 text-red-500 hover:bg-red-50 rounded transition-all active:scale-90 ml-auto flex items-center justify-center border border-transparent hover:border-red-100 disabled:opacity-50"
                           title="Remove"
                         >
                           <Trash2 size={14} />

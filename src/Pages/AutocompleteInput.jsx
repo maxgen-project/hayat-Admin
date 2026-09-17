@@ -27,7 +27,7 @@ const AutocompleteInput = ({
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveSuggestionIndex(prev => 
+      setActiveSuggestionIndex(prev =>
         prev < filteredSuggestions.length - 1 ? prev + 1 : prev
       );
     } else if (e.key === 'ArrowUp') {
@@ -54,7 +54,7 @@ const AutocompleteInput = ({
         setInputValue(displayName);
       } else if (typeof value === 'number' || typeof value === 'string') {
         // If value is an ID or string, find the corresponding item
-        const selectedItem = suggestions.find(item => 
+        const selectedItem = suggestions.find(item =>
           item.id === value || item.value === value
         );
         setInputValue(selectedItem?.name || selectedItem?.medicine_name || selectedItem?.label || value || '');
@@ -72,7 +72,7 @@ const AutocompleteInput = ({
     }
 
     const searchTerm = String(inputValue || '').toLowerCase().trim();
-    
+
     if (searchTerm) {
       const filtered = suggestions.filter(item => {
         const itemName = String(item.name || item.medicine_name || item.label || '').toLowerCase();
@@ -100,7 +100,7 @@ const AutocompleteInput = ({
     const newValue = e.target.value;
     setInputValue(newValue);
     setShowSuggestions(true);
-    
+
     // Pass the string value to parent
     if (onChange) {
       onChange(newValue);
@@ -110,7 +110,7 @@ const AutocompleteInput = ({
   const handleSelectSuggestion = (item) => {
     const displayName = item.name || item.medicine_name || item.label || '';
     setInputValue(displayName);
-    
+
     // Pass the selected item object to parent
     if (onChange) {
       onChange({
@@ -139,7 +139,7 @@ const AutocompleteInput = ({
   const shouldShowAddNew = () => {
     const trimmedValue = String(inputValue || '').trim();
     if (!trimmedValue || !onCreateNew) return false;
-    
+
     return !filteredSuggestions.some(item => {
       const itemName = String(item.name || item.medicine_name || item.label || '').toLowerCase();
       return itemName === trimmedValue.toLowerCase();
@@ -153,7 +153,7 @@ const AutocompleteInput = ({
           {label}
         </label>
       )}
-      
+
       <div className="relative">
         <input
           ref={inputRef}
@@ -166,13 +166,13 @@ const AutocompleteInput = ({
           placeholder={placeholder}
           autoComplete="off"
         />
-        
+
         {loading && (
           <div className="absolute right-3 top-2.5">
             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
           </div>
         )}
-        
+
         {/* Dropdown indicator */}
         <div className="absolute right-3 top-2.5 pointer-events-none">
           <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -193,9 +193,8 @@ const AutocompleteInput = ({
                 <div
                   key={item.id}
                   onClick={() => handleSelectSuggestion(item)}
-                  className={`px-4 py-2 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0 ${
-                    index === activeSuggestionIndex ? 'bg-blue-100' : ''
-                  }`}
+                  className={`px-4 py-2 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0 ${index === activeSuggestionIndex ? 'bg-blue-100' : ''
+                    }`}
                 >
                   <div className="font-medium text-gray-800">
                     {item.name || item.medicine_name || item.label}
@@ -207,14 +206,13 @@ const AutocompleteInput = ({
                   )}
                 </div>
               ))}
-              
+
               {/* Add new option */}
               {shouldShowAddNew() && (
                 <div
                   onClick={handleCreateNew}
-                  className={`px-4 py-2 hover:bg-green-50 cursor-pointer border-t border-gray-200 ${
-                    activeSuggestionIndex === -1 && String(inputValue || '').trim() ? '' : ''
-                  }`}
+                  className={`px-4 py-2 hover:bg-green-50 cursor-pointer border-t border-gray-200 ${activeSuggestionIndex === -1 && String(inputValue || '').trim() ? '' : ''
+                    }`}
                 >
                   <div className="flex items-center gap-2 text-green-600">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

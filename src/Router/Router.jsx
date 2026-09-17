@@ -31,6 +31,7 @@ const Bed = lazy(() => import("../Pages/Bed"));
 /* ===================== SERVICE / MEDICINE ===================== */
 const Service = lazy(() => import("../Pages/Service"));
 const Medicine = lazy(() => import("../Pages/Medicine"));
+const Complaints = lazy(() => import("../Pages/Complaints"));
 
 /* ===================== CERTIFICATES / REPORTS ===================== */
 const Home = lazy(() => import("../Pages/Home"));
@@ -394,6 +395,22 @@ const router = createBrowserRouter([
         element: withSuspense(
           <RoleRoute allow={["superadmin"]}>
             <Medicine />
+          </RoleRoute>
+        ),
+      },
+      {
+        path: "complaint",
+        element: withSuspense(
+          <RoleRoute allow={["superadmin"]}>
+            <Complaints />
+          </RoleRoute>
+        ),
+      },
+      {
+        path: "complaints",
+        element: withSuspense(
+          <RoleRoute allow={["superadmin"]}>
+            <Complaints />
           </RoleRoute>
         ),
       },

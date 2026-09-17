@@ -38,7 +38,7 @@ const DiagnosisSection = ({
           Add
         </button>
       </div>
-      
+
       {formData.diagnosis.length > 0 && (
         <div className="space-y-2">
           {formData.diagnosis.map((item, index) => {

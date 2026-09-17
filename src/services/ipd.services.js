@@ -83,7 +83,7 @@ export const createIpd = async (payload) => {
 
 export const updateIpd = async (id, payload) => {
 
-  console.log(payload,typeof(id),id ,"this is my friend  niti")
+  console.log(payload, typeof (id), id, "this is my friend  niti")
   const response = await api.patch(`${IPD_BASE}/${Number(id)}/`, payload);
   return response.data;
 };
@@ -93,7 +93,7 @@ export const deleteIpd = async (id) => {
   return true;
 };
 
-export const pastHistory = async () =>{
+export const pastHistory = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -157,7 +157,7 @@ export const deleteDailyExamination = async (ipdId, index) => {
   return response.data;
 }
 
-export const personalHo = async() =>{
+export const personalHo = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -228,6 +228,14 @@ export const createComplaint = async (payload) => {
   return response.data;
 };
 
+export const deleteMasterComplaint = async (id) => {
+  const response = await api.delete(`/complaint/${id}/`);
+  if (complaintCache && Array.isArray(complaintCache)) {
+    complaintCache = complaintCache.filter(c => c.id !== id);
+  }
+  return response.data;
+};
+
 export const deleteIpdComplaint = async (ipdId, index) => {
   const response = await api.delete(`/ipd_update/${ipdId}/daily_chief_complaints/${index}/`);
   return response.data;
@@ -238,7 +246,7 @@ export const updateIpdChiefComplaint = async (ipdId, index, payload) => {
   return response.data;
 };
 
-export const medicine = async() =>{
+export const medicine = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -272,7 +280,7 @@ export const deleteIpddMedicine = async (opdId, index) => {
   return response.data;
 }
 
-export const diagnosis = async () =>{
+export const diagnosis = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -306,43 +314,43 @@ export const deleteIpdDiagnosis = async (ipdid, index) => {
   return response.data;
 };
 
-export const updateInvestigation = async(ipdId,index,payload) =>{
-  const response = await api.patch(`ipd_update/${ipdId}/investigation_chart/${index}/`,payload)
+export const updateInvestigation = async (ipdId, index, payload) => {
+  const response = await api.patch(`ipd_update/${ipdId}/investigation_chart/${index}/`, payload)
   return response.data;
 }
 
-export const deleteInvestigation = async (ipdid,index) => {
+export const deleteInvestigation = async (ipdid, index) => {
   const response = await api.delete(`ipd_update/${ipdid}/investigation_chart/${index}/`);
   return response.data
 }
 
-export const updateSugarChart = async(ipdId,index,payload) =>{
-  const response = await api.patch(`ipd_update/${ipdId}/bp_sugar_chart/${index}/`,payload)
+export const updateSugarChart = async (ipdId, index, payload) => {
+  const response = await api.patch(`ipd_update/${ipdId}/bp_sugar_chart/${index}/`, payload)
   return response.data;
 }
 
-export const deleteSugarChart = async (ipdid,index) => {
+export const deleteSugarChart = async (ipdid, index) => {
   const response = await api.delete(`ipd_update/${ipdid}/bp_sugar_chart/${index}/`);
   return response.data
 }
 
-export const updateTreatmentChart = async(ipdId,index,payload) => {
-  const response = await api.patch(`ipd_update/${ipdId}/treatment_chart/${index}/`,payload)
+export const updateTreatmentChart = async (ipdId, index, payload) => {
+  const response = await api.patch(`ipd_update/${ipdId}/treatment_chart/${index}/`, payload)
   return response.data;
 }
 
-export const deleteTreatmentChart = async (ipdid,index) => {
+export const deleteTreatmentChart = async (ipdid, index) => {
   const response = await api.delete(`ipd_update/${ipdid}/treatment_chart/${index}/`);
   return response.data
 }
 
-export const updatePaymentDetail = async(ipdId,payload) => {
-  const response = await api.post(`ipd_update/${ipdId}/payment/`,payload)
+export const updatePaymentDetail = async (ipdId, payload) => {
+  const response = await api.post(`ipd_update/${ipdId}/payment/`, payload)
   return response.data
 }
 
-export const updatePayments = async (ipdId,index,payload) => {
-  const response = await api.patch(`ipd_update/${ipdId}/update_payment/${index}/`,payload)
+export const updatePayments = async (ipdId, index, payload) => {
+  const response = await api.patch(`ipd_update/${ipdId}/update_payment/${index}/`, payload)
   return response.data;
 }
 
@@ -351,7 +359,7 @@ export const deletePayment = async (ipdid, index) => {
   return response.data;
 };
 
-export const hospitalServices = async() => {
+export const hospitalServices = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -375,7 +383,7 @@ export const createHospitalServices = async (payload) => {
   return response.data;
 }
 
-export const ipdDailyRound = async() => {
+export const ipdDailyRound = async () => {
   let allResults = [];
   let page = 1;
   let hasNext = true;
@@ -411,8 +419,8 @@ export const getIpdDailyRoundById = async (id) => {
       const items = Array.isArray(resData?.data)
         ? resData.data
         : Array.isArray(resData?.results)
-        ? resData.results
-        : [];
+          ? resData.results
+          : [];
 
       allResults = [...allResults, ...items];
 
@@ -497,7 +505,7 @@ export const createDischargeIpd = async (payload) => {
   return response.data;
 };
 
-export const updateDischargeIpd = async(id, payload) => {
+export const updateDischargeIpd = async (id, payload) => {
   const response = await api.patch(`discharge_ipd/${id}/`, payload);
   return response.data;
 };
@@ -520,11 +528,11 @@ export const checkDischargeExists = async (ipdId) => {
         ipd_data: ipdId
       }
     });
-    
+
     // Assuming API returns array of results
     const dischargeRecords = response.data.data;
     // Check if any record matches the IPD ID
-    return dischargeRecords.some(record => 
+    return dischargeRecords.some(record =>
       parseInt(record.ipd_data) === parseInt(ipdId)
     );
   } catch (error) {
