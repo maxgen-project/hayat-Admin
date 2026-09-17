@@ -174,7 +174,7 @@ const AdditionalFieldsSection = ({
             />
             
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute z-50 w-full mt-1 bg-white border rounded-lg shadow-xl max-h-60 overflow-auto">
+              <div className="absolute z-50 w-full min-w-[600px] md:min-w-[750px] lg:min-w-[850px] max-w-[95vw] left-0 mt-1 bg-white border rounded-lg shadow-2xl max-h-60 overflow-auto">
                 {suggestions.map((suggestion, index) => (
                   <div
                     key={index}

@@ -294,7 +294,7 @@ export default function IpdTreatmentUpdate({ id }) {
                     className="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 outline-none h-9 mt-1"
                   />
                   {showAddDropdown && addResults.length > 0 && (
-                    <div className="absolute z-50 w-full left-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-64 overflow-y-auto">
+                    <div className="absolute z-50 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-64 overflow-y-auto">
                       {addResults.map((med, index) => (
                         <div
                           key={med.id}
@@ -362,7 +362,7 @@ export default function IpdTreatmentUpdate({ id }) {
                             autoFocus
                           />
                           {showEditDropdown && editResults.length > 0 && (
-                            <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-40 overflow-y-auto">
+                            <div className="absolute z-50 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-40 overflow-y-auto">
                               {editResults.map((med) => (
                                 <div
                                   key={med.id}

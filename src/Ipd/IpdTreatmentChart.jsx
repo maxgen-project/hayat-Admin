@@ -649,7 +649,7 @@ const TreatmentChartTable = () => {
             )}
             
             {showSuggestions && (filteredMedicines.length > 0 || isCreatingNewMedicine) && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-60 overflow-y-auto top-full">
+              <div className="absolute z-10 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-slate-300 rounded-lg shadow-2xl max-h-60 overflow-y-auto top-full">
                 {filteredMedicines.map((med) => (
                   <div
                     key={med.id}
@@ -831,7 +831,7 @@ const TreatmentChartTable = () => {
                 
                 {showEditSuggestions[editingIndex] && 
                   (editFilteredMedicines[editingIndex]?.length > 0 || isCreatingEditMedicine[editingIndex]) && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-60 overflow-y-auto" style={{width: 'inherit'}}>
+                    <div className="absolute z-10 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-slate-300 rounded-lg shadow-2xl max-h-60 overflow-y-auto">
                       {editFilteredMedicines[editingIndex]?.map((med) => (
                         <div
                           key={med.id}

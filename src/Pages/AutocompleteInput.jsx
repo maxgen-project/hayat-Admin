@@ -182,7 +182,7 @@ const AutocompleteInput = ({
       </div>
 
       {showSuggestions && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+        <div className="absolute z-50 w-full min-w-[600px] md:min-w-[750px] lg:min-w-[850px] max-w-[95vw] left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-2xl max-h-60 overflow-y-auto">
           {suggestions.length === 0 ? (
             <div className="px-4 py-3 text-center text-gray-500">
               No items available

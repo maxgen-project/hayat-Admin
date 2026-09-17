@@ -164,7 +164,7 @@ const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment }) =>
           />
           
           {showDropdown && searchResults.length > 0 && (
-            <div className="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-auto">
+            <div className="absolute z-20 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-2xl max-h-60 overflow-auto">
               {searchResults.map((m, index) => (
                 <div
                   key={m.id}

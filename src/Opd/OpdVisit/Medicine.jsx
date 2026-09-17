@@ -312,7 +312,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
               {showMedicineDropdown && searchResults.length > 0 && (
                 <div
                   ref={dropdownRef}
-                  className="absolute z-20 w-full md:w-[calc(400%+2.25rem)] mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto"
+                  className="absolute z-20 w-full md:w-[calc(400%+2.25rem)] min-w-[320px] left-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto"
                 >
                   {searchResults.map((m, index) => (
                     <div
