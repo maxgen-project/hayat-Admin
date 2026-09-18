@@ -4,6 +4,7 @@ import { getDoctors } from "../services/doctor.services";
 import { getOpdByDoctor } from "../services/doctor.services";
 import { Calendar, DollarSign, CreditCard, Smartphone, Users, ArrowLeft, Eye, ChevronLeft, ChevronRight, Download, Printer } from "lucide-react";
 import { getOpdById } from "../services/opd.services";
+import { formatDate } from "../utils/dateUtils";
 export default function DoctorOpdSummary() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -318,14 +319,6 @@ export default function DoctorOpdSummary() {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0
     }).format(amount).replace('₹', '');
-  };
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
-    });
   };
 
   const handlePageChange = (page) => {

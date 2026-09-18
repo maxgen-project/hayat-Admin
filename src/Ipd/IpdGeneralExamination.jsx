@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { getIpdById, updateIpd, updateGeneralExamination, deleteGeneralExamination } from "../services/ipd.services";
 import { Trash2, Edit2, X, Check, Plus } from "lucide-react";
 import AccessRestrictedModal from "../components/AccessRestrictedModal";
+import { formatDateTime } from "../utils/dateUtils";
 
 export default function GeneralExaminationUpdate({ id }) {
   const [generalExaminations, setGeneralExaminations] = useState([]);
@@ -70,13 +71,7 @@ export default function GeneralExaminationUpdate({ id }) {
         ...exam,
         index: index,
         formatted_date: exam.date_time
-          ? new Date(exam.date_time).toLocaleString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-          })
+          ? formatDateTime(exam.date_time)
           : 'No date'
       }));
 

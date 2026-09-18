@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getStaffTransactionsByStaff } from "../services/staffTransactions.services";
+import { formatDateTime } from "../utils/dateUtils";
 
 // Helper to format currency
 const formatCurrency = (amount) => {
@@ -11,7 +12,7 @@ const formatCurrency = (amount) => {
 // Helper to format date
 const formatDate = (dateString) => {
   if (!dateString) return "-";
-  return dateString;
+  return formatDateTime(dateString);
 };
 
 // Helper to get type color

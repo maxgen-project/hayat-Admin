@@ -27,7 +27,7 @@ const PRINT_STYLES = `
     box-sizing: border-box;
   }
   .top-spacer { 
-    height: 150pt !important; 
+    height: 170pt !important; 
     min-height: 150pt !important; 
     display: block !important; 
   }

@@ -5,6 +5,7 @@ import {
   opdVisitById,
   deleteOpdVisit,
 } from "../../services/opd.services";
+import { formatDateTime } from "../../utils/dateUtils";
 import AccessRestrictedModal from "../../components/AccessRestrictedModal";
 import {
   CalendarDays,
@@ -164,13 +165,7 @@ const VisitPad = ({ opdId }) => {
 
   const formatDateTimeCompact = (dateTime) => {
     if (!dateTime) return "N/A";
-    return new Date(dateTime).toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return formatDateTime(dateTime);
   };
 
   const handleDeleteVisit = async (visitId) => {
@@ -245,7 +240,8 @@ const VisitPad = ({ opdId }) => {
               const isLast = index === allVisits.length - 1;
               const dateObj = new Date(visit.datetime || visit.created_at);
               const dayNum = dateObj.getDate();
-              const monthStr = dateObj.toLocaleDateString("en-US", { month: "short" });
+              const monthAbbrs = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+              const monthStr = monthAbbrs[dateObj.getMonth()];
 
               return (
                 <div key={visit.id} className="flex flex-col items-center w-full shrink-0">

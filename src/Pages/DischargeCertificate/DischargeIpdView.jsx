@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { getDischargeByIpdId } from "../../services/ipd.services";
+import { formatDateTime, todayFormatted } from "../../utils/dateUtils";
 import {
   Printer,
   ArrowLeft,
@@ -25,13 +26,7 @@ import { handleDischargePrint } from "../../utils/dischargePrint";
 // ── helpers ──────────────────────────────────────────────────────────────────
 const formatDate = (dateStr) => {
   if (!dateStr) return "N/A";
-  return new Date(dateStr).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDateTime(dateStr);
 };
 
 const stayDuration = (admission, discharge) => {
@@ -484,7 +479,7 @@ const DischargeDetail = () => {
         {/* Computer-generated note */}
         <p className="text-center text-xs text-slate-400 pb-2">
           Computer generated certificate •{" "}
-          {new Date().toLocaleDateString("en-IN")}
+          {todayFormatted()}
         </p>
       </div>
     </div>

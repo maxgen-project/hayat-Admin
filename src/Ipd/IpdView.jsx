@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getIpdById } from "../services/ipd.services";
 import { ArrowLeft, Printer } from "lucide-react";
+import { formatDate, formatDateTime } from "../utils/dateUtils";
 
 export default function ViewIpd() {
   const navigate = useNavigate();
@@ -39,27 +40,14 @@ export default function ViewIpd() {
   };
 
   /* ---------------- Date Helpers ---------------- */
-  const formatDate = (date) => {
+  const formatDateLocal = (date) => {
     if (!date) return "-";
-    return new Date(date).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
+    return formatDate(date);
   };
 
-  const formatDateTime = (dateString) => {
+  const formatDateTimeLocal = (dateString) => {
     if (!dateString) return "-";
-    const date = new Date(dateString);
-    return isNaN(date)
-      ? dateString
-      : date.toLocaleString("en-IN", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        });
+    return formatDateTime(dateString);
   };
 
   /* ---------------- UI States ---------------- */

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getIpdById, updateIpd } from '../services/ipd.services';
+import { formatDateTime } from '../utils/dateUtils';
 
 const DischargePatient = () => {
   const { id } = useParams();
@@ -145,14 +146,7 @@ const DischargePatient = () => {
       return 'N/A';
     }
     
-    return date.toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    });
+    return formatDateTime(date);
   };
 
   const handleDateTimeChange = (e) => {

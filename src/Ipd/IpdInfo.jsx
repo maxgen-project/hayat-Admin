@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from "react";
+import { formatDateTime } from "../utils/dateUtils";
 import { Edit2, X, Check, Plus, Search, Phone } from "lucide-react";
 import { getIpdById, updateIpd } from "../services/ipd.services";
 import { getBeds, updateBed } from "../services/bed.services";
@@ -363,37 +364,20 @@ export default function IpdInfoUpdate({ id, navigate }) {
   // 🔹 FORMAT DATE
   const formatDate = (dateString) => {
     if (!dateString) return "";
-
     try {
       dateString = dateString.replace(/\s+/g, " ").trim();
-
       const match = dateString.match(
         /(\d{2})-(\d{2})-(\d{4}) (\d{2}):(\d{2}) (AM|PM)/i
       );
-
       if (match) {
         let [, day, month, year, hour, minute, period] = match;
-
         hour = parseInt(hour, 10);
         if (period.toUpperCase() === "PM" && hour !== 12) hour += 12;
         if (period.toUpperCase() === "AM" && hour === 12) hour = 0;
-
         const date = new Date(year, month - 1, day, hour, minute);
-
-        return date.toLocaleString("en-IN", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        });
+        return formatDateTime(date);
       }
-
-      const date = new Date(dateString);
-      return isNaN(date)
-        ? dateString
-        : date.toLocaleString("en-IN");
-
+      return formatDateTime(dateString);
     } catch (error) {
       return dateString;
     }

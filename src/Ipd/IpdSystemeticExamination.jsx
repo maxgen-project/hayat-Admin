@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { getIpdById, updateIpd, updateSystemeticExamination, deleteSystemeticExamination } from "../services/ipd.services";
 import { Trash2, Edit2, X, Check, Plus } from "lucide-react";
 import AccessRestrictedModal from "../components/AccessRestrictedModal";
+import { formatDateTime } from "../utils/dateUtils";
 
 // Default findings pre-filled into the Add form — still fully editable,
 // and whatever is in these fields at the time of Add is what gets saved
@@ -66,13 +67,7 @@ export default function SystemeticExaminationUpdate({ id }) {
         ...exam,
         index: index,
         formatted_date: exam.date_time 
-          ? new Date(exam.date_time).toLocaleString('en-IN', {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit'
-            })
+          ? formatDateTime(exam.date_time)
           : 'No date'
       }));
       

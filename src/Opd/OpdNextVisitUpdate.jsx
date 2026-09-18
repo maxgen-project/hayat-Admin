@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Plus, Trash2, CalendarDays } from "lucide-react";
 import { getOpdById, updateOpd, deleteOpdNextVisit } from "../services/opd.services";
+import { formatDateWithDay } from "../utils/dateUtils";
 
 export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
   const [loading, setLoading] = useState({});
@@ -53,7 +54,7 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
           date = new Date(year, month - 1, day, hours, minutes, seconds);
         } catch { return datetime; }
       }
-      return date.toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
+      return formatDateWithDay(date);
     } catch (error) { return datetime; }
   };
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { Plus, Trash2, ClipboardList } from "lucide-react";
-import { getOpdById, opinion, updateOpd, createOpinion, deleteOpdOpinion } from "../services/opd.services";
+import { getOpdById, opinion, updateOpd, createOpinion, deleteOpdOpinion, deleteMasterOpinion } from "../services/opd.services";
 
 export default function OpdAdviceUpdate({ id, data = [], onUpdate }) {
   const [opinionList, setOpinionList] = useState(() => {
@@ -53,6 +53,29 @@ export default function OpdAdviceUpdate({ id, data = [], onUpdate }) {
 
   const selectOpinion = (op) => {
     setForm({ ...form, opinion_name: op.opinion_name, opinion_id: op.id }); setShowDropdown(false); setAdviceHighlightIndex(-1);
+  };
+
+  const handleDeleteMasterSuggestion = async (e, op) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    if (!window.confirm(`Are you sure you want to delete "${op.opinion_name}" from suggestions?`)) {
+      return;
+    }
+
+    try {
+      if (op.id) {
+        await deleteMasterOpinion(op.id);
+      }
+
+      setSearchResults(prev => prev.filter(o => o.id !== op.id && o.opinion_name !== op.opinion_name));
+      const updatedList = opinionList.filter(o => o.id !== op.id && o.opinion_name !== op.opinion_name);
+      setOpinionList(updatedList);
+      localStorage.setItem("master_opinion", JSON.stringify(updatedList));
+    } catch (error) {
+      console.error("Error deleting advice suggestion:", error);
+      alert("Failed to delete advice suggestion.");
+    }
   };
 
   const handleAdviceKeyDown = (e) => {
@@ -158,12 +181,24 @@ export default function OpdAdviceUpdate({ id, data = [], onUpdate }) {
               <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                 {searchResults.map((o, index) => (
                   <div
-                    key={o.id}
+                    key={o.id || index}
                     onMouseDown={() => selectOpinion(o)}
                     onMouseEnter={() => setAdviceHighlightIndex(index)}
-                    className={`px-2 py-0.5 cursor-pointer ${adviceHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2 py-1 cursor-pointer flex items-center justify-between group ${adviceHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-[11px]">{o.opinion_name}</div>
+                    <div className="font-medium text-[11px] truncate flex-1">{o.opinion_name}</div>
+                    <button
+                      type="button"
+                      title="Delete suggestion"
+                      onMouseDown={(e) => handleDeleteMasterSuggestion(e, o)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      className="p-0.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors ml-2 shrink-0"
+                    >
+                      <Trash2 size={12} />
+                    </button>
                   </div>
                 ))}
               </div>

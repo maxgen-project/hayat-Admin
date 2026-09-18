@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { formatDateTime } from "../utils/dateUtils";
 import { X, Check, Trash2, Printer } from "lucide-react";
 import { getOpdById, updateOpd } from "../services/opd.services";
 import { getServices, createService } from "../services/service.services";
@@ -255,8 +256,7 @@ export default function OpdFooterSummary({ id, localOpd }) {
 
   const formatDate = (dateString) => {
     if (!dateString) return "";
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return formatDateTime(dateString);
   };
 
   if (!opd) return null;

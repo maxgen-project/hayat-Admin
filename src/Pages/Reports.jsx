@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { FileText, Download, Plus, Loader2, RefreshCw, AlertTriangle, CheckCircle2, Calendar, Filter, XCircle, FileSpreadsheet, Database } from "lucide-react";
 import { handleFitnessPrint } from "../utils/fitnessPrint";
+import { formatDate as formatDateUtil } from "../utils/dateUtils";
 import { getDoctors } from "../services/doctor.services";
 import { getOpds } from "../services/opd.services";
 import { getIpds } from "../services/ipd.services";
@@ -1168,7 +1169,7 @@ const getColumnsForType = (type) => {
       { header: "Admission Date & Time", get: (r) => {
         if (!r?.datetime_admission) return "";
         const d = parseDateString(r.datetime_admission);
-        return !d ? r.datetime_admission : `${d.toLocaleDateString("en-IN")} ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+        return !d ? r.datetime_admission : `${formatDateUtil(d)} ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
       }},
       { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
       { header: "Mobile", get: (r) => {

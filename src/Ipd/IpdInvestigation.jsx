@@ -8,6 +8,7 @@ import {
 } from '../services/ipd.services';
 import IpdPatientInfo from './IpdCommonInfo';
 import AccessRestrictedModal from '../components/AccessRestrictedModal';
+import { formatDate } from '../utils/dateUtils';
 
 const InvestigationChartTable = () => {
   const { id } = useParams();
@@ -257,7 +258,7 @@ const InvestigationChartTable = () => {
           month: 'short', 
           year: 'numeric'
         };
-        const formattedDate = date.toLocaleDateString('en-GB', options);
+        const formattedDate = formatDate(date);
         
         if (parts.length > 1) {
           const timeOptions = { 

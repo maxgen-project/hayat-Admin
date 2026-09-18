@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { Trash2, Edit2, X, Check, Plus } from "lucide-react";
 import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { getIpdById, medicine, updateIpd, createMedicine, deleteIpddMedicine, updateIpdMedicine } from "../services/ipd.services";
+import { formatDate } from "../utils/dateUtils";
 
 export default function IpdTreatmentUpdate({ id }) {
   const [flattenedTreatments, setFlattenedTreatments] = useState([]);
@@ -76,7 +77,7 @@ export default function IpdTreatmentUpdate({ id }) {
             medicine_name: mName,
             dosage: treatment.dosage,
             datetime: dateEntry.datetime,
-            formatted_date: dateObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+            formatted_date: formatDate(dateObj),
             formatted_time: dateObj.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
             intake_type: treatment.intake_type || ""
           });
@@ -281,7 +282,7 @@ export default function IpdTreatmentUpdate({ id }) {
               <tr className="bg-blue-50/30 border-b-2 border-blue-100">
                 <td className="px-4 py-3 text-sm font-bold text-blue-600">NEW</td>
                 <td className="px-4 py-3 text-xs text-gray-500 font-bold">
-                  {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} • Just Now
+                  {formatDate(new Date())} • Just Now
                 </td>
                 <td className="px-4 py-3 relative">
                   <input

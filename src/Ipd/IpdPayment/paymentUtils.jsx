@@ -1,4 +1,5 @@
 // Utility functions for payment management
+import { formatDateTime as formatDateTimeUtil } from '../../utils/dateUtils';
 
 export const formatCurrency = (amount) => {
   return new Intl.NumberFormat('en-IN', {
@@ -11,17 +12,8 @@ export const formatCurrency = (amount) => {
 
 export const formatDateTime = (dateTimeString) => {
   if (!dateTimeString) return '-';
-  
   try {
-    const date = new Date(dateTimeString);
-    return date.toLocaleString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    });
+    return formatDateTimeUtil(dateTimeString);
   } catch (error) {
     return dateTimeString;
   }

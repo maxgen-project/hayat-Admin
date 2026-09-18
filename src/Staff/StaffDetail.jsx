@@ -7,6 +7,7 @@ import {
   Printer, Edit
 } from "lucide-react";
 import { getStaffById } from "../services/staff.services";
+import { formatDate } from "../utils/dateUtils";
 
 export default function StaffView() {
   const { staffId } = useParams();
@@ -32,14 +33,9 @@ export default function StaffView() {
     }
   };
 
-  const formatDate = (dateString) => {
+  const formatDateDisplay = (dateString) => {
     if (!dateString) return "Not specified";
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    });
+    return formatDate(dateString);
   };
 
   const calculateAge = (dob) => {

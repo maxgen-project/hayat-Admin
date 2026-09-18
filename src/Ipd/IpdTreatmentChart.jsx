@@ -8,6 +8,7 @@ import {
   medicine,
   createMedicine
 } from '../services/ipd.services';
+import { formatDate } from '../utils/dateUtils';
 import IpdPatientInfo from './IpdCommonInfo';
 
 const TreatmentChartTable = () => {
@@ -516,7 +517,7 @@ const TreatmentChartTable = () => {
           month: '2-digit', 
           year: 'numeric'
         };
-        return date.toLocaleDateString('en-GB', options).replace(/\//g, '-');
+        return formatDate(new Date(`${year}-${month}-${day}`));
       }
     } catch (error) {
       console.error('Error formatting date for display:', error);

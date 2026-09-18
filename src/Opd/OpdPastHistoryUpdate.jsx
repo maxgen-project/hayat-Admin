@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { pastHistory, createPastHistory, deleteOpdPastHistory } from "../services/opd.services";
+import { pastHistory, createPastHistory, deleteOpdPastHistory, deleteMasterPastHistory } from "../services/opd.services";
 import { Plus, Trash2, History } from "lucide-react";
 
 export default function OpdPastHistoryUpdate({ id, data, onUpdate }) {
@@ -59,6 +59,29 @@ export default function OpdPastHistoryUpdate({ id, data, onUpdate }) {
     setShowDropdown(false);
     setSearchResults([]);
     setHistoryHighlightIndex(-1);
+  };
+
+  const handleDeleteMasterSuggestion = async (e, historyItem) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    if (!window.confirm(`Are you sure you want to delete "${historyItem.name}" from suggestions?`)) {
+      return;
+    }
+
+    try {
+      if (historyItem.id) {
+        await deleteMasterPastHistory(historyItem.id);
+      }
+
+      setSearchResults(prev => prev.filter(ph => ph.id !== historyItem.id && ph.name !== historyItem.name));
+      const updatedList = pastHistoryList.filter(ph => ph.id !== historyItem.id && ph.name !== historyItem.name);
+      setPastHistoryList(updatedList);
+      localStorage.setItem("master_past_history", JSON.stringify(updatedList));
+    } catch (error) {
+      console.error("Error deleting past history suggestion:", error);
+      alert("Failed to delete past history suggestion.");
+    }
   };
 
   const findOrCreatePastHistory = async (name) => {
@@ -180,12 +203,24 @@ export default function OpdPastHistoryUpdate({ id, data, onUpdate }) {
               <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-60 overflow-auto">
                 {searchResults.map((ph, index) => (
                   <div
-                    key={ph.id}
+                    key={ph.id || index}
                     onMouseDown={() => selectPastHistory(ph)}
                     onMouseEnter={() => setHistoryHighlightIndex(index)}
-                    className={`px-2 py-0.5 cursor-pointer ${historyHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2 py-1 cursor-pointer flex items-center justify-between group ${historyHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-[11px]">{ph.name}</div>
+                    <div className="font-medium text-[11px] truncate flex-1">{ph.name}</div>
+                    <button
+                      type="button"
+                      title="Delete suggestion"
+                      onMouseDown={(e) => handleDeleteMasterSuggestion(e, ph)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      className="p-0.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors ml-2 shrink-0"
+                    >
+                      <Trash2 size={12} />
+                    </button>
                   </div>
                 ))}
               </div>

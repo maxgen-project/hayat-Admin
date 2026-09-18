@@ -113,6 +113,11 @@ export const createPastHistory = async (payload) => {
   return response.data;
 };
 
+export const deleteMasterPastHistory = async (id) => {
+  const response = await api.delete(`/past_history/${id}/`);
+  return response.data;
+};
+
 // export const deleteOpdPastHistory = async (opdId, index) => {
 //   const response = await api.delete(`/opd_update/${opdId}/past_history/${index}/`);
 //   return response.data;
@@ -263,6 +268,11 @@ export const createOpinion = async (payload) => {
   return response.data;
 };
 
+export const deleteMasterOpinion = async (id) => {
+  const response = await api.delete(`/opinion/${id}/`);
+  return response.data;
+};
+
 export const updateOpdOpinion = async (opdId, index, payload) => {
   const response = await api.patch(`/opd_update/${opdId}/adviced/${index}/`, payload);
   return response.data;
@@ -305,6 +315,11 @@ export const diet = async () => {
 
 export const createDiet = async (payload) => {
   const response = await api.post(`/diet/`, payload);
+  return response.data;
+};
+
+export const deleteMasterDiet = async (id) => {
+  const response = await api.delete(`/diet/${id}/`);
   return response.data;
 };
 

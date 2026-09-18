@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { getStaff } from '../../services/staff.services';
 import { Trash2 } from 'lucide-react';
+import { formatDateTime } from '../../utils/dateUtils';
 
 const AdditionalFieldsSection = ({ 
   formData, 
@@ -98,14 +99,7 @@ const AdditionalFieldsSection = ({
         date = new Date(datetime);
       }
 
-      return date.toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-      });
+      return formatDateTime(date);
     } catch (error) {
       return datetime;
     }

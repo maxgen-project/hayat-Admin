@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatCurrency, getStatusBadgeClass } from './paymentUtils';
+import { todayFormatted } from '../../utils/dateUtils';
 
 const PaymentSummary = ({ 
   paymentDetails, 
@@ -77,7 +78,7 @@ const PaymentSummary = ({
         </div>
         
         <div className="text-sm text-slate-600">
-          Last Updated: {new Date().toLocaleDateString('en-IN')}
+          Last Updated: {todayFormatted()}
         </div>
       </div>
     </div>

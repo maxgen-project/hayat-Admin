@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
+import { formatDate, formatDateTime, formatDateWithDay } from "../utils/dateUtils";
 import {
   getOpdById,
   opdVisitById,
@@ -56,7 +57,7 @@ const formatNextVisitDate = (datetimeStr) => {
       const dayName = days[dateObj.getDay()];
       const d = String(day).padStart(2, "0");
       const m = String(month).padStart(2, "0");
-      return `${d}/${m}/${year}, ${dayName}`;
+      return `${d}-${m}-${year}, ${dayName}`;
     }
   }
 
@@ -66,7 +67,7 @@ const formatNextVisitDate = (datetimeStr) => {
     const d = String(fallbackObj.getDate()).padStart(2, "0");
     const m = String(fallbackObj.getMonth() + 1).padStart(2, "0");
     const y = fallbackObj.getFullYear();
-    return `${d}/${m}/${y}, ${dayName}`;
+    return `${d}-${m}-${y}, ${dayName}`;
   }
 
   return datePart;
@@ -132,13 +133,17 @@ const OpdPrescription = () => {
 
         // 3. Merge: patient demographics from OPD + medical data strictly from visit (if present)
         if (visitData) {
-          let visitDateStr = opdData.date;
+          let visitDateStr = formatDate(opdData.date || "");
           let visitTimeStr = opdData.time;
           if (visitData.datetime) {
             const dt = new Date(visitData.datetime);
             if (!isNaN(dt.getTime())) {
-              visitDateStr = dt.toLocaleDateString("en-GB");
-              visitTimeStr = dt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+              visitDateStr = formatDate(dt);
+              let hours = dt.getHours();
+              const minutes = String(dt.getMinutes()).padStart(2, "0");
+              const period = hours >= 12 ? "PM" : "AM";
+              hours = hours % 12 || 12;
+              visitTimeStr = `${String(hours).padStart(2, "0")}:${minutes} ${period}`;
             }
           }
 
@@ -174,7 +179,7 @@ const OpdPrescription = () => {
             gender: opdData.gender,
             address: opdData.address,
             mobile_no: opdData.mobile_no,
-            date: opdData.date,
+            date: formatDate(opdData.date || ""),
             time: opdData.time,
 
             chief_complaints: opdData.chief_complaints || [],
@@ -222,15 +227,7 @@ const OpdPrescription = () => {
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
   };
-  const currentDateTime = new Date().toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
-  });
+  const currentDateTime = formatDateTime(new Date());
 
   return (
     <div className="max-w-4xl mx-auto p-4 bg-gray-50 min-h-screen font-sans text-gray-800 print:bg-white print:p-0 print:m-0">

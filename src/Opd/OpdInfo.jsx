@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, Fragment } from "react";
+import { formatDateTime } from "../utils/dateUtils";
 import { ChevronUp, ChevronDown, Edit2, X, Check, Search, Calendar, Activity, Plus, Phone, User, FolderPlus } from "lucide-react";
 import { getOpdById, updateOpd, opdVisitById } from "../services/opd.services";
 import { getServices, createService } from "../services/service.services";
@@ -337,14 +338,7 @@ export default function OpdInfoUpdate({ id, navigate }) {
   // 🔹 FORMAT DATE
   const formatDate = (dateString) => {
     if (!dateString) return "";
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatDateTime(dateString);
   };
 
   return (

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { Trash2, Plus, Check } from "lucide-react";
-import { getOpdById, diet, updateOpd, createDiet } from "../services/opd.services";
+import { getOpdById, diet, updateOpd, createDiet, deleteMasterDiet } from "../services/opd.services";
 
 export default function OpdDietUpdate({ id, data = [], onUpdate }) {
   const [dietList, setDietList] = useState([]);
@@ -34,6 +34,28 @@ export default function OpdDietUpdate({ id, data = [], onUpdate }) {
 
   const selectDiet = (dt) => {
     setForm({ ...form, diet_name: dt.name, diet_id: dt.id }); setShowDropdown(false); setDietHighlightIndex(-1);
+  };
+
+  const handleDeleteMasterSuggestion = async (e, dt) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    if (!window.confirm(`Are you sure you want to delete "${dt.name}" from suggestions?`)) {
+      return;
+    }
+
+    try {
+      if (dt.id) {
+        await deleteMasterDiet(dt.id);
+      }
+
+      setSearchResults(prev => prev.filter(d => d.id !== dt.id && d.name !== dt.name));
+      const updatedList = dietList.filter(d => d.id !== dt.id && d.name !== dt.name);
+      setDietList(updatedList);
+    } catch (error) {
+      console.error("Error deleting diet suggestion:", error);
+      alert("Failed to delete diet suggestion.");
+    }
   };
 
   const handleDietKeyDown = (e) => {
@@ -132,12 +154,24 @@ export default function OpdDietUpdate({ id, data = [], onUpdate }) {
               <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                 {searchResults.map((d, index) => (
                   <div
-                    key={d.id}
+                    key={d.id || index}
                     onMouseDown={() => selectDiet(d)}
                     onMouseEnter={() => setDietHighlightIndex(index)}
-                    className={`px-2 py-0.5 cursor-pointer ${dietHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2 py-1 cursor-pointer flex items-center justify-between group ${dietHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                   >
-                    <div className="font-medium text-[11px]">{d.name}</div>
+                    <div className="font-medium text-[11px] truncate flex-1">{d.name}</div>
+                    <button
+                      type="button"
+                      title="Delete suggestion"
+                      onMouseDown={(e) => handleDeleteMasterSuggestion(e, d)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      className="p-0.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors ml-2 shrink-0"
+                    >
+                      <Trash2 size={12} />
+                    </button>
                   </div>
                 ))}
               </div>
