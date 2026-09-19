@@ -17,6 +17,7 @@ export default function AddOpd() {
   });
   const [serviceSuggestions, setServiceSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [activeServiceSuggestionIndex, setActiveServiceSuggestionIndex] = useState(-1);
 
   // Field-level validation errors
   const [fieldErrors, setFieldErrors] = useState({
@@ -42,8 +43,8 @@ export default function AddOpd() {
     const pad = (n) => String(n).padStart(2, "0");
 
     return (
-        `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-        `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+      `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+      `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
     );
   };
 
@@ -113,7 +114,8 @@ export default function AddOpd() {
   const handleServiceNameChange = (e) => {
     const value = e.target.value;
     setNewService(prev => ({ ...prev, name: value }));
-    
+    setActiveServiceSuggestionIndex(-1);
+
     if (value.trim() === "") {
       setServiceSuggestions([]);
       setShowSuggestions(false);
@@ -127,6 +129,30 @@ export default function AddOpd() {
     setShowSuggestions(true);
   };
 
+  const handleServiceNameKeyDown = (e) => {
+    if (!showSuggestions || serviceSuggestions.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveServiceSuggestionIndex((prev) =>
+        prev < serviceSuggestions.length - 1 ? prev + 1 : prev
+      );
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveServiceSuggestionIndex((prev) => (prev > 0 ? prev - 1 : -1));
+    } else if (e.key === "Enter") {
+      if (
+        activeServiceSuggestionIndex >= 0 &&
+        activeServiceSuggestionIndex < serviceSuggestions.length
+      ) {
+        e.preventDefault();
+        handleServiceSelect(serviceSuggestions[activeServiceSuggestionIndex]);
+      }
+    } else if (e.key === "Escape") {
+      setShowSuggestions(false);
+    }
+  };
+
   const handleServiceChargeChange = (e) => {
     const value = e.target.value;
     setNewService(prev => ({ ...prev, charge: value }));
@@ -137,6 +163,7 @@ export default function AddOpd() {
       name: service.service_name,
       charge: service.service_price.toString()
     });
+    setActiveServiceSuggestionIndex(-1);
     setShowSuggestions(false);
   };
 
@@ -150,7 +177,7 @@ export default function AddOpd() {
 
     try {
       // Check if service already exists
-      const existingService = services.find(s => 
+      const existingService = services.find(s =>
         s.service_name.toLowerCase() === newService.name.toLowerCase().trim()
       );
 
@@ -181,20 +208,20 @@ export default function AddOpd() {
           total: charge
         };
         setSelectedServices([...selectedServices, serviceWithAmount]);
-        
+
         // Reset form
         setNewService({
           name: "",
           charge: ""
         });
-        
+
         if (!existingService) {
           alert("New service created and added!");
         }
       } else {
         alert("Service already added");
       }
-      
+
       setShowSuggestions(false);
     } catch (err) {
       console.error("Failed to add service", err);
@@ -404,11 +431,10 @@ export default function AddOpd() {
                   onChange={handleChange}
                   onBlur={handleFieldBlur}
                   placeholder="Mobile *"
-                  className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent ${
-                    fieldErrors.mobile_no
-                      ? "border-red-400 focus:ring-red-400"
-                      : "border-gray-300 focus:ring-indigo-500"
-                  }`}
+                  className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent ${fieldErrors.mobile_no
+                    ? "border-red-400 focus:ring-red-400"
+                    : "border-gray-300 focus:ring-indigo-500"
+                    }`}
                   inputMode="tel"
                   autoComplete="tel"
                 />
@@ -450,89 +476,94 @@ export default function AddOpd() {
             </div>
 
             {/* Doctor Selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Doctor *
-                </label>
-                <select
-                  name="doctor_id"
-                  value={form.doctor_id}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-700"
-                >
-                  <option value="">Select Doctor *</option>
-                  {doctors.map((doc) => (
-                    <option key={doc.id} value={doc.id}>
-                      {doc.doctor_name} (
-                      {doc.specialization_id?.specialization_name})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Doctor *
+              </label>
+              <select
+                name="doctor_id"
+                value={form.doctor_id}
+                onChange={handleChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-700"
+              >
+                <option value="">Select Doctor *</option>
+                {doctors.map((doc) => (
+                  <option key={doc.id} value={doc.id}>
+                    {doc.doctor_name} (
+                    {doc.specialization_id?.specialization_name})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              {/* Services Input */}
-              <div className="relative">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Services *
-                </label>
-                <div className="flex gap-3">
-                  {/* Service Name Input with Suggestions */}
-                  <div className="flex-1 relative">
-                    <label className="text-sm font-medium text-gray-700">Service Name</label>
-                    <input
-                      type="text"
-                      value={newService.name}
-                      onChange={handleServiceNameChange}
-                      placeholder="Service name..."
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                    />
-                    {showSuggestions && serviceSuggestions.length > 0 && (
-                      <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                        {serviceSuggestions.map(service => (
-                          <div
-                            key={service.id}
-                            onClick={() => handleServiceSelect(service)}
-                            className="px-4 py-3 hover:bg-gray-100 cursor-pointer border-b border-gray-100 last:border-b-0"
-                          >
-                            <div className="font-medium">{service.service_name}</div>
-                            <div className="text-sm text-gray-600">
-                              Price: ₹{service.service_price}
-                            </div>
+            {/* Services Input */}
+            <div className="relative">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Services *
+              </label>
+              <div className="flex gap-3">
+                {/* Service Name Input with Suggestions */}
+                <div className="flex-1 relative">
+                  <label className="text-sm font-medium text-gray-700">Service Name</label>
+                  <input
+                    type="text"
+                    value={newService.name}
+                    onChange={handleServiceNameChange}
+                    onKeyDown={handleServiceNameKeyDown}
+                    placeholder="Service name..."
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  />
+                  {showSuggestions && serviceSuggestions.length > 0 && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                      {serviceSuggestions.map((service, index) => (
+                        <div
+                          key={service.id}
+                          onClick={() => handleServiceSelect(service)}
+                          onMouseEnter={() => setActiveServiceSuggestionIndex(index)}
+                          className={`px-4 py-3 cursor-pointer border-b border-gray-100 last:border-b-0 ${
+                            index === activeServiceSuggestionIndex
+                              ? "bg-indigo-50 text-indigo-900 font-semibold"
+                              : "hover:bg-gray-100"
+                          }`}
+                        >
+                          <div className="font-medium">{service.service_name}</div>
+                          <div className="text-sm text-gray-600">
+                            Price: ₹{service.service_price}
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  {/* Service Charge Input */}
-                  <div className="w-50">
-                    <label className="text-sm font-medium text-gray-700">Service Price</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={newService.charge}
-                      onChange={handleServiceChargeChange}
-                      placeholder="Charge ₹"
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                    />
-                  </div>
-                  {/* Add Service Button */}
-                  <div className="w-36">
-                    <br></br>
-                    <button
-                      type="button"
-                      onClick={handleAddService}
-                      className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
-                    >
-                      Add Service
-                    </button>
-                  </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <p className="text-sm text-gray-500 mt-1">
-                  Type service name (suggestions will appear) and enter charge
-                </p>
+                {/* Service Charge Input */}
+                <div className="w-50">
+                  <label className="text-sm font-medium text-gray-700">Service Price</label>
+                  <input
+                    type="number"
+
+                    value={newService.charge}
+                    readOnly
+                    placeholder="Charge ₹"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed focus:outline-none"
+                  />
+                </div>
+                {/* Add Service Button */}
+                <div className="w-36">
+                  <br></br>
+                  <button
+                    type="button"
+                    onClick={handleAddService}
+                    className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
+                  >
+                    Add Service
+                  </button>
+                </div>
               </div>
-              
+              <p className="text-sm text-gray-500 mt-1">
+                Type service name (suggestions will appear) and enter charge
+              </p>
+            </div>
+
 
             {/* Selected Services Table */}
             {selectedServices.length > 0 && (
@@ -540,7 +571,7 @@ export default function AddOpd() {
                 <h3 className="text-lg font-semibold text-gray-700 mb-4">
                   Selected Services ({selectedServices.length})
                 </h3>
-                
+
                 <div className="overflow-x-auto border rounded-lg">
                   <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">

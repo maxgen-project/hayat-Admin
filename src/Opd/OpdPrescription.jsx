@@ -581,7 +581,7 @@ const OpdPrescription = () => {
             <div className="keep-together space-y-1.5 mt-3 mb-4">
               {Boolean(adviceText) && (
                 <div className="flex items-baseline gap-2">
-                  <h4 className="section-label whitespace-nowrap">ADVICE / OPINION:</h4>
+                  <h4 className="section-label whitespace-nowrap">ADVICE :</h4>
                   <div className="data-text font-medium">{adviceText}</div>
                 </div>
               )}
@@ -613,7 +613,7 @@ const OpdPrescription = () => {
         {/* 5. FOOTER / SIGNATURE — pinned to the bottom of the page */}
         <div className="mt-auto flex justify-end items-end w-full pt-4">
           <div className="text-right">
-            <div className="inline-block border-t border-black pt-1 text-center">
+            <div className="inline-block text-center">
               <p className="section-label">DOCTOR SIGNATURE</p>
             </div>
             <p className="text-[10px] text-gray-500 mt-0.5">
