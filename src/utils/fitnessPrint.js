@@ -1,4 +1,5 @@
 // src/utils/fitnessPrint.js
+import { formatDate } from "./dateUtils";
 
 const PRINT_STYLES = `
   @page { 
@@ -119,7 +120,7 @@ const generatePrintContent = (data) => {
               </tr>
               <tr>
                 <td colspan="3" class="font-bold uppercase no-right-border">REFERRING DOCTOR/HOSPITAL: <span class="font-bold">${(data.referrer || "")}</span></td>
-                <td class="uppercase font-bold no-left-border">Date: <span class="font-bold">${data.date || ""}</span></td>
+                <td class="uppercase font-bold no-left-border">Date: <span class="font-bold">${formatDate(data.date)}</span></td>
               </tr>
               <tr>
                 <td colspan="3" class="uppercase font-bold no-right-border">PATIENT'S NAME: <span class="font-bold">${(data.patient_name || "")}</span></td>

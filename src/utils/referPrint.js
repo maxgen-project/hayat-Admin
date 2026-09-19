@@ -1,4 +1,5 @@
 // src/utils/referPrint.js
+import { formatDate } from "./dateUtils";
 // Design matched 1:1 to the APK-generated PDF theme (same as medicalPrint.js / deathPrint.js / birthPrint.js).
 // Plain black text, no teal/indigo highlights, no colored section headings.
 
@@ -135,7 +136,7 @@ const generatePrintContent = (data) => {
             <!-- Date Row -->
             <div class="date-row">
               <span>Date: </span>
-              <span style="margin-left:4pt;">${data.date || ""}</span>
+              <span style="margin-left:4pt;">${formatDate(data.date)}</span>
             </div>
 
             <div class="gap-12"></div>

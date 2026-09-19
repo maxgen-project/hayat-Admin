@@ -1,4 +1,5 @@
 // src/utils/medicalPrint.js
+import { formatDate } from "./dateUtils";
 // Design matched 1:1 to the APK-generated PDF (buildMedicalCertificatePdf).
 // Plain black text, no teal/color highlights, no "Patient Details" heading,
 // NAME/AGE-GENDER stacked, doctor block plain - same as the certificate view page.
@@ -140,7 +141,7 @@ const generatePrintContent = (data) => {
             <!-- Date Row -->
             <div class="date-row">
               <span>Date: </span>
-              <span style="margin-left:4pt;">${data.date || ""}</span>
+              <span style="margin-left:4pt;">${formatDate(data.date)}</span>
             </div>
 
             <div class="gap-12"></div>
@@ -179,12 +180,12 @@ const generatePrintContent = (data) => {
             <div class="gap-8"></div>
 
             <p class="body-text">
-              He/She was treated on ${data.treatment_basis || ""} at our hospital from ${data.treatment_from || ""} to ${data.treatment_to || ""}.
+              He/She was treated on ${data.treatment_basis || ""} at our hospital from ${formatDate(data.treatment_from)} to ${formatDate(data.treatment_to)}.
             </p>
             <div class="gap-8"></div>
 
             <p class="body-text">
-              The patient has been advised to take medical rest for ${data.rest_for || ""}, from ${data.rest_from || ""} to ${data.rest_to || ""}, for proper recovery.
+              The patient has been advised to take medical rest for ${data.rest_for || ""}, from ${formatDate(data.rest_from)} to ${formatDate(data.rest_to)}, for proper recovery.
             </p>
             <div class="gap-8"></div>
 

@@ -54,6 +54,10 @@ export default function Staff() {
   const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
 
+  const userRole = (localStorage.getItem("role") || "").toLowerCase().trim();
+  const isSuperOrSubAdmin = ["superadmin", "subadmin", "super_admin", "sub_admin", "super admin", "sub admin", "admin"].includes(userRole);
+  const showActionsColumn = typeFilter !== "Discharge" || isSuperOrSubAdmin;
+
   /* ------------------ Fetch data ------------------ */
   useEffect(() => {
     fetchDoctors();
@@ -234,13 +238,16 @@ useEffect(() => {
       color: "bg-red-600 hover:bg-red-700",
       onClick: () => handleDelete(scalpItem)
     },
-  ].filter(btn => !(localStorage.getItem("role") === "accountant" && btn.label === "Delete"));
+  ].filter(btn => {
+    if (btn.label === "Readmit" && !isSuperOrSubAdmin) return false;
+    if (btn.label === "Delete" && ["accountant", "lab"].includes(userRole)) return false;
+    return true;
+  });
 
   const handleDischargeClick = async(scalpItem) => {
     // ✅ READMIT (NO MODAL)
     if (scalpItem.discharge_status !== "Admitted") {
-      const userRole = localStorage.getItem("role");
-      if (["accountant", "lab"].includes(userRole)) {
+      if (!isSuperOrSubAdmin) {
         setIsAccessModalOpen(true);
         return;
       }
@@ -321,6 +328,10 @@ useEffect(() => {
   };
 
  const handleReceivedUpdate = async (item, value) => {
+    if (!isSuperOrSubAdmin) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     let res = await updateScalp(extractId(item), { is_received: value });
     console.log("Received update response:", res);
     fetchScalps(currentPage, debouncedSearch, typeFilter);
@@ -712,28 +723,30 @@ useEffect(() => {
                     ) 
                   }
                   {
-                    typeFilter=="Discharge" && (
+                    typeFilter === "Discharge" && isSuperOrSubAdmin && (
                       <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                         Recieved
                       </th>
                     )
                   }
-                  <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Actions
-                  </th>
+                  {showActionsColumn && (
+                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  )}
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-gray-100">
                 {loading ? (
                   <tr>
-                    <td colSpan="8" className="py-12 text-center text-gray-500">
+                    <td colSpan={7 + (typeFilter === "Discharge" ? 1 : 0) + (typeFilter === "Discharge" && isSuperOrSubAdmin ? 1 : 0) + (showActionsColumn ? 1 : 0)} className="py-12 text-center text-gray-500">
                       Loading...
                     </td>
                   </tr>
               ) : scalp.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="py-12 text-center text-gray-500">
+                    <td colSpan={7 + (typeFilter === "Discharge" ? 1 : 0) + (typeFilter === "Discharge" && isSuperOrSubAdmin ? 1 : 0) + (showActionsColumn ? 1 : 0)} className="py-12 text-center text-gray-500">
                       No Scalp found
                     </td>
                   </tr>
@@ -785,7 +798,7 @@ useEffect(() => {
                         )
                       }
                       {
-                        typeFilter === "Discharge" && (
+                        typeFilter === "Discharge" && isSuperOrSubAdmin && (
                           <td className="px-4 py-4">
                             <button
                               onClick={() =>
@@ -810,23 +823,25 @@ useEffect(() => {
                           </td>
                         )
                       }
-                      <td className="px-4 py-4">
-                        <div className="flex gap-2">
-                          {actionButtons(scalpItem).map((btn, i) => {
-                            const Icon = btn.icon;
-                            return (
-                              <button
-                                key={i}
-                                onClick={btn.onClick}
-                                className={`${btn.color} text-white p-2 rounded-lg shadow-sm transition-all duration-200 flex items-center justify-center hover:shadow-md`}
-                                title={btn.label}
-                              >
-                                {btn.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </td>
+                      {showActionsColumn && (
+                        <td className="px-4 py-4">
+                          <div className="flex gap-2">
+                            {actionButtons(scalpItem).map((btn, i) => {
+                              const Icon = btn.icon;
+                              return (
+                                <button
+                                  key={i}
+                                  onClick={btn.onClick}
+                                  className={`${btn.color} text-white p-2 rounded-lg shadow-sm transition-all duration-200 flex items-center justify-center hover:shadow-md`}
+                                  title={btn.label}
+                                >
+                                  {btn.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}

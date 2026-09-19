@@ -1,4 +1,5 @@
 // src/utils/expenditurePrint.js
+import { formatDate } from "./dateUtils";
 
 const PRINT_STYLES = `
   @page { 
@@ -88,7 +89,7 @@ const generatePrintContent = (data) => {
           <div class="certificate-card">
             
             <div class="text-right text-sm font-bold text-slate-800 mb-8">
-              Date: ${data.date}
+              Date: ${formatDate(data.date)}
             </div>
 
             <div class="text-center mb-10">

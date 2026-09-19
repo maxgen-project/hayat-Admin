@@ -1,4 +1,28 @@
 import { Calendar, Clock, User, Pill, StickyNote } from "lucide-react";
+import { formatDate, parseDate } from "../../utils/dateUtils";
+
+const formatRoundDate = (rawDate) => {
+  if (!rawDate) return "-";
+  const formatted = formatDate(rawDate);
+  return formatted ? formatted.replace(/-/g, "/") : String(rawDate).split("T")[0].split(" ")[0];
+};
+
+const formatRoundTime = (rawInput) => {
+  if (!rawInput) return "";
+  const d = parseDate(rawInput);
+  if (d) {
+    let hours = d.getHours();
+    const minutes = String(d.getMinutes()).padStart(2, "0");
+    const period = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12 || 12;
+    const hh = String(hours).padStart(2, "0");
+    return `${hh}:${minutes} ${period}`;
+  }
+  const str = String(rawInput).trim();
+  if (str.includes("T")) return str.split("T")[1]?.slice(0, 5) || "";
+  if (str.includes(" ")) return str.split(" ").slice(1).join(" ") || "";
+  return "";
+};
 
 const DailyRoundDetail = ({ round }) => {
   if (!round) return null;
@@ -18,12 +42,12 @@ const DailyRoundDetail = ({ round }) => {
             <div className="flex items-center gap-2 text-gray-600">
               <span className="flex items-center gap-1">
                 <Calendar size={14} />
-                {vitals.date_time ? vitals.date_time.split("T")[0] : (round.datetime?.split("T")[0] ?? "")}
+                {formatRoundDate(vitals.date_time || round.datetime)}
               </span>
               <span className="text-gray-300">•</span>
               <span className="flex items-center gap-1">
                 <Clock size={14} />
-                {vitals.date_time ? vitals.date_time.split("T")[1]?.slice(0, 5) : (round.datetime?.split("T")[1]?.slice(0, 5) ?? "")}
+                {formatRoundTime(vitals.date_time || round.datetime)}
               </span>
             </div>
           </div>

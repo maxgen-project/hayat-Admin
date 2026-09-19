@@ -1,27 +1,30 @@
 import { useEffect, useState } from "react";
 import { Eye, Trash2, ChevronLeft, ChevronRight, X, Edit, Baby, ArrowLeft, Printer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { getDischarge,updateDischarge } from "../../services/certificates.services";
+import { getDischarge, updateDischarge } from "../../services/certificates.services";
 import { handleDischargePrint } from "../../utils/dischargePrint";
+import AccessRestrictedModal from "../../components/AccessRestrictedModal";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
-
-
 
 export default function DischargeIpd() {
   const navigate = useNavigate();
 
   /* ------------------ State ------------------ */
-  const [dischargeIpd,setDischargeIpd] = useState([]);
+  const [dischargeIpd, setDischargeIpd] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [isAccessModalOpen, setIsAccessModalOpen] = useState(false);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const itemsPerPage = 8;
+
+  const userRole = (localStorage.getItem("role") || "").toLowerCase().trim();
+  const isSuperOrSubAdmin = ["superadmin", "subadmin", "super_admin", "sub_admin", "super admin", "sub admin", "admin"].includes(userRole);
 
  /* ------------------ Fetching ------------------ */
   // Debounce search input (wait 400ms after typing stops)
@@ -55,6 +58,10 @@ export default function DischargeIpd() {
   /* ------------------ Actions ------------------ */
 
  const handleDelete = async (item) => {
+    if (!isSuperOrSubAdmin) {
+      setIsAccessModalOpen(true);
+      return;
+    }
     const name = item.patient_name ? `Are you sure you want to delete ${item.patient_name}?` : item.sr_no ? `Are you sure you want to delete SR No ${item.sr_no}?` : 'Are you sure you want to delete this certificate?';
     if (!window.confirm(name)) return;
     try {
@@ -140,10 +147,12 @@ export default function DischargeIpd() {
                         <Edit size={14} />
                         Update
                       </button>
-                      {/* <button onClick={() => handleDelete(item)} className="bg-red-600 text-white p-2 rounded-lg flex items-center gap-1">
-                        <Trash2 size={14} />
-                        Delete
-                      </button> */}
+                      {isSuperOrSubAdmin && (
+                        <button onClick={() => handleDelete(item)} className="bg-red-600 hover:bg-red-700 text-white p-2 rounded-lg flex items-center gap-1 transition-colors" title="Delete">
+                          <Trash2 size={14} />
+                          Delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -160,6 +169,14 @@ export default function DischargeIpd() {
             <button disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)} className="p-2 rounded-lg border bg-white hover:bg-gray-50 disabled:opacity-40"><ChevronRight size={20} /></button>
           </div>
         )}
+
+        {/* Access Restricted Modal */}
+        <AccessRestrictedModal
+          isOpen={isAccessModalOpen}
+          onClose={() => setIsAccessModalOpen(false)}
+          title="Access Restricted"
+          message="Only Super Admin and Sub Admin have permission to delete discharge certificates."
+        />
 
       </div>
     </div>

@@ -99,7 +99,7 @@ const PRINT_STYLES = `
 const onlyDate = (dateStr) => {
   if (!dateStr) return "N/A";
   const d = new Date(dateStr);
-  return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 };
 
 const onlyTime = (dateStr) => {
@@ -128,7 +128,7 @@ const formatNextVisit = (nextVisitStr, dischargeDateStr) => {
   
   const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const dayName = daysOfWeek[nvDate.getDay()];
-  const formattedDate = `${String(nvDate.getDate()).padStart(2, '0')}-${String(nvDate.getMonth() + 1).padStart(2, '0')}-${nvDate.getFullYear()}, ${dayName}`;
+  const formattedDate = `${String(nvDate.getDate()).padStart(2, '0')}/${String(nvDate.getMonth() + 1).padStart(2, '0')}/${nvDate.getFullYear()}, ${dayName}`;
   
   const baseDate = dischargeDateStr ? new Date(dischargeDateStr) : new Date();
   // Strip time for accurate day difference

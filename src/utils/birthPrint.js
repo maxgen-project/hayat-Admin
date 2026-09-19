@@ -1,4 +1,5 @@
 // src/utils/birthPrint.js
+import { formatDate } from "./dateUtils";
 // Design matched 1:1 to the APK-generated PDF theme (same as medicalPrint.js / deathPrint.js).
 // Plain black text, no teal/color highlights, no colored section headings.
 
@@ -127,7 +128,7 @@ const generatePrintContent = (data) => {
             <!-- Date Row -->
             <div class="date-row">
               <span>Date: </span>
-              <span style="margin-left:4pt;">${data.date || data.bod || ""}</span>
+              <span style="margin-left:4pt;">${formatDate(data.date || data.bod)}</span>
             </div>
 
             <div class="gap-12"></div>
@@ -155,7 +156,7 @@ const generatePrintContent = (data) => {
             <div class="gap-8"></div>
 
             <p class="body-text">
-              The delivery took place on ${data.bod || ""} at ${data.bot || ""}.
+              The delivery took place on ${formatDate(data.bod)} at ${data.bot || ""}.
             </p>
             <div class="gap-8"></div>
 

@@ -56,9 +56,9 @@ export const parseDate = (input) => {
 };
 
 /**
- * Formats a date value for display as DD-MM-YYYY.
+ * Formats a date value for display as DD/MM/YYYY.
  * @param {string|Date} input - Any date string or Date object
- * @returns {string} Formatted date string like "18-09-2026", or original string if unparseable
+ * @returns {string} Formatted date string like "18/09/2026", or original string if unparseable
  */
 export const formatDate = (input) => {
   const d = parseDate(input);
@@ -66,13 +66,13 @@ export const formatDate = (input) => {
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear();
-  return `${dd}-${mm}-${yyyy}`;
+  return `${dd}/${mm}/${yyyy}`;
 };
 
 /**
- * Formats a datetime value for display as DD-MM-YYYY HH:MM AM/PM.
+ * Formats a datetime value for display as DD/MM/YYYY HH:MM AM/PM.
  * @param {string|Date} input - Any date/datetime string or Date object
- * @returns {string} Formatted datetime string like "18-09-2026 03:45 PM"
+ * @returns {string} Formatted datetime string like "18/09/2026 03:45 PM"
  */
 export const formatDateTime = (input) => {
   const d = parseDate(input);
@@ -85,14 +85,14 @@ export const formatDateTime = (input) => {
   const period = hours >= 12 ? "PM" : "AM";
   hours = hours % 12 || 12;
   const hh = String(hours).padStart(2, "0");
-  return `${dd}-${mm}-${yyyy} ${hh}:${minutes} ${period}`;
+  return `${dd}/${mm}/${yyyy} ${hh}:${minutes} ${period}`;
 };
 
 /**
- * Formats a date for display with day name: DD-MM-YYYY, DayName.
+ * Formats a date for display with day name: DD/MM/YYYY, DayName.
  * Used for next-visit display in prescriptions.
  * @param {string|Date} input
- * @returns {string} e.g. "25-09-2026, Wednesday"
+ * @returns {string} e.g. "25/09/2026, Wednesday"
  */
 export const formatDateWithDay = (input) => {
   const d = parseDate(input);
@@ -102,11 +102,11 @@ export const formatDateWithDay = (input) => {
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear();
   const dayName = days[d.getDay()];
-  return `${dd}-${mm}-${yyyy}, ${dayName}`;
+  return `${dd}/${mm}/${yyyy}, ${dayName}`;
 };
 
 /**
- * Returns today's date as DD-MM-YYYY.
+ * Returns today's date as DD/MM/YYYY.
  * @returns {string}
  */
 export const todayFormatted = () => formatDate(new Date());

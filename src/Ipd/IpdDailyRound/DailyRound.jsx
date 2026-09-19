@@ -5,6 +5,30 @@ import { useParams, useNavigate } from 'react-router-dom';
 import DailyRoundDetail from './DailyRoundDetail';
 import { Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import AccessRestrictedModal from '../../components/AccessRestrictedModal';
+import { formatDate, parseDate } from '../../utils/dateUtils';
+
+const formatRoundDate = (rawDate) => {
+  if (!rawDate) return "-";
+  const formatted = formatDate(rawDate);
+  return formatted ? formatted.replace(/-/g, "/") : String(rawDate).split("T")[0].split(" ")[0];
+};
+
+const formatRoundTime = (rawInput) => {
+  if (!rawInput) return "";
+  const d = parseDate(rawInput);
+  if (d) {
+    let hours = d.getHours();
+    const minutes = String(d.getMinutes()).padStart(2, "0");
+    const period = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12 || 12;
+    const hh = String(hours).padStart(2, "0");
+    return `${hh}:${minutes} ${period}`;
+  }
+  const str = String(rawInput).trim();
+  if (str.includes("T")) return str.split("T")[1]?.slice(0, 5) || "";
+  if (str.includes(" ")) return str.split(" ").slice(1).join(" ") || "";
+  return "";
+};
 
 const DailyRoundManagement = () => {
   const [dailyRounds, setDailyRounds] = useState([]);
@@ -173,10 +197,10 @@ const DailyRoundManagement = () => {
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap">
                         <div className="text-xs text-gray-500 font-medium">
-                          {vitals.date_time ? vitals.date_time.split("T")[0] : (round.datetime?.split("T")[0] ?? "")}
+                          {formatRoundDate(vitals.date_time || round.datetime)}
                         </div>
                         <div className="text-xs text-gray-500 font-medium">
-                          {vitals.date_time ? vitals.date_time.split("T")[1]?.slice(0, 5) : (round.datetime?.split("T")[1]?.slice(0, 5) ?? "")}
+                          {formatRoundTime(vitals.date_time || round.datetime)}
                         </div>
                       </td>
                       <td className="px-4 py-4">

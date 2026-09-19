@@ -14,8 +14,16 @@ import {
   opdPaymentDetails,
 } from "../services/opd.services";
 import AccessRestrictedModal from "../components/AccessRestrictedModal";
+import { formatDate } from "../utils/dateUtils";
+
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
+
+const formatDateSlash = (rawDate) => {
+  if (!rawDate) return "";
+  const formatted = formatDate(rawDate);
+  return formatted ? formatted.replace(/-/g, "/") : rawDate;
+};
 
 const getTodayDateString = () => {
   const today = new Date();
@@ -352,7 +360,7 @@ export default function Opd() {
                 <div>${opd.mobile_no}</div>
               </div>
               <div class="header-right">
-                <div>DATE: ${opd.date || opd.datetime?.split(" ")[0]} ${opd.datetime?.split(" ")[1] || ""}</div>
+                <div>DATE: ${formatDateSlash(opd.date || opd.datetime)}${opd.datetime?.split(" ").slice(1).join(" ") ? " " + opd.datetime.split(" ").slice(1).join(" ") : ""}</div>
                 <div>${opd.address || "-"}</div>
               </div>
             </div>
@@ -768,7 +776,7 @@ export default function Opd() {
                             {opd.patient_name || "-"}
                           </td>
                           <td className="px-4 py-3 text-xs text-gray-600">
-                            {opd.date || "-"}
+                            {formatDateSlash(opd.date) || "-"}
                           </td>
                           <td className="px-4 py-3 text-xs text-gray-600">
                             <div className="flex flex-wrap gap-1">

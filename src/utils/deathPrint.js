@@ -1,4 +1,5 @@
 // src/utils/deathPrint.js
+import { formatDate, formatDateTime } from "./dateUtils";
 // Design matched 1:1 to the APK-generated PDF theme (same as medicalPrint.js).
 // Plain black text, no teal/color highlights, no colored section headings,
 // NAME/AGE-GENDER/ADDRESS stacked, doctor block plain.
@@ -131,7 +132,7 @@ const generatePrintContent = (data) => {
             <!-- Date Row -->
             <div class="date-row">
               <span>Date: </span>
-              <span style="margin-left:4pt;">${data.date || ""}</span>
+              <span style="margin-left:4pt;">${formatDate(data.date)}</span>
             </div>
 
             <div class="gap-12"></div>
@@ -166,12 +167,12 @@ const generatePrintContent = (data) => {
             <div class="gap-10b"></div>
 
             <p class="body-text">
-              The above-named patient was admitted to the hospital on ${data.admitted_datetime || ""}.
+              The above-named patient was admitted to the hospital on ${formatDateTime(data.admitted_datetime)}.
             </p>
             <div class="gap-8"></div>
 
             <p class="body-text">
-              The patient expired on ${data.expired_datetime || ""}.
+              The patient expired on ${formatDateTime(data.expired_datetime)}.
             </p>
             <div class="gap-8"></div>
 

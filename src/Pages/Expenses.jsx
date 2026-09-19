@@ -39,6 +39,9 @@ export default function Expenses() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
+  const userRole = (localStorage.getItem("role") || "").toLowerCase().trim();
+  const isSuperAdmin = ["superadmin", "super_admin", "super admin", "admin"].includes(userRole);
+
   // Reset form function
   const resetForm = () => {
     setFormData({
@@ -134,8 +137,7 @@ export default function Expenses() {
   }, [search]);
 
   async function handleDelete(id) {
-    const userRole = localStorage.getItem("role");
-    if (["accountant", "lab"].includes(userRole)) {
+    if (!isSuperAdmin) {
       setIsAccessModalOpen(true);
       return;
     }
@@ -371,17 +373,19 @@ export default function Expenses() {
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Type</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Category</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Notes</th>
-                  <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Action</th>
+                  {isSuperAdmin && (
+                    <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Action</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {loading ? (
                   <tr>
-                    <td colSpan="7" className="py-8 text-center text-sm text-gray-500">Loading...</td>
+                    <td colSpan={isSuperAdmin ? 7 : 6} className="py-8 text-center text-sm text-gray-500">Loading...</td>
                   </tr>
                 ) : paginatedExpenses.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="py-8 text-center text-sm text-gray-500">No expenses found</td>
+                    <td colSpan={isSuperAdmin ? 7 : 6} className="py-8 text-center text-sm text-gray-500">No expenses found</td>
                   </tr>
                 ) : (
                   paginatedExpenses.map((expenseItem) => (
@@ -416,15 +420,17 @@ export default function Expenses() {
                       </td>
                       <td className="px-3 py-3 text-xs text-gray-600">{expenseItem.category || "-"}</td>
                       <td className="px-3 py-3 text-xs text-gray-600 max-w-xs truncate">{expenseItem.notes || "-"}</td>
-                      <td className="px-3 py-3">
-                        <button
-                          onClick={() => handleDelete(extractId(expenseItem))}
-                          className="bg-red-600 hover:bg-red-700 text-white p-1.5 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md"
-                          title="Delete"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </td>
+                      {isSuperAdmin && (
+                        <td className="px-3 py-3">
+                          <button
+                            onClick={() => handleDelete(extractId(expenseItem))}
+                            className="bg-red-600 hover:bg-red-700 text-white p-1.5 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md"
+                            title="Delete"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -460,7 +466,7 @@ export default function Expenses() {
           isOpen={isAccessModalOpen}
           onClose={() => setIsAccessModalOpen(false)}
           title="Access Restricted"
-          message="Accountant and Lab roles do not have permission to delete expenses."
+          message="Only Super Admin has permission to delete expenses."
         />
       </div>
     </div>

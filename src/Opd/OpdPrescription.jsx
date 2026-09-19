@@ -57,7 +57,7 @@ const formatNextVisitDate = (datetimeStr) => {
       const dayName = days[dateObj.getDay()];
       const d = String(day).padStart(2, "0");
       const m = String(month).padStart(2, "0");
-      return `${d}-${m}-${year}, ${dayName}`;
+      return `${d}/${m}/${year}, ${dayName}`;
     }
   }
 
@@ -67,7 +67,7 @@ const formatNextVisitDate = (datetimeStr) => {
     const d = String(fallbackObj.getDate()).padStart(2, "0");
     const m = String(fallbackObj.getMonth() + 1).padStart(2, "0");
     const y = fallbackObj.getFullYear();
-    return `${d}-${m}-${y}, ${dayName}`;
+    return `${d}/${m}/${y}, ${dayName}`;
   }
 
   return datePart;

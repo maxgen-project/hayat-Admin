@@ -227,7 +227,7 @@ export default function DoctorOpdSummary() {
                   <div><span class="label">UHID:</span> <span class="value">P${opd.opd_data || opd.id}</span></div>
                 </div>
                 <div class="col-right">
-                  <div><span class="label">Date:</span> <span class="value">${opd.date || opd.datetime?.split(' ')[0]}</span></div>
+                  <div><span class="label">Date:</span> <span class="value">${formatDate(opd.date || opd.datetime)}</span></div>
                   <div><span class="label">Bill No:</span> <span class="value">${opd.opd_data || opd.id}</span></div>
                   <div><span class="label">Dr:</span> <span class="value">Dr. ${opd.doctor_data?.doctor_name}</span></div>
                 </div>
