@@ -51,7 +51,7 @@ export default function OpdUpdate() {
   }
 
   return (
-    <div className="w-full px-4 pb-8">
+    <div className="w-full px-4 pb-20">
       {/* Sticky Patient Info Header */}
       <div className="sticky top-0 z-[100] mb-4">
         <OpdInfoUpdate id={id} navigate={navigate} />
@@ -120,22 +120,20 @@ export default function OpdUpdate() {
               data={opd.adviced}
               onUpdate={(val) => handleLocalUpdate({ adviced: val })}
             />
-          </div>
 
-          {/* Footer Summary */}
-          <div className="mt-4">
+            {/* Billing Information inside Advice's parent */}
             <OpdFooterSummary id={id} localOpd={opd} />
           </div>
         </div>
 
         {/* Side Summary */}
-        <div className="w-full lg:w-80 shrink-0">
+        {/* <div className="w-full lg:w-80 shrink-0">
           <OpdSummarySidebar
             id={id}
             localOpd={opd}
             onUpdate={handleLocalUpdate}
           />
-        </div>
+        </div> */}
       </div>
     </div>
   );

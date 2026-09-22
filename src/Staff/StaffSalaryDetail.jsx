@@ -2,10 +2,14 @@ import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Save, X, Plus, Trash2, Edit, Calendar, DollarSign, CheckCircle, Clock, User, ArrowLeft } from "lucide-react";
 import { getStaffById, updateStaff,updateStaffSalaryDetail,deleteStaffSalaryDetail } from "../services/staff.services";
+import { isRestrictedDept } from "./staff";
 
 export default function StaffSalaryDetail() {
   const { staffId } = useParams();
   const navigate = useNavigate();
+
+  const userRole = (localStorage.getItem("role") || "").toLowerCase().trim();
+  const isSuperAdmin = userRole === "superadmin";
   
   const [staff, setStaff] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -55,7 +59,15 @@ const [isCalculationsOpen, setIsCalculationsOpen] = useState(false);
     try {
       setLoading(true);
       const response = await getStaffById(staffId);
-      setStaff(response.data);
+      const staffData = response.data;
+
+      if (!isSuperAdmin && isRestrictedDept(staffData?.department)) {
+        alert("Access restricted: You do not have permission to view salary details for this staff member.");
+        navigate("/staff");
+        return;
+      }
+
+      setStaff(staffData);
       setError("");
     } catch (err) {
       setError(err?.response?.data?.detail || "Failed to fetch staff data");

@@ -425,16 +425,16 @@ const MedicationsForm = ({ control, watch, setValue }) => {
       {/* Added Medications List - Table Format */}
       {medications.length > 0 && (
         <div className="mt-1 ml-[142px]">
-          <div className="overflow-x-auto border border-gray-200 rounded-md shadow-2xs">
-            <table className="w-full text-xs border-collapse">
+          <div className="overflow-x-auto w-fit max-w-full border border-gray-200 rounded-md shadow-2xs">
+            <table className="text-xs border-collapse w-auto">
               <thead>
                 <tr className="border-b border-gray-200 text-gray-500 text-[11px] bg-gray-50/60">
                   <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-8">#</th>
-                  <th className="px-2 py-0.5 text-left font-bold uppercase tracking-tight">Medicine Name</th>
-                  <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-24">Doses</th>
-                  <th className="px-2 py-0.5 text-left font-bold uppercase tracking-tight w-28">Intake Type</th>
-                  <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-16">Qty</th>
-                  <th className="px-2 py-0.5 text-right font-bold uppercase tracking-tight w-16">Action</th>
+                  <th className="pl-3 pr-12 py-0.5 text-left font-bold uppercase tracking-tight min-w-[200px] whitespace-nowrap">Medicine Name</th>
+                  <th className="pl-8 pr-3 py-0.5 text-center font-bold uppercase tracking-tight w-24 whitespace-nowrap">Doses</th>
+                  <th className="px-3 py-0.5 text-left font-bold uppercase tracking-tight w-28 whitespace-nowrap">Intake Type</th>
+                  <th className="px-3 py-0.5 text-center font-bold uppercase tracking-tight w-16 whitespace-nowrap">Qty</th>
+                  <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-14 whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="bg-white">
@@ -447,21 +447,21 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                       <td className="px-2 py-1 text-center font-medium text-gray-400 text-xs">
                         {index + 1}
                       </td>
-                      <td className="px-2 py-1">
+                      <td className="pl-3 pr-12 py-1 whitespace-nowrap">
                         <div className="font-semibold text-gray-800 text-xs uppercase">{medicineName}</div>
                       </td>
-                      <td className="px-2 py-1 text-center">
+                      <td className="pl-8 pr-3 py-1 text-center whitespace-nowrap">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase ${item.doses === 'STAT' || item.doses === 'SOS' ? 'bg-orange-50 text-orange-600 border-orange-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}>
                           {item.doses}
                         </span>
                       </td>
-                      <td className="px-2 py-1 text-xs text-gray-600">
+                      <td className="px-3 py-1 text-xs text-gray-600 whitespace-nowrap">
                         {item.intake_type}
                       </td>
-                      <td className="px-2 py-1 text-xs font-bold text-center text-gray-900">
+                      <td className="px-3 py-1 text-xs font-bold text-center text-gray-900 whitespace-nowrap">
                         {item.quantity}
                       </td>
-                      <td className="px-2 py-1 text-right">
+                      <td className="px-2 py-1 text-center whitespace-nowrap">
                         {/* Hidden fields – REQUIRED for form submit */}
                         <div className="hidden">
                           <Controller

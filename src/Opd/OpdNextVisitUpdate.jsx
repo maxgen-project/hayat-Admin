@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { Plus, Trash2, CalendarDays } from "lucide-react";
-import { getOpdById, updateOpd, deleteOpdNextVisit } from "../services/opd.services";
-import { formatDateWithDay } from "../utils/dateUtils";
+import { formatDateWithDay, parseDate } from "../utils/dateUtils";
 
 export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
   const [loading, setLoading] = useState({});
@@ -16,6 +15,7 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
   const inputRef = useRef(null);
   const addButtonRef = useRef(null);
   const suggestionsRef = useRef(null);
+  const dateInputRef = useRef(null);
 
   const calculateFutureDate = (value, unit) => {
     const now = new Date();
@@ -58,24 +58,85 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
     } catch (error) { return datetime; }
   };
 
+  const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
   const generateSuggestions = (value) => {
-    if (!value || isNaN(value) || parseInt(value) <= 0) {
+    if (!value || !value.trim()) {
       setSuggestions([]); setShowSuggestions(false); setHighlightedIndex(-1); return;
     }
-    const numericValue = parseInt(value);
-    const newSuggestions = timeUnits.map((unit) => {
-      const calculatedDate = calculateFutureDate(numericValue, unit);
-      const formattedDate = formatDateForStorage(calculatedDate);
-      return { text: `${numericValue} ${unit}`, value: `${numericValue} ${unit}`, datetime: formattedDate, displayDate: formatDateTimeForDisplay(formattedDate), unit };
-    });
-    setSuggestions(newSuggestions); setShowSuggestions(true); setHighlightedIndex(-1);
+
+    const trimmed = value.trim();
+
+    // Check if input is a recognized date format (e.g. DD-MM-YYYY, DD/MM/YYYY, YYYY-MM-DD)
+    const parsedDate = parseDate(trimmed);
+    if (parsedDate && !isNaN(parsedDate.getTime()) && !/^\d+$/.test(trimmed)) {
+      const dayName = daysOfWeek[parsedDate.getDay()];
+      const dd = String(parsedDate.getDate()).padStart(2, "0");
+      const mm = String(parsedDate.getMonth() + 1).padStart(2, "0");
+      const yyyy = parsedDate.getFullYear();
+      const formattedDate = `${dd}/${mm}/${yyyy}`;
+      const storageDate = formatDateForStorage(parsedDate);
+
+      setSuggestions([{
+        text: `${formattedDate}, ${dayName}`,
+        value: `${formattedDate}, ${dayName}`,
+        datetime: storageDate,
+        dateFormatted: formattedDate,
+        dayName,
+        unit: 'date'
+      }]);
+      setShowSuggestions(true);
+      setHighlightedIndex(0);
+      return;
+    }
+
+    const numericValue = parseInt(trimmed, 10);
+    if (!isNaN(numericValue) && numericValue > 0) {
+      const unitQuery = trimmed.replace(/^\d+\s*/, "").toLowerCase();
+      const filteredUnits = unitQuery 
+        ? timeUnits.filter(u => u.startsWith(unitQuery))
+        : timeUnits;
+
+      const unitsToUse = filteredUnits.length > 0 ? filteredUnits : timeUnits;
+
+      const newSuggestions = unitsToUse.map((unit) => {
+        const calculatedDate = calculateFutureDate(numericValue, unit);
+        const formattedDate = formatDateForStorage(calculatedDate);
+        const dayName = daysOfWeek[calculatedDate.getDay()];
+        const dd = String(calculatedDate.getDate()).padStart(2, "0");
+        const mm = String(calculatedDate.getMonth() + 1).padStart(2, "0");
+        const yyyy = calculatedDate.getFullYear();
+        const dateFormatted = `${dd}/${mm}/${yyyy}`;
+
+        return {
+          text: `${numericValue} ${unit}`,
+          value: `${numericValue} ${unit}`,
+          datetime: formattedDate,
+          dateFormatted,
+          dayName,
+          unit
+        };
+      });
+
+      setSuggestions(newSuggestions);
+      setShowSuggestions(true);
+      setHighlightedIndex(-1);
+      return;
+    }
+
+    setSuggestions([]);
+    setShowSuggestions(false);
+    setHighlightedIndex(-1);
   };
 
   const handleInputChange = (value) => {
     setForm(prev => ({ ...prev, visit: value }));
-    const numericValue = parseInt(value);
-    if (value && !isNaN(numericValue) && numericValue > 0) generateSuggestions(value);
-    else { setShowSuggestions(false); setSuggestions([]); }
+    if (value && value.trim()) {
+      generateSuggestions(value);
+    } else {
+      setShowSuggestions(false);
+      setSuggestions([]);
+    }
   };
 
   const handleSuggestionKeyDown = (e) => {
@@ -91,8 +152,8 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
       const selIndex = highlightedIndex >= 0 ? highlightedIndex : 0;
       if (selIndex >= 0 && selIndex < suggestions.length) {
         const sel = suggestions[selIndex];
-        setForm({ visit: sel.text }); setSelectedDatetime(sel.datetime); setShowSuggestions(false); setSuggestions([]); setHighlightedIndex(-1);
-        handleAdd(sel.text, sel.datetime); return;
+        selectSuggestion(sel);
+        return;
       }
       if (form.visit.trim()) handleAdd();
       return;
@@ -101,16 +162,44 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
   };
 
   const selectSuggestion = (suggestion) => {
-    setForm({ visit: suggestion.text }); setSelectedDatetime(suggestion.datetime);
-    setShowSuggestions(false); setSuggestions([]); setHighlightedIndex(-1);
+    setForm({ visit: suggestion.text });
+    setSelectedDatetime(suggestion.datetime);
+    setShowSuggestions(false);
+    setSuggestions([]);
+    setHighlightedIndex(-1);
+    handleAdd(suggestion.text, suggestion.datetime);
   };
 
   const parseVisitToDatetime = (visitText) => {
     if (!visitText) return formatDateForStorage(new Date());
     if (visitText.includes('-') && (visitText.includes(':') || visitText.includes(' '))) return visitText;
-    const match = visitText.match(/^(\d+)\s+(day|week|month|hour)s?$/i);
-    if (match) { return formatDateForStorage(calculateFutureDate(parseInt(match[1]), match[2].toLowerCase())); }
+
+    const parsed = parseDate(visitText);
+    if (parsed && !isNaN(parsed.getTime())) {
+      return formatDateForStorage(parsed);
+    }
+
+    const match = visitText.match(/^(\d+)\s+(day|week|month|hour|year)s?$/i);
+    if (match) {
+      return formatDateForStorage(calculateFutureDate(parseInt(match[1], 10), match[2].toLowerCase()));
+    }
     return formatDateForStorage(new Date());
+  };
+
+  const handleCustomDateSelect = (dateStr) => {
+    if (!dateStr) return;
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dateObj = new Date(y, m - 1, d, 10, 0, 0);
+    const dayName = daysOfWeek[dateObj.getDay()];
+    const dd = String(d).padStart(2, "0");
+    const mm = String(m).padStart(2, "0");
+    const formattedDate = `${dd}/${mm}/${y}`;
+    const storageDate = formatDateForStorage(dateObj);
+
+    handleAdd(`${formattedDate}, ${dayName}`, storageDate);
+    if (dateInputRef.current) {
+      dateInputRef.current.value = "";
+    }
   };
 
   const handleAdd = async (selectedVisit = null, selectedDateTime = null) => {
@@ -127,7 +216,7 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
     try {
       setLoading({ add: true });
       if (!datetime) datetime = parseVisitToDatetime(visit);
-      
+
       const newEntry = { visit, datetime };
 
       const currentList = Array.isArray(data) ? data : [];
@@ -229,6 +318,21 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
     return datePart;
   };
 
+  const isSundayVisit = (item) => {
+    if (!item) return false;
+    if (typeof item.visit === "string" && /sunday/i.test(item.visit)) return true;
+    if (!item.datetime) return false;
+
+    const formatted = formatNextVisitDate(item.datetime);
+    if (formatted && /sunday/i.test(formatted)) return true;
+
+    const parsed = parseDate(item.datetime);
+    if (parsed && !isNaN(parsed.getTime())) {
+      return parsed.getDay() === 0;
+    }
+    return false;
+  };
+
   return (
     <div className="pb-0.5">
       <div className="flex items-center gap-3">
@@ -237,27 +341,66 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
           <div className="relative flex-1">
             <input
               ref={inputRef}
-              placeholder="Enter number (e.g., 6)"
+              placeholder="Enter number (e.g., 6) or date"
               value={form.visit}
               onChange={(e) => handleInputChange(e.target.value)}
               onKeyDown={handleSuggestionKeyDown}
               onFocus={() => {
-                const value = form.visit;
-                const numericValue = parseInt(value);
-                if (value && !isNaN(numericValue) && numericValue > 0) generateSuggestions(value);
+                if (form.visit && form.visit.trim()) {
+                  generateSuggestions(form.visit);
+                }
               }}
-              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
+              className="w-full pl-2.5 pr-8 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
             />
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  dateInputRef.current?.showPicker();
+                } catch {
+                  dateInputRef.current?.focus();
+                }
+              }}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 transition-colors p-0.5 rounded cursor-pointer"
+              title="Select date from calendar"
+            >
+              <CalendarDays size={15} />
+            </button>
+            <input
+              ref={dateInputRef}
+              type="date"
+              className="sr-only"
+              onChange={(e) => handleCustomDateSelect(e.target.value)}
+            />
+
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute z-30 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
+              <div className="absolute z-30 w-full min-w-[280px] mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                 {suggestions.map((suggestion, index) => (
                   <div
                     key={index}
                     onMouseDown={(e) => { e.preventDefault(); selectSuggestion(suggestion); }}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    className={`px-2 py-0.5 cursor-pointer font-medium text-[11px] ${highlightedIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    className={`px-2.5 py-1.5 cursor-pointer font-medium text-[11px] flex items-center justify-between gap-3 border-b border-gray-100 last:border-b-0 transition-colors ${
+                      highlightedIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'
+                    }`}
                   >
-                    {suggestion.text}
+                    <span className="font-semibold text-gray-800">{suggestion.text}</span>
+                    <div className="flex items-center gap-1.5 text-[11px]">
+                      {suggestion.dateFormatted && (
+                        <span className="text-gray-500 font-normal">{suggestion.dateFormatted}</span>
+                      )}
+                      {suggestion.dayName && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            suggestion.dayName === 'Sunday'
+                              ? 'bg-red-100 text-red-700 border border-red-200'
+                              : 'bg-blue-100 text-blue-800 border border-blue-200'
+                          }`}
+                        >
+                          {suggestion.dayName}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -280,24 +423,50 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
 
       {currentNextVisits.length > 0 && (
         <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
-          {currentNextVisits.map((item, index) => (
-            <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
-              <div className="flex items-center gap-1.5 leading-tight">
-                <span className="text-[11px] font-bold text-blue-950 uppercase">Next Visit: {item.visit}</span>
-                {item.datetime && (
-                  <span className="text-[10px] text-blue-800 font-bold">({formatNextVisitDate(item.datetime)})</span>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => handleDelete(index)}
-                className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors ml-1 shrink-0"
-                title="Remove date"
+          {currentNextVisits.map((item, index) => {
+            const isSunday = isSundayVisit(item);
+            return (
+              <div
+                key={index}
+                className={`inline-flex items-center gap-1.5 border rounded-md px-2 py-0.5 shadow-2xs ${
+                  isSunday
+                    ? "bg-red-100 border-red-200"
+                    : "bg-blue-100 border-gray-200"
+                }`}
               >
-                <Trash2 size={13} />
-              </button>
-            </div>
-          ))}
+                <div className="flex items-center gap-1.5 leading-tight">
+                  <span
+                    className={`text-[11px] font-bold uppercase ${
+                      isSunday ? "text-red-950" : "text-blue-950"
+                    }`}
+                  >
+                    {item.visit}
+                  </span>
+                  {item.datetime && (
+                    <span
+                      className={`text-[10px] font-bold ${
+                        isSunday ? "text-red-800" : "text-blue-800"
+                      }`}
+                    >
+                      ({formatNextVisitDate(item.datetime)})
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(index)}
+                  className={`rounded p-0.5 transition-colors ml-1 shrink-0 ${
+                    isSunday
+                      ? "text-red-700 hover:text-red-900 hover:bg-red-200/80"
+                      : "text-red-600 hover:text-red-800 hover:bg-red-200/80"
+                  }`}
+                  title="Remove date"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

@@ -219,7 +219,12 @@ const roleAccess = {
       '/ipd-bill/:id',
       '/ipd-daily-round/:id',
       '/ipd-discharge-certificate/:ipdId',
-      '/lab'
+      '/lab',
+      '/staff',
+      '/add-staff',
+      '/edit-staff/:staffId',
+      '/view-staff/:staffId',
+      '/staff-salary-detail/:staffId'
     ]
   },
 
@@ -321,7 +326,7 @@ const router = createBrowserRouter([
       {
         path: "staff",
         element: withSuspense(
-          <RoleRoute allow={["superadmin"]}>
+          <RoleRoute allow={["superadmin", "subadmin", "admin"]}>
             <Staff />
           </RoleRoute>
         ),
@@ -329,7 +334,7 @@ const router = createBrowserRouter([
       {
         path: "add-staff",
         element: withSuspense(
-          <RoleRoute allow={["superadmin"]}>
+          <RoleRoute allow={["superadmin", "subadmin", "admin"]}>
             <StaffForm />
           </RoleRoute>
         ),
@@ -337,7 +342,7 @@ const router = createBrowserRouter([
       {
         path: "edit-staff/:staffId",
         element: withSuspense(
-          <RoleRoute allow={["superadmin"]}>
+          <RoleRoute allow={["superadmin", "subadmin", "admin"]}>
             <StaffForm />
           </RoleRoute>
         ),
@@ -345,7 +350,7 @@ const router = createBrowserRouter([
       {
         path: "view-staff/:staffId",
         element: withSuspense(
-          <RoleRoute allow={["superadmin"]}>
+          <RoleRoute allow={["superadmin", "subadmin", "admin"]}>
             <StaffView />
           </RoleRoute>
         ),
@@ -353,7 +358,7 @@ const router = createBrowserRouter([
       {
         path: "staff-salary-detail/:staffId",
         element: withSuspense(
-          <RoleRoute allow={["superadmin"]}>
+          <RoleRoute allow={["superadmin", "subadmin", "admin"]}>
             <StaffSalaryDetail />
           </RoleRoute>
         ),

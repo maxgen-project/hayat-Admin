@@ -18,9 +18,9 @@ export const parseDate = (input) => {
 
   const str = String(input).replace(/\s+/g, " ").trim();
 
-  // Match "DD-MM-YYYY HH:MM AM/PM" (API format used in this project)
+  // Match "DD-MM-YYYY HH:MM AM/PM" or "DD/MM/YYYY HH:MM AM/PM" (API format used in this project)
   const ddmmyyyyHHmm = str.match(
-    /^(\d{2})-(\d{2})-(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$/i
+    /^(\d{2})[-/](\d{2})[-/](\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$/i
   );
   if (ddmmyyyyHHmm) {
     let [, day, month, year, hour, minute, period] = ddmmyyyyHHmm;
@@ -31,8 +31,8 @@ export const parseDate = (input) => {
     return isNaN(d.getTime()) ? null : d;
   }
 
-  // Match "DD-MM-YYYY" (date only, no time)
-  const ddmmyyyy = str.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  // Match "DD-MM-YYYY" or "DD/MM/YYYY" (date only, no time)
+  const ddmmyyyy = str.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
   if (ddmmyyyy) {
     const [, day, month, year] = ddmmyyyy;
     const d = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));

@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { formatDateTime } from "../utils/dateUtils";
-import { X, Check, Trash2, Printer } from "lucide-react";
+import { X, Check, Trash2, Printer, Plus } from "lucide-react";
 import { getOpdById, updateOpd } from "../services/opd.services";
 import { getServices, createService } from "../services/service.services";
 import { useNavigate } from "react-router-dom";
@@ -239,13 +239,13 @@ export default function OpdFooterSummary({ id, localOpd }) {
     }
   };
 
-  // 🔹 NEW: Save first, then go to the print page — so newly added
-  // data (medicines, vitals, etc.) is included in the printed prescription.
+  // 🔹 Save first, then go to the print page with ?print=true so print window opens directly
   const handleSaveAndPrint = async () => {
+    if (printLoading || loading) return;
     try {
       setPrintLoading(true);
       await saveOpdData();
-      navigate(`/opd-prescription/${id}`);
+      navigate(`/opd-prescription/${id}?print=true`);
     } catch (error) {
       console.error("Error saving before print:", error);
       alert("Failed to save changes before printing. Please try again.");
@@ -253,6 +253,29 @@ export default function OpdFooterSummary({ id, localOpd }) {
       setPrintLoading(false);
     }
   };
+
+  const handleSaveAndPrintRef = useRef(handleSaveAndPrint);
+  useEffect(() => {
+    handleSaveAndPrintRef.current = handleSaveAndPrint;
+  });
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Intercept Ctrl+P or Cmd+P to trigger Save & Print directly
+      if ((e.ctrlKey || e.metaKey) && (e.key === "p" || e.key === "P")) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (handleSaveAndPrintRef.current) {
+          handleSaveAndPrintRef.current();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+    };
+  }, []);
 
   const formatDate = (dateString) => {
     if (!dateString) return "";
@@ -262,225 +285,168 @@ export default function OpdFooterSummary({ id, localOpd }) {
   if (!opd) return null;
 
   return (
-    <div className="w-full px-4 py-1 pb-24">
-      <div className="">
-        {/* BILLING INFORMATION */}
-        <div className="border-b border-gray-100 py-4">
-          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+    <>
+      {/* BILLING INFORMATION */}
+      <div className="pb-0.5 pt-1 border-t border-gray-100">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+          <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">
+            Billing Information
+          </h3>
 
-            {/* Section Header */}
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-base font-bold text-gray-800">
-                  Billing Information
-                </h2>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Services & payment details
-                </p>
-              </div>
+          <div className="flex-1 flex flex-wrap sm:flex-nowrap items-center gap-2">
+            {/* SERVICE NAME */}
+            <div className="relative flex-[2] min-w-[140px]">
+              <input
+                type="text"
+                placeholder="Service name"
+                value={form.newServiceName}
+                onChange={(e) => {
+                  handleChange("newServiceName", e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onFocus={() => form.newServiceName && setShowSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddService();
+                  }
+                }}
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
+              />
 
-              <span className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                {form.service_ids.length} Service
-                {form.service_ids.length !== 1 ? "s" : ""}
-              </span>
+              {/* Suggestions */}
+              {showSuggestions && filteredServices.length > 0 && (
+                <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border border-gray-200 bg-white shadow-lg">
+                  {filteredServices.map((s) => (
+                    <div
+                      key={s.id}
+                      onMouseDown={() => {
+                        handleChange("newServiceName", s.service_name);
+                        handleChange("newServiceCharge", s.service_price.toString());
+                        setShowSuggestions(false);
+                      }}
+                      className="flex cursor-pointer items-center justify-between border-b border-gray-100 px-2.5 py-1.5 text-xs last:border-0 hover:bg-blue-50"
+                    >
+                      <span className="font-semibold text-gray-800">{s.service_name}</span>
+                      <span className="font-bold text-blue-600">₹{s.service_price}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* MAIN BILLING ROW */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-
-              {/* SERVICE NAME */}
-              <div className="relative lg:col-span-3">
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
-                  Service Name
-                </label>
-
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={form.newServiceName}
-                    onChange={(e) => {
-                      handleChange("newServiceName", e.target.value);
-                      setShowSuggestions(true);
-                    }}
-                    className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
-                  />
-
-                  {/* Suggestions */}
-                  {showSuggestions && filteredServices.length > 0 && (
-                    <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl">
-                      <div className="max-h-48 overflow-y-auto">
-                        {filteredServices.map((s) => (
-                          <div
-                            key={s.id}
-                            onClick={() => {
-                              handleChange("newServiceName", s.service_name);
-                              handleChange(
-                                "newServiceCharge",
-                                s.service_price.toString()
-                              );
-                              setShowSuggestions(false);
-                            }}
-                            className="flex cursor-pointer items-center justify-between border-b border-gray-100 px-3 py-2.5 last:border-0 hover:bg-blue-50"
-                          >
-                            <span className="text-sm font-semibold text-gray-800">
-                              {s.service_name}
-                            </span>
-
-                            <span className="text-xs font-bold text-blue-600">
-                              ₹{s.service_price}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* PRICE */}
-              <div className="lg:col-span-2">
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
-                  Price (₹)
-                </label>
-
-                <input
-                  type="text"
-                  value={form.newServiceCharge}
-                  onChange={(e) =>
-                    handleChange("newServiceCharge", e.target.value)
+            {/* PRICE */}
+            <div className="w-20 min-w-[70px]">
+              <input
+                type="text"
+                placeholder="Price (₹)"
+                value={form.newServiceCharge}
+                onChange={(e) => handleChange("newServiceCharge", e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddService();
                   }
-                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
-                />
-              </div>
+                }}
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
+              />
+            </div>
 
+            {/* PAYMENT MODE */}
+            <div className="w-24 min-w-[85px]">
+              <select
+                value={form.payment_mode}
+                onChange={(e) => handleChange("payment_mode", e.target.value)}
+                className="w-full px-1.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs bg-white transition-colors"
+              >
+                <option value="">Mode</option>
+                {paymentModeOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
+            {/* PAYMENT STATUS */}
+            <div className="w-28 min-w-[95px]">
+              <select
+                value={form.is_received}
+                onChange={(e) => handleChange("is_received", parseInt(e.target.value))}
+                className="w-full px-1.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs bg-white transition-colors"
+              >
+                {receivedOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              {/* PAYMENT MODE */}
-              <div className="lg:col-span-2">
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
-                  Payment Mode
-                </label>
+            {/* TOTAL */}
+            <div className="flex items-center h-7 px-2.5 rounded-md border border-green-200 bg-green-50 text-xs font-bold text-green-700 whitespace-nowrap">
+              Total: ₹{Number(form.total_amount || 0).toLocaleString("en-IN")}
+            </div>
 
-                <select
-                  value={form.payment_mode}
-                  onChange={(e) =>
-                    handleChange("payment_mode", e.target.value)
-                  }
-                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
-                >
-                  <option value="">Select</option>
+            {/* ADD SERVICE BUTTON */}
+            <button
+              type="button"
+              onClick={handleAddService}
+              style={{ backgroundColor: "rgb(1, 65, 162)" }}
+              className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              title="Add Service"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+        </div>
 
-                  {paymentModeOptions.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* STATUS */}
-              <div className="lg:col-span-2">
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
-                  Payment Status
-                </label>
-
-                <select
-                  value={form.is_received}
-                  onChange={(e) =>
-                    handleChange("is_received", parseInt(e.target.value))
-                  }
-                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
-                >
-                  {receivedOptions.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* TOTAL */}
-              <div className="lg:col-span-2 ">
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
-                  Total
-                </label>
-
-                <div className="flex h-10 items-center justify-center rounded-lg border border-green-200 bg-green-50 px-2">
-                  <span className="text-sm font-bold text-green-700">
-                    ₹{Number(form.total_amount || 0).toLocaleString("en-IN")}
-                  </span>
-                </div>
-              </div>
-              {/* ADD SERVICE */}
-              <div className="lg:col-span-1">
+        {/* SELECTED SERVICES */}
+        {selectedServicesData.length > 0 && (
+          <div className="ml-0 sm:ml-[142px] mt-1.5 flex flex-wrap gap-1.5">
+            {selectedServicesData.map((service) => (
+              <div
+                key={service.id}
+                className="inline-flex items-center gap-1.5 bg-blue-100 border border-blue-200 rounded-md px-2 py-0.5 shadow-2xs"
+              >
+                <span className="font-bold text-blue-950 text-[11px]">{service.service_name}</span>
+                <span className="font-bold text-blue-700 text-[11px]">₹{service.service_price}</span>
                 <button
-                  onClick={handleAddService}
-                  className="flex h-10 w-full items-center justify-center rounded-lg bg-blue-600 px-3 text-xl font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-[0.98]  focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  type="button"
+                  onClick={() => removeService(service.id)}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 ml-0.5"
+                  title="Remove Service"
                 >
-                  +
+                  <Trash2 size={12} />
                 </button>
               </div>
-            </div>
-
-            {/* SELECTED SERVICES */}
-            {selectedServicesData.length > 0 && (
-              <div className="mt-4 border-t border-gray-100 pt-3">
-                <div className="mb-2 text-xs font-semibold text-gray-500">
-                  Selected Services
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {selectedServicesData.map((service) => (
-                    <div
-                      key={service.id}
-                      className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 transition-colors hover:bg-blue-100"
-                    >
-                      <span className="text-xs font-semibold text-blue-800">
-                        {service.service_name}
-                      </span>
-
-                      <span className="text-xs font-bold text-blue-600">
-                        ₹{service.service_price}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => removeService(service.id)}
-                        className="ml-0.5 rounded-full p-0.5 text-red-500 transition-colors hover:bg-red-100 hover:text-red-700"
-                        title="Remove Service"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            ))}
           </div>
-        </div>
+        )}
+      </div>
 
-        {/* FOOTER ACTIONS - Fixed at bottom, respecting sidebar */}
-        <div className="fixed bottom-0 left-0 right-0 z-[9999] py-2 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] md:ml-40">
-          <div className="max-w-7xl mx-auto flex justify-end gap-3 px-4">
-            <button
-              onClick={handleSaveAndPrint}
-              disabled={printLoading}
-              data-print-btn="true"
-              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98] disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              {printLoading ? <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full"></div> : <Printer size={16} />}
-              Save & Print
-            </button>
-            <button onClick={() => navigate("/opd")} className="px-6 py-2 rounded-xl border border-black bg-white hover:bg-gray-50 text-gray-600 font-bold text-[13px] transition-all flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-gray-500/10">
-              <X size={16} /> Cancel
-            </button>
-            <button onClick={handleSave} disabled={loading} className="px-8 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-blue-100 disabled:opacity-50 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-              {loading ? <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full"></div> : <Check size={16} />}
-              Save Changes
-            </button>
-          </div>
+      {/* FOOTER ACTIONS - Fixed at bottom, respecting sidebar */}
+      <div className="fixed bottom-0 left-0 right-0 z-[9999] py-2 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] md:ml-40">
+        <div className="max-w-7xl mx-auto flex justify-end gap-3 px-4">
+          <button
+            onClick={handleSaveAndPrint}
+            disabled={printLoading}
+            data-print-btn="true"
+            className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98] disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          >
+            {printLoading ? <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full"></div> : <Printer size={16} />}
+            Save & Print
+          </button>
+          <button onClick={() => navigate("/opd")} className="px-6 py-2 rounded-xl border border-black bg-white hover:bg-gray-50 text-gray-600 font-bold text-[13px] transition-all flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-gray-500/10">
+            <X size={16} /> Cancel
+          </button>
+          <button onClick={handleSave} disabled={loading} className="px-8 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-blue-100 disabled:opacity-50 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+            {loading ? <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full"></div> : <Check size={16} />}
+            Save Changes
+          </button>
         </div>
       </div>
-    </div>
+    </>
   );
 }

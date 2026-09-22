@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowDownCircle, ArrowUpCircle } from "lucide-react";
 import { getStaffTransactions } from "../services/staffTransactions.services";
+import { isRestrictedDept } from "../Staff/staff";
 
 // Helper to format currency
 const formatCurrency = (amount) => {
@@ -8,6 +9,9 @@ const formatCurrency = (amount) => {
 };
 
 export default function StaffTransaction() {
+  const userRole = (localStorage.getItem("role") || "").toLowerCase().trim();
+  const isSuperAdmin = userRole === "superadmin";
+
   /* ------------------ State ------------------ */
   const [staffTransactions, setStaffTransactions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -42,6 +46,11 @@ export default function StaffTransaction() {
   /* ------------------ Filter Logic ------------------ */
   const filteredTransactions = useMemo(() => {
     return staffTransactions.filter((txn) => {
+      // If not superadmin, hide transactions of restricted departments
+      if (!isSuperAdmin && isRestrictedDept(txn.staff_data?.department)) {
+        return false;
+      }
+
       const searchText = search.toLowerCase();
 
       const matchesSearch =
@@ -55,7 +64,7 @@ export default function StaffTransaction() {
 
       return matchesSearch && matchesType;
     });
-  }, [staffTransactions, search, typeFilter]);
+  }, [staffTransactions, search, typeFilter, isSuperAdmin]);
 
   /* ------------------ Pagination ------------------ */
   const totalPages = Math.ceil(filteredTransactions.length / itemsPerPage);

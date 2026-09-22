@@ -74,7 +74,7 @@ export default function Dashboard() {
         title: "Staff",
         value: counts.staff,
         route: "/staff",
-        roles: ["superadmin"],
+        roles: ["superadmin", "subadmin", "admin"],
         color: "bg-green-50 border-green-200 hover:bg-green-100",
         textColor: "text-green-700"
       },

@@ -214,7 +214,7 @@ const OpdPrescription = () => {
     if (opd && printParam === "true") {
       const timer = setTimeout(() => {
         window.print();
-      }, 1000); // Wait for content/styles to load
+      }, 400); // Wait for content/styles to load
       return () => clearTimeout(timer);
     }
   }, [opd, printParam]);

@@ -2,11 +2,15 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Save } from "lucide-react";
 import { createStaff, updateStaff, getStaffById } from "../services/staff.services";
+import { isRestrictedDept } from "./staff";
 
 export default function StaffForm() {
   const navigate = useNavigate();
   const { staffId } = useParams();
   const isEditMode = !!staffId;
+
+  const userRole = (localStorage.getItem("role") || "").toLowerCase().trim();
+  const isSuperAdmin = userRole === "superadmin";
 
   // Form state
   const [formData, setFormData] = useState({
@@ -40,6 +44,12 @@ export default function StaffForm() {
       setLoading(true);
       const response = await getStaffById(staffId);
       const staffData = response.data;
+      
+      if (!isSuperAdmin && isRestrictedDept(staffData?.department)) {
+        alert("Access restricted: You do not have permission to edit this staff member.");
+        navigate("/staff");
+        return;
+      }
       
       console.log("Fetched staff data:", staffData); // Debug log
       
@@ -170,6 +180,11 @@ export default function StaffForm() {
       newErrors.mobile_no = "Please enter a valid 10-digit mobile number";
     }
 
+    // Role check for restricted departments
+    if (!isSuperAdmin && isRestrictedDept(formData.department)) {
+      newErrors.department = "You do not have permission to assign this department (Management, Brothers, Owner, Doctor)";
+    }
+
     console.log("Validation errors:", newErrors); // Debug log
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -181,6 +196,11 @@ export default function StaffForm() {
     
     if (!validateForm()) {
       console.log("Form validation failed"); // Debug log
+      return;
+    }
+
+    if (!isSuperAdmin && isRestrictedDept(formData.department)) {
+      alert("You do not have permission to assign this department (Management, Brothers, Owner, Doctor).");
       return;
     }
 
@@ -345,9 +365,12 @@ export default function StaffForm() {
                     name="department"
                     value={formData.department}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                    className={`w-full px-4 py-3 rounded-lg border ${errors.department ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all`}
                     placeholder="Department"
                   />
+                  {errors.department && (
+                    <p className="text-sm text-red-500 mt-1">{errors.department}</p>
+                  )}
                 </div>
               </div>
 

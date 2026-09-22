@@ -26,7 +26,7 @@ const ALL_MENUS = [
 
   { name: "Doctors", path: "/doctor", icon: Users, roles: ["superadmin"] },
 
-  { name: "Staff", path: "/staff", icon: UserCheck, roles: ["superadmin"] },
+  { name: "Staff", path: "/staff", icon: UserCheck, roles: ["superadmin", "subadmin", "admin"] },
   { name: "Staff Transactions", path: "/staff-transactions", icon: Users, roles: ["superadmin"] },
   { name: "Users", path: "/roles", icon: ShieldCheck, roles: ["superadmin"] },
 

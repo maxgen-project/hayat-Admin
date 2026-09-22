@@ -69,6 +69,17 @@ const formatNextVisitDate = (datetimeStr) => {
   return datePart;
 };
 
+const isSundayVisit = (visit) => {
+  if (!visit) return false;
+  if (typeof visit.visit === "string" && /sunday/i.test(visit.visit)) return true;
+  if (!visit.datetime) return false;
+  const formatted = formatNextVisitDate(visit.datetime);
+  if (formatted && /sunday/i.test(formatted)) return true;
+  const parsed = new Date(visit.datetime);
+  if (!isNaN(parsed.getTime())) return parsed.getDay() === 0;
+  return false;
+};
+
 const AdviceForm = ({ control, watch, setValue }) => {
   const notes = watch('Note') || [];
   const nextVisits = watch('nextVisit') || [];
@@ -414,7 +425,21 @@ const AdviceForm = ({ control, watch, setValue }) => {
                   setNextVisitInput(val);
                   const num = parseInt(val);
                   if (val && !isNaN(num) && num > 0) {
-                    setVisitSuggestions(timeUnits.map(u => ({ text: `${num} ${u}`, unit: u, value: num })));
+                    const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                    setVisitSuggestions(timeUnits.map(u => {
+                      const fDate = calculateFutureDate(num, u);
+                      const dayName = daysOfWeek[fDate.getDay()];
+                      const dd = String(fDate.getDate()).padStart(2, "0");
+                      const mm = String(fDate.getMonth() + 1).padStart(2, "0");
+                      const yyyy = fDate.getFullYear();
+                      return {
+                        text: `${num} ${u}`,
+                        unit: u,
+                        value: num,
+                        dayName,
+                        dateFormatted: `${dd}/${mm}/${yyyy}`
+                      };
+                    }));
                     setShowVisitSuggestions(true);
                     setVisitHighlightedIndex(0);
                   } else {
@@ -428,7 +453,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
               />
 
               {showVisitSuggestions && visitSuggestions.length > 0 && (
-                <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
+                <div className="absolute z-20 w-full min-w-[280px] mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                   {visitSuggestions.map((s, i) => (
                     <div
                       key={i}
@@ -437,11 +462,21 @@ const AdviceForm = ({ control, watch, setValue }) => {
                         handleVisitSelect(s);
                       }}
                       onMouseEnter={() => setVisitHighlightedIndex(i)}
-                      className={`px-2 py-0.5 cursor-pointer ${
-                        i === visitHighlightedIndex ? "bg-blue-100" : "hover:bg-blue-50"
-                      }`}
+                      className={`px-2.5 py-1.5 cursor-pointer flex items-center justify-between gap-3 border-b border-gray-100 last:border-b-0 transition-colors ${i === visitHighlightedIndex ? "bg-blue-100" : "hover:bg-blue-50"
+                        }`}
                     >
-                      <div className="font-medium text-[11px]">{s.text}</div>
+                      <div className="font-semibold text-gray-800 text-[11px]">{s.text}</div>
+                      <div className="flex items-center gap-1.5 text-[11px]">
+                        <span className="text-gray-500 font-normal">{s.dateFormatted}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${s.dayName === "Sunday"
+                            ? "bg-red-100 text-red-700 border border-red-200"
+                            : "bg-blue-100 text-blue-800 border border-blue-200"
+                            }`}
+                        >
+                          {s.dayName}
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -485,17 +520,43 @@ const AdviceForm = ({ control, watch, setValue }) => {
                   parseInt(visit.datetime.split('/')[1])
                 ).toISOString().split('T')[0] : '';
 
+              const isSunday = isSundayVisit(visit);
               return (
-                <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
+                <div
+                  key={index}
+                  className={`inline-flex items-center gap-1.5 border rounded-md px-2 py-0.5 shadow-2xs ${
+                    isSunday
+                      ? "bg-red-100 border-red-200"
+                      : "bg-blue-100 border-gray-200"
+                  }`}
+                >
                   <div className="flex items-center gap-1.5 leading-tight">
-                    <span className="text-[11px] font-bold text-blue-950 uppercase">Next Visit: {visit.visit}</span>
-                    <span className="text-[10px] text-blue-800 font-bold">({formatNextVisitDate(visit.datetime)})</span>
+                    <span
+                      className={`text-[11px] font-bold uppercase ${
+                        isSunday ? "text-red-950" : "text-blue-950"
+                      }`}
+                    >
+                      {visit.visit}
+                    </span>
+                    {visit.datetime && (
+                      <span
+                        className={`text-[10px] font-bold ${
+                          isSunday ? "text-red-800" : "text-blue-800"
+                        }`}
+                      >
+                        ({formatNextVisitDate(visit.datetime)})
+                      </span>
+                    )}
                   </div>
 
                   <button
                     type="button"
                     onClick={() => removeNextVisit(index)}
-                    className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors ml-1 shrink-0"
+                    className={`rounded p-0.5 transition-colors ml-1 shrink-0 ${
+                      isSunday
+                        ? "text-red-700 hover:text-red-900 hover:bg-red-200/80"
+                        : "text-red-600 hover:text-red-800 hover:bg-red-200/80"
+                    }`}
                     title="Remove date"
                   >
                     <Trash2 size={13} />

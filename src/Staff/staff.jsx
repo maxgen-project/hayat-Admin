@@ -7,8 +7,19 @@ import { getStaff, deleteStaff } from "../services/staff.services";
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
 
+const RESTRICTED_DEPARTMENTS = ["management", "brothers", "brother", "owner", "owners", "doctor", "doctors"];
+
+export const isRestrictedDept = (dept) => {
+  if (!dept) return false;
+  return RESTRICTED_DEPARTMENTS.includes(String(dept).toLowerCase().trim());
+};
+
 export default function Staff() {
   const navigate = useNavigate();
+
+  // Role check
+  const userRole = (localStorage.getItem("role") || "").toLowerCase().trim();
+  const isSuperAdmin = userRole === "superadmin";
 
   /* ------------------ State ------------------ */
   const [staff, setStaff] = useState([]);
@@ -18,6 +29,7 @@ export default function Staff() {
   // search & filter
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [departmentFilter, setDepartmentFilter] = useState("all");
 
   // pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,6 +62,10 @@ export default function Staff() {
       setIsAccessModalOpen(true);
       return;
     }
+    if (!isSuperAdmin && isRestrictedDept(staffItem?.department)) {
+      alert("You do not have permission to delete this staff member");
+      return;
+    }
     if (!window.confirm(`Are you sure you want to delete ${staffItem.staff_name}?`)) return;
     try {
       await deleteStaff(extractId(staffItem));
@@ -59,23 +75,47 @@ export default function Staff() {
     }
   };
 
+  /* ------------------ Available Departments (Role Based) ------------------ */
+  const availableDepartments = useMemo(() => {
+    const depts = new Set();
+    staff.forEach((item) => {
+      const d = item?.department?.trim();
+      if (d) {
+        if (isSuperAdmin || !isRestrictedDept(d)) {
+          depts.add(d);
+        }
+      }
+    });
+    return Array.from(depts).sort((a, b) => a.localeCompare(b));
+  }, [staff, isSuperAdmin]);
+
   /* ------------------ Filter Logic ------------------ */
   const filteredstaff = useMemo(() => {
     return staff.filter((staffItem) => {
+      // If NOT superadmin, hide staff from restricted departments
+      if (!isSuperAdmin && isRestrictedDept(staffItem?.department)) {
+        return false;
+      }
+
       const searchText = search.toLowerCase();
       
       const matchesSearch = 
         staffItem?.staff_name?.toLowerCase().includes(searchText) ||
         staffItem?.mobile_no?.toString().includes(searchText) ||
-        staffItem?.email?.toLowerCase().includes(searchText);
+        staffItem?.email?.toLowerCase().includes(searchText) ||
+        staffItem?.department?.toLowerCase().includes(searchText);
 
       const matchesType = 
         typeFilter === "all" || 
         staffItem?.type === typeFilter;
 
-      return matchesSearch && matchesType;
+      const matchesDept = 
+        departmentFilter === "all" || 
+        staffItem?.department?.toLowerCase().trim() === departmentFilter.toLowerCase().trim();
+
+      return matchesSearch && matchesType && matchesDept;
     });
-  }, [staff, search, typeFilter]);
+  }, [staff, search, typeFilter, departmentFilter, isSuperAdmin]);
 
   /* ------------------ Pagination ------------------ */
   const totalPages = Math.ceil(filteredstaff.length / itemsPerPage);
@@ -87,7 +127,7 @@ export default function Staff() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, typeFilter]);
+  }, [search, typeFilter, departmentFilter]);
 
   const actionButtons = (staffItem) => [
     {
@@ -135,21 +175,36 @@ export default function Staff() {
           <div className="flex flex-wrap gap-3 justify-between items-center">
             <input
               type="text"
-              placeholder="Search Staff..."
+              placeholder="Search Staff, Department, Mobile..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full sm:w-72 rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="all">All Types</option>
-              <option value="Medical">Medical</option>
-              <option value="Non Medical">Non Medical</option>
-            </select>
+            <div className="flex flex-wrap gap-3 items-center">
+              <select
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                className="rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm"
+              >
+                <option value="all">All Departments</option>
+                {availableDepartments.map((dept) => (
+                  <option key={dept} value={dept}>
+                    {dept}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm"
+              >
+                <option value="all">All Types</option>
+                <option value="Medical">Medical</option>
+                <option value="Non Medical">Non Medical</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -203,7 +258,7 @@ export default function Staff() {
                       className="hover:bg-purple-50 transition-colors"
                     >
                       <td className="px-4 py-4 text-sm text-gray-700 font-medium">
-                        {staffItem.sr_no}
+                        {(currentPage - 1) * itemsPerPage + index + 1}
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-3">

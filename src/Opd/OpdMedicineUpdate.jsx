@@ -386,16 +386,16 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
       {/* Added Medications Table List */}
       {currentPrescriptions.length > 0 && (
         <div className="mt-1 ml-[142px]">
-          <div className="overflow-x-auto border border-gray-200 rounded-md shadow-2xs">
-            <table className="w-full text-xs border-collapse">
+          <div className="overflow-x-auto w-fit max-w-full border border-gray-200 rounded-md shadow-2xs">
+            <table className="text-xs border-collapse w-auto">
               <thead>
                 <tr className="border-b border-gray-200 text-gray-500 text-[11px] bg-gray-50/60">
                   <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-8">#</th>
-                  <th className="px-2 py-0.5 text-left font-bold uppercase tracking-tight">Medicine Name</th>
-                  <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-24">Doses</th>
-                  <th className="px-2 py-0.5 text-left font-bold uppercase tracking-tight w-28">Intake Type</th>
-                  <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-16">Qty</th>
-                  <th className="px-2 py-0.5 text-right font-bold uppercase tracking-tight w-16">Action</th>
+                  <th className="pl-3 pr-12 py-0.5 text-left font-bold uppercase tracking-tight min-w-[200px] whitespace-nowrap">Medicine Name</th>
+                  <th className="pl-8 pr-3 py-0.5 text-center font-bold uppercase tracking-tight w-24 whitespace-nowrap">Doses</th>
+                  <th className="px-3 py-0.5 text-left font-bold uppercase tracking-tight w-28 whitespace-nowrap">Intake Type</th>
+                  <th className="px-3 py-0.5 text-center font-bold uppercase tracking-tight w-16 whitespace-nowrap">Qty</th>
+                  <th className="px-2 py-0.5 text-center font-bold uppercase tracking-tight w-14 whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="bg-white">
@@ -404,18 +404,20 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
                   return (
                     <tr key={index} className="border-b border-gray-100 last:border-0 hover:bg-gray-50/50 transition-colors">
                       <td className="px-2 py-1 text-center font-medium text-gray-400 text-xs">{index + 1}</td>
-                      <td className="px-2 py-1"><div className="font-semibold text-gray-800 text-xs uppercase">{medName}</div></td>
-                      <td className="px-2 py-1 text-center">
+                      <td className="pl-3 pr-12 py-1 whitespace-nowrap">
+                        <div className="font-semibold text-gray-800 text-xs uppercase">{medName}</div>
+                      </td>
+                      <td className="pl-8 pr-3 py-1 text-center whitespace-nowrap">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase ${item.doses === 'STAT' || item.doses === 'SOS' ? 'bg-orange-50 text-orange-600 border-orange-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}>{item.doses}</span>
                       </td>
-                      <td className="px-2 py-1 text-xs text-gray-600">{item.intake_type}</td>
-                      <td className="px-2 py-1 text-xs font-bold text-center text-gray-900">{item.quantity}</td>
-                      <td className="px-2 py-1 text-right">
+                      <td className="px-3 py-1 text-xs text-gray-600 whitespace-nowrap">{item.intake_type}</td>
+                      <td className="px-3 py-1 text-xs font-bold text-center text-gray-900 whitespace-nowrap">{item.quantity}</td>
+                      <td className="px-2 py-1 text-center whitespace-nowrap">
                         <button
                           type="button"
                           disabled={loading[`delete-${index}`]}
                           onClick={() => handleDelete(index)}
-                          className="p-1 text-red-500 hover:bg-red-50 rounded transition-all active:scale-90 ml-auto flex items-center justify-center border border-transparent hover:border-red-100 disabled:opacity-50"
+                          className="p-1 text-red-500 hover:bg-red-50 rounded transition-all active:scale-90 mx-auto flex items-center justify-center border border-transparent hover:border-red-100 disabled:opacity-50"
                           title="Remove"
                         >
                           <Trash2 size={14} />

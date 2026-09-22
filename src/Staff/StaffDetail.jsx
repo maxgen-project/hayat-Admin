@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { getStaffById } from "../services/staff.services";
 import { formatDate } from "../utils/dateUtils";
+import { isRestrictedDept } from "./staff";
 
 export default function StaffView() {
   const { staffId } = useParams();
@@ -15,6 +16,9 @@ export default function StaffView() {
   const [staff, setStaff] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const userRole = (localStorage.getItem("role") || "").toLowerCase().trim();
+  const isSuperAdmin = userRole === "superadmin";
 
   useEffect(() => {
     fetchStaffDetails();
@@ -24,7 +28,15 @@ export default function StaffView() {
     try {
       setLoading(true);
       const response = await getStaffById(staffId);
-      setStaff(response.data);
+      const staffData = response.data;
+
+      if (!isSuperAdmin && isRestrictedDept(staffData?.department)) {
+        alert("Access restricted: You do not have permission to view this staff member.");
+        navigate("/staff");
+        return;
+      }
+
+      setStaff(staffData);
       setError("");
     } catch (err) {
       setError(err?.response?.data?.detail || "Failed to fetch staff details");

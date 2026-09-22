@@ -14,7 +14,7 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
-import { getDischarge } from  "../services/certificates.services";
+import { getDischarge } from "../services/certificates.services";
 import * as XLSX from "xlsx";
 
 const REPORT_TYPES = [
@@ -27,7 +27,7 @@ const REPORT_TYPES = [
   { key: "bill", label: "Bill" },
 
 ];
-   
+
 const toList = (data) => {
   if (!data) return [];
   if (Array.isArray(data)) return data;
@@ -38,23 +38,24 @@ const safeText = (v) => {
   if (v === null || v === undefined) return "";
   return String(v);
 };
-  const formatBool = (val) => {
-    if (val === true || val === 'true' || val === 1) return 'YES';
-    if (val === false || val === 'false' || val === 0) return 'NO';
-    return val || 'NO';
-  };
-   const checkStatus = (list, label) => {
-    if (!list || !Array.isArray(list)) return 'NO';
-    const found = list.some(item => {
-      const itemName = typeof item === 'string' ? item : item.name;
-      return itemName?.toLowerCase().includes(label.toLowerCase());
-    });
-    return found ? 'YES' : 'NO';
-  };
-let fitnessPDFHtml = (data)=>{
+const formatBool = (val) => {
+  if (val === true || val === 'true' || val === 1) return 'YES';
+  if (val === false || val === 'false' || val === 0) return 'NO';
+  return val || 'NO';
+};
+const checkStatus = (list, label) => {
+  if (!list || !Array.isArray(list)) return 'NO';
+  const found = list.some(item => {
+    const itemName = typeof item === 'string' ? item : item.name;
+    return itemName?.toLowerCase().includes(label.toLowerCase());
+  });
+  return found ? 'YES' : 'NO';
+};
+let fitnessPDFHtml = (data) => {
   return (
-      <div className="min-h-screen bg-gray-100 p-4 md:p-8 flex flex-col items-center font-sans text-black">
-        <style dangerouslySetInnerHTML={{ __html: `
+    <div className="min-h-screen bg-gray-100 p-4 md:p-8 flex flex-col items-center font-sans text-black">
+      <style dangerouslySetInnerHTML={{
+        __html: `
           @media screen {
             /* Hide scrollbars ONLY for this certificate view page on screen */
             html, body, main, div, section, .scrollbar-hide {
@@ -181,137 +182,137 @@ let fitnessPDFHtml = (data)=>{
             print-color-adjust: exact;
           }
         `}} />
-  
-        {/* Control Bar */}
-        
-        <div className="certificate-container w-full max-w-[850px] bg-white shadow-lg overflow-hidden p-4 md:p-8 scrollbar-hide">
-          <div className="top-spacer" style={{ height: "150pt", minHeight: "150pt" }} />
-          <table className="table-certificate">
-            <colgroup>
-              <col className="col-label" />
-              <col className="col-data" />
-              <col className="col-data" />
-              <col className="col-data" />
-            </colgroup>
-            <tbody>
-              {/* Title */}
-              <tr className="bg-highlight">
-                <td colSpan="4" className="text-header uppercase italic font-bold">Fitness Certificate</td>
-              </tr>
-  
-              {/* Referrer & Date */}
-              <tr>
-                <td className="label-bold">Ref By Dr.</td>
-                <td className="font-semibold">{data.referred_by || "N/A"}</td>
-                <td className="font-bold">Date: {data.date || "N/A"}</td>
-                <td className="font-bold">Fitness No: {data.sr_no || "N/A"}</td>
-              </tr>
-  
-              {/* Patient Basic Info */}
-              <tr>
-                <td className="label-bold">Patient Name</td>
-                <td colSpan="3" className="font-bold text-lg uppercase">{data.patient_name || "N/A"}</td>
-              </tr>
-              <tr>
-                <td className="label-bold">Age / Gender</td>
-                <td>{data.age || "N/A"} Yrs / {data.gender || "N/A"}</td>
-                <td className="label-bold">UHID / OPD No.</td>
-                <td>{data.uhid || "N/A"}</td>
-              </tr>
-              <tr>
-                <td className="label-bold">Address</td>
-                <td colSpan="3">{data.address || "N/A"}</td>
-              </tr>
-  
-              {/* Vitals Section */}
-              <tr className="bg-highlight">
-                <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Vitals & Examination</td>
-              </tr>
-              <tr>
-                <td className="label-bold">Height / Weight</td>
-                <td>{data.height ? `${data.height} cm` : "N/A"} / {data.weight ? `${data.weight} kg` : "N/A"}</td>
-                <td className="label-bold">Pulse / BP</td>
-                <td>{data.pulse ? `${data.pulse} bpm` : "N/A"} / {data.bp || "N/A"}</td>
-              </tr>
-              <tr>
-                <td className="label-bold">SpO2 / Temp</td>
-                <td>{data.spo2 ? `${data.spo2}%` : "N/A"} / {data.temp ? `${data.temp} °F` : "N/A"}</td>
-                <td className="label-bold">BMI</td>
-                <td>{data.bmi || "N/A"}</td>
-              </tr>
-  
-              {/* Medical History */}
-              <tr className="bg-highlight">
-                <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Medical History</td>
-              </tr>
-              <tr>
-                <td className="label-bold">DM (Diabetes)</td>
-                <td>{formatBool(data.is_dm)}</td>
-                <td className="label-bold">HTN (Hypertension)</td>
-                <td>{formatBool(data.is_htn)}</td>
-              </tr>
-              <tr>
-                <td className="label-bold">IHD (Heart Disease)</td>
-                <td>{formatBool(data.is_ihd)}</td>
-                <td className="label-bold">Asthma / COPD</td>
-                <td>{formatBool(data.is_asthma)}</td>
-              </tr>
-              <tr>
-                <td className="label-bold">Other History</td>
-                <td colSpan="3">{data.other_history || "None"}</td>
-              </tr>
-  
-              {/* Systemic Examination */}
-              <tr className="bg-highlight">
-                <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Systemic Examination</td>
-              </tr>
-              <tr>
-                <td className="label-bold">CVS</td>
-                <td>{data.cvs || "S1 S2 Normal"}</td>
-                <td className="label-bold">RS (Respiratory)</td>
-                <td>{data.rs || "NVBS, Clear"}</td>
-              </tr>
-              <tr>
-                <td className="label-bold">CNS</td>
-                <td>{data.cns || "Conscious, Oriented"}</td>
-                <td className="label-bold">P/A (Abdomen)</td>
-                <td>{data.pa || "Soft, Non-tender"}</td>
-              </tr>
-  
-              {/* Investigations & Fitness Status */}
-              <tr className="bg-highlight">
-                <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Investigations & Remarks</td>
-              </tr>
-              <tr>
-                <td className="label-bold">Lab Results</td>
-                <td colSpan="3">{data.investigations || "Within Normal Limits"}</td>
-              </tr>
-              <tr>
-                <td className="label-bold">Fitness Status</td>
-                <td colSpan="3" className="font-bold text-emerald-700 uppercase">{data.fitness_status || "FIT FOR PROCEDURE / SURGERY"}</td>
-              </tr>
-              <tr>
-                <td className="label-bold">Remarks / Advice</td>
-                <td colSpan="3">{data.remarks || "N/A"}</td>
-              </tr>
-  
-              {/* Signatures */}
-              <tr>
-                <td colSpan="2" className="signature-cell vertical-bottom pt-8 text-center">
-                  <div className="font-bold border-t border-black inline-block px-8 pt-1">Patient / Relative Signature</div>
-                </td>
-                <td colSpan="2" className="signature-cell vertical-bottom pt-8 text-center">
-                  <div className="font-bold border-t border-black inline-block px-8 pt-1">Doctor's Signature & Stamp</div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+
+      {/* Control Bar */}
+
+      <div className="certificate-container w-full max-w-[850px] bg-white shadow-lg overflow-hidden p-4 md:p-8 scrollbar-hide">
+        <div className="top-spacer" style={{ height: "150pt", minHeight: "150pt" }} />
+        <table className="table-certificate">
+          <colgroup>
+            <col className="col-label" />
+            <col className="col-data" />
+            <col className="col-data" />
+            <col className="col-data" />
+          </colgroup>
+          <tbody>
+            {/* Title */}
+            <tr className="bg-highlight">
+              <td colSpan="4" className="text-header uppercase italic font-bold">Fitness Certificate</td>
+            </tr>
+
+            {/* Referrer & Date */}
+            <tr>
+              <td className="label-bold">Ref By Dr.</td>
+              <td className="font-semibold">{data.referred_by || "N/A"}</td>
+              <td className="font-bold">Date: {data.date || "N/A"}</td>
+              <td className="font-bold">Fitness No: {data.sr_no || "N/A"}</td>
+            </tr>
+
+            {/* Patient Basic Info */}
+            <tr>
+              <td className="label-bold">Patient Name</td>
+              <td colSpan="3" className="font-bold text-lg uppercase">{data.patient_name || "N/A"}</td>
+            </tr>
+            <tr>
+              <td className="label-bold">Age / Gender</td>
+              <td>{data.age || "N/A"} Yrs / {data.gender || "N/A"}</td>
+              <td className="label-bold">UHID / OPD No.</td>
+              <td>{data.uhid || "N/A"}</td>
+            </tr>
+            <tr>
+              <td className="label-bold">Address</td>
+              <td colSpan="3">{data.address || "N/A"}</td>
+            </tr>
+
+            {/* Vitals Section */}
+            <tr className="bg-highlight">
+              <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Vitals & Examination</td>
+            </tr>
+            <tr>
+              <td className="label-bold">Height / Weight</td>
+              <td>{data.height ? `${data.height} cm` : "N/A"} / {data.weight ? `${data.weight} kg` : "N/A"}</td>
+              <td className="label-bold">Pulse / BP</td>
+              <td>{data.pulse ? `${data.pulse} bpm` : "N/A"} / {data.bp || "N/A"}</td>
+            </tr>
+            <tr>
+              <td className="label-bold">SpO2 / Temp</td>
+              <td>{data.spo2 ? `${data.spo2}%` : "N/A"} / {data.temp ? `${data.temp} °F` : "N/A"}</td>
+              <td className="label-bold">BMI</td>
+              <td>{data.bmi || "N/A"}</td>
+            </tr>
+
+            {/* Medical History */}
+            <tr className="bg-highlight">
+              <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Medical History</td>
+            </tr>
+            <tr>
+              <td className="label-bold">DM (Diabetes)</td>
+              <td>{formatBool(data.is_dm)}</td>
+              <td className="label-bold">HTN (Hypertension)</td>
+              <td>{formatBool(data.is_htn)}</td>
+            </tr>
+            <tr>
+              <td className="label-bold">IHD (Heart Disease)</td>
+              <td>{formatBool(data.is_ihd)}</td>
+              <td className="label-bold">Asthma / COPD</td>
+              <td>{formatBool(data.is_asthma)}</td>
+            </tr>
+            <tr>
+              <td className="label-bold">Other History</td>
+              <td colSpan="3">{data.other_history || "None"}</td>
+            </tr>
+
+            {/* Systemic Examination */}
+            <tr className="bg-highlight">
+              <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Systemic Examination</td>
+            </tr>
+            <tr>
+              <td className="label-bold">CVS</td>
+              <td>{data.cvs || "S1 S2 Normal"}</td>
+              <td className="label-bold">RS (Respiratory)</td>
+              <td>{data.rs || "NVBS, Clear"}</td>
+            </tr>
+            <tr>
+              <td className="label-bold">CNS</td>
+              <td>{data.cns || "Conscious, Oriented"}</td>
+              <td className="label-bold">P/A (Abdomen)</td>
+              <td>{data.pa || "Soft, Non-tender"}</td>
+            </tr>
+
+            {/* Investigations & Fitness Status */}
+            <tr className="bg-highlight">
+              <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Investigations & Remarks</td>
+            </tr>
+            <tr>
+              <td className="label-bold">Lab Results</td>
+              <td colSpan="3">{data.investigations || "Within Normal Limits"}</td>
+            </tr>
+            <tr>
+              <td className="label-bold">Fitness Status</td>
+              <td colSpan="3" className="font-bold text-emerald-700 uppercase">{data.fitness_status || "FIT FOR PROCEDURE / SURGERY"}</td>
+            </tr>
+            <tr>
+              <td className="label-bold">Remarks / Advice</td>
+              <td colSpan="3">{data.remarks || "N/A"}</td>
+            </tr>
+
+            {/* Signatures */}
+            <tr>
+              <td colSpan="2" className="signature-cell vertical-bottom pt-8 text-center">
+                <div className="font-bold border-t border-black inline-block px-8 pt-1">Patient / Relative Signature</div>
+              </td>
+              <td colSpan="2" className="signature-cell vertical-bottom pt-8 text-center">
+                <div className="font-bold border-t border-black inline-block px-8 pt-1">Doctor's Signature & Stamp</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    );
+    </div>
+  );
 }
 
-  
+
 const handleFitnessPDFMaker = async (fData, customFilename) => {
   const zip = new JSZip();
 
@@ -540,9 +541,9 @@ let dischargePDFHtml = (d) => {
 
   const conditionStr = d.discharge_condition
     ? Object.entries(d.discharge_condition)
-        .filter(([k, v]) => k !== "date_time" && v)
-        .map(([k, v]) => `${k.toUpperCase()} ${String(v).toUpperCase()}`)
-        .join(" ")
+      .filter(([k, v]) => k !== "date_time" && v)
+      .map(([k, v]) => `${k.toUpperCase()} ${String(v).toUpperCase()}`)
+      .join(" ")
     : "N/A";
 
   const advicedStr = (d.adviced || [])
@@ -559,7 +560,8 @@ let dischargePDFHtml = (d) => {
 
   return (
     <div className="font-sans text-black bg-white">
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         .dc-page {
           padding: 15mm;
           width: 210mm;
@@ -846,7 +848,8 @@ let billPDFHtml = (item) => {
 
   return (
     <div className="font-sans text-black bg-white p-6" style={{ width: "800px", margin: "0 auto", boxSizing: "border-box" }}>
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         .bill-title { font-size: 18px; font-weight: bold; text-align: center; margin-bottom: 25px; color: #000; text-transform: uppercase; }
         .bill-info-table { width: 100%; border-collapse: collapse; margin-bottom: 0px; border: 1.5px solid #000; }
         .bill-info-table th, .bill-info-table td { border: 1.5px solid #000; padding: 10px; font-size: 13px; color: #000; }
@@ -1092,6 +1095,127 @@ const buildCsvFromColumns = (rows, columns) => {
   return lines.join("\n");
 };
 
+const getBedNameForIpd = (r) => {
+  const b = r?.bed_data;
+  if (b && typeof b === "object") {
+    if (b.name && b.bed_number) return `${b.name}-${b.bed_number}`;
+    return b.name || b.bed_number || "";
+  }
+  return r?.bed_no ? String(r.bed_no) : "";
+};
+
+const formatAdmissionDateForIpd = (val) => {
+  if (!val) return "";
+  return String(val).replace(/\s+/g, " ").trim();
+};
+
+const formatDischargeDateForIpd = (r) => {
+  const isDischarged = Boolean(r?.is_discharge) || r?.is_discharge === 1 || r?.is_discharge === "1" || r?.is_discharge === "true" || r?.is_discharge === true;
+  if (!isDischarged && !r?.datetime_discharge) return "Not Discharged";
+  if (!r?.datetime_discharge) return isDischarged ? "Discharged" : "Not Discharged";
+  return String(r.datetime_discharge).replace(/\s+/g, " ").trim();
+};
+
+const getPaymentSlotForIpd = (r, idx) => {
+  const pd = r?.payment_details;
+  const payments = (pd && !Array.isArray(pd) && Array.isArray(pd.payments)) ? pd.payments : [];
+  if (!payments[idx]) {
+    return { amount: "", mode: "", date: "", staffName: "", isReceived: "" };
+  }
+  const p = payments[idx];
+  const amount = (p?.amount !== undefined && p?.amount !== null && p?.amount !== "") ? Number(p.amount) : "";
+  const mode = p?.payment_mode || "";
+  const date = p?.payment_date_time || "";
+  let staffName = "";
+  if (p?.staff_data && typeof p.staff_data === "object") {
+    staffName = p.staff_data.staff_name || p.staff_data.name || "";
+  } else if (typeof p?.staff_data === "string") {
+    staffName = p.staff_data;
+  } else if (p?.staff_name) {
+    staffName = p.staff_name;
+  }
+  let isReceived = "";
+  if (p?.is_received !== undefined && p?.is_received !== null && p?.is_received !== "") {
+    const val = p.is_received;
+    if (val === true || val === "true" || val === 1 || val === "Yes") isReceived = "Yes";
+    else if (val === false || val === "false" || val === 0 || val === "No") isReceived = "No";
+    else isReceived = String(val);
+  }
+  return { amount, mode, date, staffName, isReceived };
+};
+
+const getIsReceivedForIpd = (r) => {
+  const pd = r?.payment_details;
+  if (pd && !Array.isArray(pd) && pd.is_received !== undefined && pd.is_received !== null) {
+    const val = pd.is_received;
+    if (val === true || val === "true" || val === 1 || val === "Yes") return "Yes";
+    if (val === false || val === "false" || val === 0 || val === "No") return "No";
+    return String(val);
+  }
+  const hsd = r?.hospital_service_data;
+  if (hsd && typeof hsd === "object" && !Array.isArray(hsd) && hsd.is_receive !== undefined && hsd.is_receive !== null) {
+    const val = hsd.is_receive;
+    if (val === true || val === "true" || val === 1 || val === "Yes") return "Yes";
+    if (val === false || val === "false" || val === 0 || val === "No") return "No";
+    return String(val);
+  }
+  return "No";
+};
+
+const buildIpdReportRows = (rows) => {
+  return (rows || []).map((r) => {
+    const isDischarged = Boolean(r?.is_discharge) || r?.is_discharge === 1 || r?.is_discharge === "1" || r?.is_discharge === "true" || r?.is_discharge === true;
+    const pd = (r?.payment_details && !Array.isArray(r.payment_details)) ? r.payment_details : null;
+    const hsd = (r?.hospital_service_data && typeof r.hospital_service_data === "object" && !Array.isArray(r.hospital_service_data)) ? r.hospital_service_data : null;
+
+    const p1 = getPaymentSlotForIpd(r, 0);
+    const p2 = getPaymentSlotForIpd(r, 1);
+    const p3 = getPaymentSlotForIpd(r, 2);
+    const p4 = getPaymentSlotForIpd(r, 3);
+
+    return {
+      "ID": Number(r?.id),
+      "Sr No": r?.sr_no ? String(r.sr_no) : "",
+      "Patient Name": r?.patient_name || r?.name || "",
+      "Age": (r?.age !== undefined && r?.age !== null && r?.age !== "") ? (Number(r.age) || r.age) : "",
+      "Gender": r?.gender || "",
+      "Address": r?.address || "",
+      "Mobile": r?.mobile ? String(r.mobile) : (r?.mobile_no ? String(r.mobile_no) : ""),
+      "Doctor Name": r?.doctor_data?.doctor_name || r?.doctor_data?.name || r?.doctor_name || "",
+      "Bed Name": getBedNameForIpd(r),
+      "Admission Date": formatAdmissionDateForIpd(r?.datetime_admission),
+      "Discharge Date": formatDischargeDateForIpd(r),
+      "Discharge Time": "",
+      "Total Amount": Number(pd?.total_amount ?? hsd?.gross_total ?? 0),
+      "Advanced Paid": Number(pd?.total_paid ?? hsd?.advanced_paid ?? 0),
+      "Balance Due": Number(pd?.total_unpaid ?? hsd?.total_due ?? 0),
+      "1st Payment Amount": p1.amount,
+      "1st Payment Mode": p1.mode,
+      "1st Payment Date": p1.date,
+      "1st Payment Staff Name": p1.staffName,
+      "1st Payment Is Received": p1.isReceived,
+      "2nd Payment Amount": p2.amount,
+      "2nd Payment Mode": p2.mode,
+      "2nd Payment Date": p2.date,
+      "2nd Payment Staff Name": p2.staffName,
+      "2nd Payment Is Received": p2.isReceived,
+      "3rd Payment Amount": p3.amount,
+      "3rd Payment Mode": p3.mode,
+      "3rd Payment Date": p3.date,
+      "3rd Payment Staff Name": p3.staffName,
+      "3rd Payment Is Received": p3.isReceived,
+      "4th Payment Amount": p4.amount,
+      "4th Payment Mode": p4.mode,
+      "4th Payment Date": p4.date,
+      "4th Payment Staff Name": p4.staffName,
+      "4th Payment Is Received": p4.isReceived,
+      "Discharge Status": isDischarged ? "Discharged" : "Admitted",
+      "Is Discharge": isDischarged ? "Yes" : "No",
+      "Is Received": getIsReceivedForIpd(r),
+    };
+  });
+};
+
 const getColumnsForType = (type) => {
   const doctorName = (r) => {
     return (
@@ -1113,17 +1237,21 @@ const getColumnsForType = (type) => {
       { header: "Date", get: date },
       { header: "SR Number", get: (r) => r?.sr_no ?? "" },
       { header: "Address", get: (r) => r?.address ?? "" },
-      { header: "Time", get: (r) => {
-        const d = detectDateValue(r);
-        if (!d) return "";
-        const t = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        return `\t${t}`;
-      }},
+      {
+        header: "Time", get: (r) => {
+          const d = detectDateValue(r);
+          if (!d) return "";
+          const t = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          return `\t${t}`;
+        }
+      },
       { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
-      { header: "Mobile", get: (r) => {
-        const val = r?.mobile_no ?? r?.mobile ?? r?.phone ?? "";
-        return val ? `\t${val}` : "";
-      }},
+      {
+        header: "Mobile", get: (r) => {
+          const val = r?.mobile_no ?? r?.mobile ?? r?.phone ?? "";
+          return val ? `\t${val}` : "";
+        }
+      },
       { header: "Age", get: (r) => r?.age ?? "" },
       { header: "Gender", get: (r) => r?.gender ?? "" },
       { header: "Doctor", get: doctorName },
@@ -1134,90 +1262,72 @@ const getColumnsForType = (type) => {
   }
 
   if (type === "ipd") {
-    const billServicesText = (r) => {
-      const services = r?.hospital_service_data?.services;
-      if (!Array.isArray(services) || services.length === 0) return "";
-      return services
-        .map((s) => {
-          const name = s?.hospital_service_data?.name || "";
-          const fees = s?.fees ?? "";
-          const qty = s?.quantity ?? "";
-          const total = s?.total ?? "";
-          return `${name} (Fees:${fees} x Qty:${qty} = ${total})`;
-        })
-        .join(" | ");
-    };
-
-    const paymentHistoryText = (r) => {
-      const history = r?.hospital_service_data?.payment_history;
-      if (!Array.isArray(history) || history.length === 0) return "";
-      return history
-        .map((p) => {
-          const type = p?.type || "";
-          const amount = p?.amount ?? "";
-          const mode = p?.payment_mode || "";
-          const time = p?.timestamp || "";
-          return `${type}: ${amount}${mode ? ` (${mode})` : ""}${time ? ` @${time}` : ""}`;
-        })
-        .join(" | ");
-    };
-
     return [
-      { header: "IPD ID", get: (r) => r?.id ?? r?.ipd_id ?? r?.ipd_number ?? "" },
-      { header: "SR No", get: (r) => r?.sr_no ?? "" },
-      { header: "Date", get: date },
-      { header: "Admission Date & Time", get: (r) => {
-        if (!r?.datetime_admission) return "";
-        const d = parseDateString(r.datetime_admission);
-        return !d ? r.datetime_admission : `${formatDateUtil(d)} ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
-      }},
-      { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
-      { header: "Mobile", get: (r) => {
-        const val = r?.mobile_no ?? r?.mobile ?? "";
-        return val ? `\t${val}` : "";
-      }},
-      { header: "Age", get: (r) => r?.age ?? "" },
-      { header: "Gender", get: (r) => r?.gender ?? "" },
-      { header: "Address", get: (r) => r?.address ?? "" },
-      { header: "Doctor", get: doctorName },
-      { header: "Referred By", get: (r) => r?.referred_by ?? r?.admitted_by ?? "" },
-      { header: "Bed", get: (r) => {
-        const b = r?.bed_data || r?.bed;
-        if (typeof b === "string" || typeof b === "number") return String(b);
-        if (!b) return r?.bed_no ?? "";
-
-        const name = b.name || b.bed_name || b.category_name || b.title || "";
-        const number = b.bed_number || b.bed_no || r?.bed_no || "";
-
-        if (name && number) {
-          if (String(name).includes(String(number))) {
-            return name;
-          }
-          return `${name} - ${number}`;
+      { header: "ID", get: (r) => Number(r?.id) },
+      { header: "Sr No", get: (r) => r?.sr_no ? String(r.sr_no) : "" },
+      { header: "Patient Name", get: (r) => r?.patient_name || r?.name || "" },
+      { header: "Age", get: (r) => (r?.age !== undefined && r?.age !== null && r?.age !== "") ? (Number(r.age) || r.age) : "" },
+      { header: "Gender", get: (r) => r?.gender || "" },
+      { header: "Address", get: (r) => r?.address || "" },
+      { header: "Mobile", get: (r) => r?.mobile ? String(r.mobile) : (r?.mobile_no ? String(r.mobile_no) : "") },
+      { header: "Doctor Name", get: (r) => r?.doctor_data?.doctor_name || r?.doctor_data?.name || r?.doctor_name || "" },
+      { header: "Bed Name", get: getBedNameForIpd },
+      { header: "Admission Date", get: (r) => formatAdmissionDateForIpd(r?.datetime_admission) },
+      { header: "Discharge Date", get: formatDischargeDateForIpd },
+      { header: "Discharge Time", get: () => "" },
+      {
+        header: "Total Amount",
+        get: (r) => {
+          const pd = (r?.payment_details && !Array.isArray(r.payment_details)) ? r.payment_details : null;
+          const hsd = (r?.hospital_service_data && typeof r.hospital_service_data === "object" && !Array.isArray(r.hospital_service_data)) ? r.hospital_service_data : null;
+          return Number(pd?.total_amount ?? hsd?.gross_total ?? 0);
         }
-        return name || number || "";
-      }},
-      { header: "Bill Type", get: (r) => r?.hospital_service_data?.bill_type ?? "" },
-      { header: "Services Detail", get: billServicesText },
-      { header: "Gross Total", get: (r) => r?.hospital_service_data?.gross_total ?? "" },
-      { header: "Discount Total", get: (r) => r?.hospital_service_data?.discount_total ?? "" },
-      { header: "Net Total", get: (r) => r?.hospital_service_data?.net_total ?? "" },
-      { header: "Advance Paid", get: (r) => r?.hospital_service_data?.advanced_paid ?? "" },
-      { header: "Total Paid", get: (r) => r?.hospital_service_data?.total_paid ?? "" },
-      { header: "Total Due", get: (r) => r?.hospital_service_data?.total_due ?? "" },
-      { header: "Balance", get: (r) => r?.hospital_service_data?.balance ?? "" },
-      { header: "Is Settled", get: (r) => {
-        const hsd = r?.hospital_service_data;
-        if (!hsd || typeof hsd !== "object") return "";
-        return hsd.is_settled ? "Yes" : "No";
-      }},
-      { header: "Is Receive", get: (r) => {
-        const hsd = r?.hospital_service_data;
-        if (!hsd || typeof hsd !== "object") return "";
-        return hsd.is_receive ? "Yes" : "No";
-      }},
-      { header: "Payment History", get: paymentHistoryText },
-      { header: "Discharge Status", get: (r) => r?.is_discharge ? "Discharged" : "Active" },
+      },
+      {
+        header: "Advanced Paid",
+        get: (r) => {
+          const pd = (r?.payment_details && !Array.isArray(r.payment_details)) ? r.payment_details : null;
+          const hsd = (r?.hospital_service_data && typeof r.hospital_service_data === "object" && !Array.isArray(r.hospital_service_data)) ? r.hospital_service_data : null;
+          return Number(pd?.total_paid ?? hsd?.advanced_paid ?? 0);
+        }
+      },
+      {
+        header: "Balance Due",
+        get: (r) => {
+          const pd = (r?.payment_details && !Array.isArray(r.payment_details)) ? r.payment_details : null;
+          const hsd = (r?.hospital_service_data && typeof r.hospital_service_data === "object" && !Array.isArray(r.hospital_service_data)) ? r.hospital_service_data : null;
+          return Number(pd?.total_unpaid ?? hsd?.total_due ?? 0);
+        }
+      },
+      { header: "1st Payment Amount", get: (r) => getPaymentSlotForIpd(r, 0).amount },
+      { header: "1st Payment Mode", get: (r) => getPaymentSlotForIpd(r, 0).mode },
+      { header: "1st Payment Date", get: (r) => getPaymentSlotForIpd(r, 0).date },
+      { header: "1st Payment Staff Name", get: (r) => getPaymentSlotForIpd(r, 0).staffName },
+      { header: "1st Payment Is Received", get: (r) => getPaymentSlotForIpd(r, 0).isReceived },
+      { header: "2nd Payment Amount", get: (r) => getPaymentSlotForIpd(r, 1).amount },
+      { header: "2nd Payment Mode", get: (r) => getPaymentSlotForIpd(r, 1).mode },
+      { header: "2nd Payment Date", get: (r) => getPaymentSlotForIpd(r, 1).date },
+      { header: "2nd Payment Staff Name", get: (r) => getPaymentSlotForIpd(r, 1).staffName },
+      { header: "2nd Payment Is Received", get: (r) => getPaymentSlotForIpd(r, 1).isReceived },
+      { header: "3rd Payment Amount", get: (r) => getPaymentSlotForIpd(r, 2).amount },
+      { header: "3rd Payment Mode", get: (r) => getPaymentSlotForIpd(r, 2).mode },
+      { header: "3rd Payment Date", get: (r) => getPaymentSlotForIpd(r, 2).date },
+      { header: "3rd Payment Staff Name", get: (r) => getPaymentSlotForIpd(r, 2).staffName },
+      { header: "3rd Payment Is Received", get: (r) => getPaymentSlotForIpd(r, 2).isReceived },
+      { header: "4th Payment Amount", get: (r) => getPaymentSlotForIpd(r, 3).amount },
+      { header: "4th Payment Mode", get: (r) => getPaymentSlotForIpd(r, 3).mode },
+      { header: "4th Payment Date", get: (r) => getPaymentSlotForIpd(r, 3).date },
+      { header: "4th Payment Staff Name", get: (r) => getPaymentSlotForIpd(r, 3).staffName },
+      { header: "4th Payment Is Received", get: (r) => getPaymentSlotForIpd(r, 3).isReceived },
+      {
+        header: "Discharge Status",
+        get: (r) => (Boolean(r?.is_discharge) || r?.is_discharge === 1 || r?.is_discharge === "1" || r?.is_discharge === "true" || r?.is_discharge === true) ? "Discharged" : "Admitted"
+      },
+      {
+        header: "Is Discharge",
+        get: (r) => (Boolean(r?.is_discharge) || r?.is_discharge === 1 || r?.is_discharge === "1" || r?.is_discharge === "true" || r?.is_discharge === true) ? "Yes" : "No"
+      },
+      { header: "Is Received", get: getIsReceivedForIpd },
     ];
   }
 
@@ -1227,10 +1337,12 @@ const getColumnsForType = (type) => {
       { header: "SR No", get: (r) => r?.sr_no ?? r?.serial_no ?? "" },
       { header: "Date", get: date },
       { header: "Patient Name", get: (r) => r?.name ?? r?.patient_name ?? r?.patient?.name ?? "" },
-      { header: "Mobile", get: (r) => {
-        const val = r?.mobile_no ?? r?.mobile ?? "";
-        return val ? `\t${val}` : "";
-      }},
+      {
+        header: "Mobile", get: (r) => {
+          const val = r?.mobile_no ?? r?.mobile ?? "";
+          return val ? `\t${val}` : "";
+        }
+      },
       { header: "Age", get: (r) => r?.age ?? "" },
       { header: "Gender", get: (r) => r?.gender ?? "" },
       { header: "Payment Mode", get: (r) => r?.payment_mode ?? r?.payment_method ?? "" },
@@ -1242,10 +1354,12 @@ const getColumnsForType = (type) => {
     { header: "ID", get: (r) => r?.id ?? "" },
     { header: "Date", get: date },
     { header: "Patient Name", get: (r) => r?.patient_name ?? r?.name ?? r?.patient?.name ?? "" },
-    { header: "Mobile", get: (r) => {
-      const val = r?.mobile_no ?? r?.mobile ?? "";
-      return val ? `\t${val}` : "";
-    }},
+    {
+      header: "Mobile", get: (r) => {
+        const val = r?.mobile_no ?? r?.mobile ?? "";
+        return val ? `\t${val}` : "";
+      }
+    },
     { header: "Age", get: (r) => r?.age ?? "" },
     { header: "Gender", get: (r) => r?.gender ?? "" },
     { header: "Amount", get: (r) => r?.total_amount ?? r?.amount ?? "" },
@@ -1557,6 +1671,21 @@ export default function Reports() {
         const filename = generateReportFilename(type, "zip");
         await handleBillPDFMaker(filtered, filename);
         toast.success(`Bill PDF Reports ZIP downloaded as "${filename}" (${filtered.length} records)`);
+        return;
+      }
+
+      if (type === "ipd") {
+        const rows = buildIpdReportRows(filtered);
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "IPD");
+        const excelBuffer = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+        const blob = new Blob([excelBuffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8",
+        });
+        const filename = generateReportFilename(type, "xlsx");
+        saveAs(blob, filename);
+        toast.success(`IPD Report downloaded as "${filename}" (${filtered.length} records)`);
         return;
       }
 
