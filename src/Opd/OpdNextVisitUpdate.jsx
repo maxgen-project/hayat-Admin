@@ -380,7 +380,7 @@ export default function OpdNextVisitUpdate({ id, data = [], onUpdate }) {
                     key={index}
                     onMouseDown={(e) => { e.preventDefault(); selectSuggestion(suggestion); }}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    className={`px-2.5 py-1.5 cursor-pointer font-medium text-[11px] flex items-center justify-between gap-3 border-b border-gray-100 last:border-b-0 transition-colors ${
+                    className={`px-2.5 py-1.5 cursor-pointer font-medium text-[11px] flex items-center justify-start gap-2.5 border-b border-gray-100 last:border-b-0 transition-colors ${
                       highlightedIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'
                     }`}
                   >

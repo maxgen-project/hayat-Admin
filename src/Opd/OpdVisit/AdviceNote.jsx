@@ -462,7 +462,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
                         handleVisitSelect(s);
                       }}
                       onMouseEnter={() => setVisitHighlightedIndex(i)}
-                      className={`px-2.5 py-1.5 cursor-pointer flex items-center justify-between gap-3 border-b border-gray-100 last:border-b-0 transition-colors ${i === visitHighlightedIndex ? "bg-blue-100" : "hover:bg-blue-50"
+                      className={`px-2.5 py-1.5 cursor-pointer flex items-center justify-start gap-2.5 border-b border-gray-100 last:border-b-0 transition-colors ${i === visitHighlightedIndex ? "bg-blue-100" : "hover:bg-blue-50"
                         }`}
                     >
                       <div className="font-semibold text-gray-800 text-[11px]">{s.text}</div>
