@@ -106,29 +106,20 @@ const OpdPrescription = () => {
         const opdRes = await getOpdById(id);
         const opdData = Array.isArray(opdRes.data) ? opdRes.data[0] : (opdRes.data || opdRes);
 
-        // 2. Fetch specific visit if visit_id is provided, else fallback to latest visit
+        // 2. Fetch specific visit ONLY if visit_id is explicitly provided in URL (e.g., from visit pad)
+        // If no visit_id is in URL (e.g. OPD Update "Save & Print" or OPD list -> Prescription), strictly use OPD record data
         let visitData = null;
-        try {
-          if (visitIdParam) {
+        if (visitIdParam) {
+          try {
             const specificVisit = await opdVisitByVisitId(visitIdParam);
             visitData = specificVisit.data || specificVisit;
-          } else {
-            const visitRes = await opdVisitById(id);
-            const visitsList = Array.isArray(visitRes.data) ? visitRes.data : (Array.isArray(visitRes) ? visitRes : []);
-            if (visitsList.length > 0) {
-              const sortedVisits = [...visitsList].sort(
-                (a, b) =>
-                  new Date(b.datetime || b.created_at) -
-                  new Date(a.datetime || a.created_at),
-              );
-              visitData = sortedVisits[0];
-            }
+          } catch (visitErr) {
+            console.warn(
+              "Could not fetch visit data for visit_id:",
+              visitIdParam,
+              visitErr,
+            );
           }
-        } catch (visitErr) {
-          console.warn(
-            "Could not fetch visit data, using OPD record only:",
-            visitErr,
-          );
         }
 
         // 3. Merge: patient demographics from OPD + medical data strictly from visit (if present)
@@ -473,7 +464,7 @@ const OpdPrescription = () => {
                       <td className="text-center">{i + 1}</td>
                       <td>
                         <p className="med-name">
-                          {m.medicine_data?.medicine_name || m.name}
+                          {m.medicine_data?.medicine_name || m.medicine_name || m.name || (typeof m.medicine_data === "string" ? m.medicine_data : "")}
                         </p>
                         {timingText && (
                           <p className="med-sub">

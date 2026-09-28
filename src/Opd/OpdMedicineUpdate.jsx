@@ -104,7 +104,13 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
       intake_type: med.meal_time || "After Meal"
     });
     setShowAddDropdown(false);
-    setTimeout(() => quantityInputRef.current?.focus(), 100);
+    setMedicineHighlightIndex(-1);
+    setTimeout(() => {
+      if (quantityInputRef.current) {
+        quantityInputRef.current.focus();
+        quantityInputRef.current.select?.();
+      }
+    }, 50);
   };
 
   const handleDeleteMasterSuggestion = async (e, med) => {
@@ -140,19 +146,42 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
   };
 
   const handleMedicineKeyDown = (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setMedicineHighlightIndex(prev => prev < addResults.length - 1 ? prev + 1 : prev); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setMedicineHighlightIndex(prev => prev > 0 ? prev - 1 : 0); }
-    else if (e.key === 'Enter') {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!showAddDropdown && addResults.length > 0) {
+        setShowAddDropdown(true);
+      }
+      setMedicineHighlightIndex(prev => (prev < addResults.length - 1 ? prev + 1 : prev));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setMedicineHighlightIndex(prev => (prev > 0 ? prev - 1 : 0));
+    } else if (e.key === 'Escape') {
+      setShowAddDropdown(false);
+      setMedicineHighlightIndex(-1);
+    } else if (e.key === 'Enter') {
       e.preventDefault();
       if (showAddDropdown && medicineHighlightIndex >= 0 && medicineHighlightIndex < addResults.length) {
-        const med = addResults[medicineHighlightIndex];
-        const newForm = { medicine_name: med.medicine_name, medicine_id: med.id, quantity: med.quantity || "10", doses: med.dosage || "1-0-1", intake_type: med.meal_time || "After Meal" };
-        setForm(newForm);
-        setShowAddDropdown(false);
-        handleAdd(newForm);
+        selectMedicine(addResults[medicineHighlightIndex]);
+      } else if (showAddDropdown && addResults.length > 0) {
+        selectMedicine(addResults[0]);
       } else if (form.medicine_name.trim()) {
-        handleAdd();
-      } else { quantityInputRef.current?.focus(); }
+        setShowAddDropdown(false);
+        setMedicineHighlightIndex(-1);
+        setForm(prev => ({
+          ...prev,
+          quantity: prev.quantity || "10",
+          doses: prev.doses || "1-0-1",
+          intake_type: prev.intake_type || "After Meal"
+        }));
+        setTimeout(() => {
+          if (quantityInputRef.current) {
+            quantityInputRef.current.focus();
+            quantityInputRef.current.select?.();
+          }
+        }, 50);
+      } else {
+        quantityInputRef.current?.focus();
+      }
     }
   };
 
@@ -163,7 +192,7 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
         case 'quantity': quantityInputRef.current?.focus(); break;
         case 'doses': dosesInputRef.current?.focus(); break;
         case 'intake_type': intakeTypeInputRef.current?.focus(); break;
-        case 'add': addButtonRef.current?.click(); break;
+        case 'add': handleAdd(); break;
         default: medicineInputRef.current?.focus();
       }
     }
@@ -204,6 +233,9 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
 
     if (isDuplicate) {
       alert(`Medicine "${name}" is already added in the prescription list.`);
+      if (medicineInputRef.current) {
+        medicineInputRef.current.focus();
+      }
       return;
     }
 
@@ -228,7 +260,15 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
       setAddResults([]);
       setShowAddDropdown(false);
       setMedicineHighlightIndex(-1);
-      medicineInputRef.current?.focus();
+      if (medicineInputRef.current) {
+        medicineInputRef.current.value = "";
+        medicineInputRef.current.focus();
+      }
+      setTimeout(() => {
+        if (medicineInputRef.current) {
+          medicineInputRef.current.focus();
+        }
+      }, 50);
     } catch (error) {
       console.error("Error adding medicine:", error);
       alert("Failed to add medicine");
@@ -292,6 +332,7 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
                     <div className="font-medium text-[11px] truncate flex-1">{med.medicine_name}</div>
                     <button
                       type="button"
+                      tabIndex={-1}
                       title="Delete suggestion"
                       onMouseDown={(e) => handleDeleteMasterSuggestion(e, med)}
                       onClick={(e) => {
@@ -315,7 +356,12 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
               placeholder="Quantity"
               value={form.quantity}
               onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-              onKeyDown={(e) => handleKeyDown(e, 'doses')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAdd();
+                }
+              }}
               className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               min="1"
             />
@@ -358,7 +404,12 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
               ref={intakeTypeInputRef}
               value={form.intake_type}
               onChange={(e) => setForm({ ...form, intake_type: e.target.value })}
-              onKeyDown={(e) => handleKeyDown(e, 'add')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAdd();
+                }
+              }}
               className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
             >
               <option value="After Meal">After Meal</option>

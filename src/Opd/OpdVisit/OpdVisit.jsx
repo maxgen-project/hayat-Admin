@@ -54,9 +54,9 @@ function OpdVisit() {
         </div>
 
         {/* Sidebar Column */}
-        <div className="w-full lg:w-80 shrink-0">
+        {/* <div className="w-full lg:w-80 shrink-0">
           <OpdSummarySidebar id={id} localOpd={opdData} onUpdate={handleLocalUpdate} />
-        </div>
+        </div> */}
       </div>
 
       <VisitPad opdId={id} />

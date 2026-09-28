@@ -55,6 +55,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
   const quantityInputRef = useRef(null);
   const dosageInputRef = useRef(null);
   const dropdownRef = useRef(null);
+  const isAddingRef = useRef(false);
 
   // Auto-scroll the active option into view during keyboard navigation
   useEffect(() => {
@@ -160,16 +161,19 @@ const MedicationsForm = ({ control, watch, setValue }) => {
   const addMedication = async () => {
     if (!addForm.medicine_name.trim()) {
       alert('Please enter medicine name');
+      medicineInputRef.current?.focus();
       return;
     }
 
-    if (!addForm.quantity.trim()) {
+    if (!addForm.quantity.toString().trim()) {
       alert('Please enter quantity');
+      quantityInputRef.current?.focus();
       return;
     }
 
     if (!addForm.doses.trim()) {
       alert('Please select dosage');
+      dosageInputRef.current?.focus();
       return;
     }
 
@@ -202,6 +206,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
       intake_type: addForm.intake_type
     };
 
+    isAddingRef.current = true;
     setValue('given_medicine', [...medications, newMedication]);
 
     // Reset add form
@@ -215,6 +220,27 @@ const MedicationsForm = ({ control, watch, setValue }) => {
     setShowMedicineDropdown(false);
     setShowDosageDropdown(false);
     setSearchResults([]);
+    setMedicineHighlightIndex(-1);
+    setDosageHighlightIndex(-1);
+
+    if (medicineInputRef.current) {
+      medicineInputRef.current.value = '';
+    }
+    if (quantityInputRef.current) {
+      quantityInputRef.current.value = '';
+    }
+    if (dosageInputRef.current) {
+      dosageInputRef.current.value = '';
+    }
+
+    // Refocus back to medicine name input after state flush
+    setTimeout(() => {
+      isAddingRef.current = false;
+      if (medicineInputRef.current) {
+        medicineInputRef.current.value = '';
+        medicineInputRef.current.focus();
+      }
+    }, 50);
   };
 
   // Handle Keyboard Navigation for Medicine
@@ -229,6 +255,8 @@ const MedicationsForm = ({ control, watch, setValue }) => {
       e.preventDefault();
       if (showMedicineDropdown && medicineHighlightIndex >= 0 && medicineHighlightIndex < searchResults.length) {
         selectMedicine(searchResults[medicineHighlightIndex]);
+      } else if (showMedicineDropdown && medicineHighlightIndex === -1 && searchResults.length > 0) {
+        selectMedicine(searchResults[0]);
       } else if (showMedicineDropdown && medicineHighlightIndex === searchResults.length) {
         setShowMedicineDropdown(false);
       } else {
@@ -303,7 +331,17 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                 placeholder="Type medicine name"
                 value={addForm.medicine_name}
                 onChange={(e) => handleMedicineSearch(e.target.value)}
-                onFocus={() => addForm.medicine_name && handleMedicineSearch(addForm.medicine_name)}
+                onFocus={() => {
+                  if (isAddingRef.current) return;
+                  if (addForm.medicine_name && addForm.medicine_name.trim()) {
+                    const searchTerm = addForm.medicine_name.toLowerCase();
+                    const filtered = medicineList
+                      .filter(m => (m?.medicine_name || '').toLowerCase().includes(searchTerm))
+                      .slice(0, 50);
+                    setSearchResults(filtered);
+                    setShowMedicineDropdown(true);
+                  }
+                }}
                 onBlur={() => setTimeout(() => setShowMedicineDropdown(false), 200)}
                 onKeyDown={handleMedicineKeyDown}
                 className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
@@ -348,7 +386,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                   ...prev,
                   quantity: e.target.value
                 }))}
-                onKeyPress={handleKeyPress}
+                onKeyDown={handleKeyPress}
                 className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />
             </div>
@@ -400,6 +438,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                   ...prev,
                   intake_type: e.target.value
                 }))}
+                onKeyDown={handleKeyPress}
                 className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               >
                 <option value="After Meal">After Meal</option>

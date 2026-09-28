@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Pencil,
   Trash2,
@@ -101,78 +101,241 @@ export default function Opd() {
   useEffect(() => {
     console.log("paymentDetails", paymentDetails?.data?.data[0]?.remaining_amount)
   }, [paymentDetails])
-  /* ------------------------------------------------------------------
-   * Build query params for a single-page request.
-   * ------------------------------------------------------------------ */
-  const buildParams = useCallback(
-    (page) => {
-      const params = { page, page_size: itemsPerPage };
-
-      if (debouncedSearch.trim()) {
-        const field = SEARCH_PARAM_MAP[searchType];
-        params[field] = debouncedSearch.trim();
-        // Search overrides date range, matching original UX.
-      } else if (fromDate && toDate) {
-        params.start_date = toBackendDate(fromDate);
-        params.end_date = toBackendDate(toDate);
-      }
-
-      return params;
-    },
-    [debouncedSearch, searchType, fromDate, toDate],
-  );
+  const requestIdRef = useRef(0);
+  const abortControllerRef = useRef(null);
 
   /* ------------------------------------------------------------------
-   * Fetch exactly ONE page from the server. This is the ONLY place
-   * that calls the API for the table — no loops, no background
-   * "fetch everything". One click = one request.
+   * Smart Search with Input-Type Optimization:
+   * - Pure String (Letters/Name) -> Only calls Name API (Priority 1)
+   * - Digits/Phone/ID -> Only calls UHID (Priority 2) & Mobile (Priority 3)
+   * - Explicit UHID ("HP...") -> Only calls UHID API
+   * - Mixed -> Calls Name, then UHID/Mobile if digits present
+   * 
+   * In addition, stale in-flight requests are automatically aborted
+   * via AbortController for instant, snappy response times.
    * ------------------------------------------------------------------ */
   const fetchPage = useCallback(
     async (page) => {
+      const currentRequestId = ++requestIdRef.current;
+
+      // Abort previous in-flight request if user is still typing
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      const abortController = new AbortController();
+      abortControllerRef.current = abortController;
+      const signal = abortController.signal;
+
       setLoading(true);
       setError(null);
       try {
-        const res = await getOpds(buildParams(page));
-        const data = res.data;
-        const records = (data.data || []).filter((o) => !o.is_delete);
-        const count = data.count || 0;
-        const summary = data.summary || {};
+        const query = debouncedSearch.trim();
 
-        setOpds(records);
-        setTotalCount(count);
-        setTotalPages(Math.max(1, Math.ceil(count / itemsPerPage)));
+        if (query) {
+          const digitsOnly = query.replace(/\D/g, "");
+          const isExplicitUhid = /^[hH][pP][-\s]*\d+$/.test(query);
+          const isNumeric = /^\+?[\d\s-]+$/.test(query) && digitsOnly.length > 0;
+          const isPureText = /^[a-zA-Z\s.]+$/.test(query);
 
-        const grandTotal = summary.grand_total ?? 0;
-        const cash = summary.cash_total ?? 0;
-        const upi = summary.upi_total ?? 0;
+          const promises = [];
 
-        const remaining = grandTotal - (cash + upi);
+          if (isExplicitUhid) {
+            // Case 1: Explicit UHID like "HP9636" or "hp 120" -> ONLY query UHID
+            const cleanUhid = query.replace(/^[hH][pP][-\s]*/, "").trim();
+            promises.push(
+              getOpds({ page, page_size: itemsPerPage, id: cleanUhid }, { signal })
+                .then(async (res) => {
+                  if ((res?.data?.data || []).length === 0) {
+                    try {
+                      const fallbackRes = await getOpds({ page, page_size: itemsPerPage, search: cleanUhid }, { signal });
+                      if ((fallbackRes?.data?.data || []).length > 0) return { type: "uhid", res: fallbackRes };
+                    } catch {}
+                  }
+                  return { type: "uhid", res };
+                })
+                .catch(() => null)
+            );
+          } else if (isPureText) {
+            // Case 2: Pure Text/Name (e.g. "Ramesh", "Pooja", "Dr. Amit") -> ONLY query Name (Priority 1)
+            promises.push(
+              getOpds({ page, page_size: itemsPerPage, patient_name: query }, { signal })
+                .then((res) => ({ type: "name", res }))
+                .catch(() => null)
+            );
+          } else if (isNumeric) {
+            // Case 3: Numbers (e.g. "9876543210" or "9636") -> Query UHID (Priority 2) & Mobile (Priority 3)
+            // UHID search (Priority 2)
+            promises.push(
+              getOpds({ page, page_size: itemsPerPage, id: digitsOnly }, { signal })
+                .then(async (res) => {
+                  if ((res?.data?.data || []).length === 0) {
+                    try {
+                      const fallbackRes = await getOpds({ page, page_size: itemsPerPage, search: digitsOnly }, { signal });
+                      if ((fallbackRes?.data?.data || []).length > 0) return { type: "uhid", res: fallbackRes };
+                    } catch {}
+                  }
+                  return { type: "uhid", res };
+                })
+                .catch(() => null)
+            );
 
-        setApiSummary({
-          grandTotal,
-          cash,
-          upi,
-          remaining,
-        });
+            // Mobile number search (Priority 3)
+            promises.push(
+              getOpds({ page, page_size: itemsPerPage, mobile_number: digitsOnly }, { signal })
+                .then((res) => ({ type: "mobile", res }))
+                .catch(() => null)
+            );
+          } else {
+            // Case 4: Mixed (Alphanumeric like "Patient 1", "Room 4")
+            promises.push(
+              getOpds({ page, page_size: itemsPerPage, patient_name: query }, { signal })
+                .then((res) => ({ type: "name", res }))
+                .catch(() => null)
+            );
+
+            if (digitsOnly.length > 0) {
+              promises.push(
+                getOpds({ page, page_size: itemsPerPage, id: digitsOnly }, { signal })
+                  .then((res) => ({ type: "uhid", res }))
+                  .catch(() => null)
+              );
+            }
+
+            if (digitsOnly.length >= 5) {
+              promises.push(
+                getOpds({ page, page_size: itemsPerPage, mobile_number: digitsOnly }, { signal })
+                  .then((res) => ({ type: "mobile", res }))
+                  .catch(() => null)
+              );
+            }
+          }
+
+          const results = await Promise.all(promises);
+
+          if (currentRequestId !== requestIdRef.current || signal.aborted) return;
+
+          let nameRecords = [];
+          let uhidRecords = [];
+          let mobileRecords = [];
+          let primarySummary = null;
+          let maxCount = 0;
+
+          for (const item of results) {
+            if (!item || !item.res) continue;
+            const records = (item.res.data?.data || []).filter((o) => !o.is_delete);
+            const count = item.res.data?.count || records.length;
+            if (count > maxCount) maxCount = count;
+
+            if (item.res.data?.summary && !primarySummary) {
+              primarySummary = item.res.data.summary;
+            }
+
+            if (item.type === "name") nameRecords = records;
+            else if (item.type === "uhid") uhidRecords = records;
+            else if (item.type === "mobile") mobileRecords = records;
+          }
+
+          const seenIds = new Set();
+          const mergedRecords = [];
+
+          // 1st Priority: Patient Name
+          for (const rec of nameRecords) {
+            const id = extractId(rec);
+            if (id && !seenIds.has(id)) {
+              seenIds.add(id);
+              mergedRecords.push(rec);
+            }
+          }
+
+          // 2nd Priority: UHID
+          for (const rec of uhidRecords) {
+            const id = extractId(rec);
+            if (id && !seenIds.has(id)) {
+              seenIds.add(id);
+              mergedRecords.push(rec);
+            }
+          }
+
+          // 3rd Priority: Mobile Number
+          for (const rec of mobileRecords) {
+            const id = extractId(rec);
+            if (id && !seenIds.has(id)) {
+              seenIds.add(id);
+              mergedRecords.push(rec);
+            }
+          }
+
+          setOpds(mergedRecords);
+          const finalCount = Math.max(mergedRecords.length, maxCount);
+          setTotalCount(finalCount);
+          setTotalPages(Math.max(1, Math.ceil(finalCount / itemsPerPage)));
+
+          const summary = primarySummary || {};
+          const grandTotal = summary.grand_total ?? 0;
+          const cash = summary.cash_total ?? 0;
+          const upi = summary.upi_total ?? 0;
+          const remaining = grandTotal - (cash + upi);
+
+          setApiSummary({
+            grandTotal,
+            cash,
+            upi,
+            remaining,
+          });
+        } else {
+          // Standard date-range filtered fetch
+          const params = { page, page_size: itemsPerPage };
+          if (fromDate && toDate) {
+            params.start_date = toBackendDate(fromDate);
+            params.end_date = toBackendDate(toDate);
+          }
+
+          const res = await getOpds(params, { signal });
+          if (currentRequestId !== requestIdRef.current || signal.aborted) return;
+
+          const data = res.data;
+          const records = (data.data || []).filter((o) => !o.is_delete);
+          const count = data.count || 0;
+          const summary = data.summary || {};
+
+          setOpds(records);
+          setTotalCount(count);
+          setTotalPages(Math.max(1, Math.ceil(count / itemsPerPage)));
+
+          const grandTotal = summary.grand_total ?? 0;
+          const cash = summary.cash_total ?? 0;
+          const upi = summary.upi_total ?? 0;
+          const remaining = grandTotal - (cash + upi);
+
+          setApiSummary({
+            grandTotal,
+            cash,
+            upi,
+            remaining,
+          });
+        }
       } catch (err) {
+        if (signal.aborted || currentRequestId !== requestIdRef.current) return;
         console.error(err);
         setError("Failed to fetch OPD records");
         setOpds([]);
         setTotalCount(0);
         setTotalPages(0);
       } finally {
-        setLoading(false);
+        if (currentRequestId === requestIdRef.current && !signal.aborted) {
+          setLoading(false);
+        }
       }
     },
-    [buildParams],
+    [debouncedSearch, fromDate, toDate],
   );
 
-  // Refetch page 1 whenever filters change (search, search type, dates)
+  // Refetch page 1 whenever filters change (search or dates)
   useEffect(() => {
     setCurrentPage(1);
     fetchPage(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, searchType, fromDate, toDate]);
+  }, [debouncedSearch, fromDate, toDate]);
 
   /* ------------------------------------------------------------------
    * Fetch OPD payment details and store them in state.
@@ -493,7 +656,8 @@ export default function Opd() {
         <div className="bg-white rounded-xl shadow-md p-4">
           <div className="flex flex-wrap gap-3 items-center">
             <div className="flex-1 min-w-[300px] flex gap-2">
-              <select
+              {/* Search dropdown commented out — smart search now queries Name, UHID, and Mobile simultaneously */}
+              {/* <select
                 value={searchType}
                 onChange={(e) => setSearchType(e.target.value)}
                 className="rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
@@ -501,15 +665,27 @@ export default function Opd() {
                 <option value="patient_name">Patient Name</option>
                 <option value="mobile_number">Mobile Number</option>
                 <option value="hid">Serial No / UHID</option>
-              </select>
+              </select> */}
 
-              <input
-                type="text"
-                placeholder={`Search by ${searchType === "patient_name" ? "patient name" : searchType === "mobile_number" ? "mobile number" : "serial number"}...`}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  placeholder="Search by Patient Name, UHID, or Mobile Number..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 pl-4 pr-9 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5 rounded-full hover:bg-gray-100 transition-colors text-sm font-bold"
+                    title="Clear search"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="flex gap-2">
