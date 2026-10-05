@@ -26,9 +26,10 @@ export default function OpdMedicineUpdate({ id, data = [], onUpdate }) {
   const dosesDropdownRef = useRef(null);
 
   const dosesList = [
-    "1-1-0", "1-1-1", "1-0-1", "0-1-1", "0-0-1", "0-1-0", "1-0-0",
-    "1/2-0-1/2", "1/2-1/2-1/2", "1/2-0-0", "0-0-1/2", "1/2",
-    "SOS", "STAT", "PRN", "HS", "AC", "PC", "BID", "TID", "QID", "QD", "BBF", "BD"
+    "1-0-0", "0-1-0", "0-0-1", "1-0-1", "1-1-1",
+    "1/2-0-0", "0-1/2-0", "0-0-1/2", "1/2-0-1/2",
+    "0-1-1", "1-1-0", "1/2", "1/2-1/2-1/2",
+    "AC", "BBF", "BD", "BID", "Custom", "HS", "PC", "PRN", "QD", "QID", "SOS", "STAT", "TID"
   ];
 
   const filteredDosesOptions = form.doses

@@ -36,14 +36,10 @@ export default function AddIpd() {
   // Accepts digits with optional + at start, spaces/dashes/() allowed
   // Validates based on count of digits (7..15 typical range)
   const validatePhoneRequired = (value) => {
-    const v = normalizePhone(value);
-    if (!v) return "Mobile number is required";
-    if (!/^\+?[0-9()\-\s]+$/.test(v)) {
-      return "Mobile number can contain only digits, spaces, +, -, ( )";
-    }
-    const digits = v.replace(/\D/g, "");
-    if (digits.length < 7 || digits.length > 15) {
-      return "Mobile number must be between 7 and 15 digits";
+    const digits = String(value ?? "").replace(/\D/g, "");
+    if (!digits) return "Mobile number is required";
+    if (digits.length !== 10) {
+      return "Mobile number must be exactly 10 digits";
     }
     return "";
   };
@@ -86,7 +82,7 @@ export default function AddIpd() {
 
     let nextValue = value;
     if (name === "mobile") {
-      nextValue = String(value ?? "").replace(/[^\d+\-\s()]/g, "");
+      nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
     }
 
     setForm((prev) => ({ ...prev, [name]: nextValue }));
@@ -252,10 +248,12 @@ export default function AddIpd() {
                 </label>
                 <input
                   name="mobile"
+                  type="tel"
+                  maxLength="10"
                   value={form.mobile}
                   onChange={handleChange}
                   onBlur={handleFieldBlur}
-                  placeholder="Mobile *"
+                  placeholder="Enter 10-digit mobile number *"
                   className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent ${
                     fieldErrors.mobile
                       ? "border-red-400 focus:ring-red-400"

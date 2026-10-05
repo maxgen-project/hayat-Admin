@@ -88,9 +88,13 @@ export default function StaffForm() {
   // Handle input changes
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    let nextValue = value;
+    if (name === "mobile_no") {
+      nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
+    }
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: nextValue
     }));
     
     // Clear error for this field
@@ -383,10 +387,11 @@ export default function StaffForm() {
                   <input
                     type="tel"
                     name="mobile_no"
+                    maxLength="10"
                     value={formData.mobile_no}
                     onChange={handleInputChange}
                     className={`w-full px-4 py-3 rounded-lg border ${errors.mobile_no ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all`}
-                    placeholder="Mobile Number"
+                    placeholder="10-digit Mobile Number"
                   />
                   {errors.mobile_no && (
                     <p className="text-sm text-red-500 mt-1">{errors.mobile_no}</p>

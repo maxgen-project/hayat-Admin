@@ -263,7 +263,11 @@ export default function IpdInfoUpdate({ id, navigate }) {
 
   // 🔹 HANDLE INPUT CHANGE
   const handleInputChange = (field, value) => {
-    setEditForm(prev => ({ ...prev, [field]: value }));
+    let nextValue = value;
+    if (field === "mobile") {
+      nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
+    }
+    setEditForm(prev => ({ ...prev, [field]: nextValue }));
   };
 
   // 🔹 HANDLE SERVICE SELECTION
@@ -315,6 +319,11 @@ export default function IpdInfoUpdate({ id, navigate }) {
       // Store old bed ID before update
       const oldBedId = ipd.bed_data?.id;
       const newBedId = editForm.bed_id;
+
+      if (editForm.mobile && editForm.mobile.length !== 10) {
+        alert("Mobile number must be exactly 10 digits");
+        return;
+      }
 
       // Prepare payload
       const payload = {
@@ -605,10 +614,20 @@ export default function IpdInfoUpdate({ id, navigate }) {
                 <div className="space-y-2 lg:col-span-2">
                   <label className="text-xs font-bold text-gray-500 uppercase">Mobile Number</label>
                   <input
-                    type="tel" value={editForm.mobile}
+                    type="tel"
+                    maxLength="10"
+                    value={editForm.mobile}
                     onChange={(e) => handleInputChange("mobile", e.target.value)}
-                    className="w-full border-2 border-gray-200 rounded-xl px-4 py-2 focus:border-blue-500 outline-none transition-all font-medium"
+                    placeholder="10-digit mobile number"
+                    className={`w-full border-2 rounded-xl px-4 py-2 focus:border-blue-500 outline-none transition-all font-medium ${
+                      editForm.mobile && editForm.mobile.length !== 10
+                        ? "border-red-400"
+                        : "border-gray-200"
+                    }`}
                   />
+                  {editForm.mobile && editForm.mobile.length !== 10 && (
+                    <p className="text-xs text-red-500 mt-0.5">Mobile number must be 10 digits</p>
+                  )}
                 </div>
                 <div className="space-y-2 lg:col-span-2">
                   <label className="text-xs font-bold text-gray-500 uppercase">Referred By</label>

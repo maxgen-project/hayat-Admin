@@ -240,7 +240,7 @@ export default function AdminProfile() {
 
     // For mobile number, only allow digits
     if (name === "mobile_no") {
-      const digitsOnly = value.replace(/\D/g, "");
+      const digitsOnly = value.replace(/\D/g, "").slice(0, 10);
       setFormData((prev) => ({ ...prev, [name]: digitsOnly }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
@@ -260,8 +260,8 @@ export default function AdminProfile() {
       setError("Please enter a valid email");
       return false;
     }
-    if (formData.mobile_no && formData.mobile_no.length < 10) {
-      setError("Mobile number must be at least 10 digits");
+    if (formData.mobile_no && formData.mobile_no.length !== 10) {
+      setError("Mobile number must be exactly 10 digits");
       return false;
     }
     return true;

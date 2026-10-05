@@ -83,9 +83,13 @@ export default function Roles() {
   /* ------------------ Input Handlers ------------------ */
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    let nextValue = value;
+    if (name === "mobile_no") {
+      nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
+    }
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: nextValue,
     }));
   };
 
@@ -112,6 +116,11 @@ export default function Roles() {
   /* ------------------ Submit Add/Edit Form ------------------ */
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const mobileDigits = String(formData.mobile_no || "").replace(/\D/g, "");
+    if (!mobileDigits || mobileDigits.length !== 10) {
+      alert("Mobile number must be exactly 10 digits.");
+      return;
+    }
     try {
       setLoading(true);
 
@@ -424,11 +433,12 @@ export default function Roles() {
                     <input
                       type="tel"
                       name="mobile_no"
+                      maxLength="10"
                       value={formData.mobile_no}
                       onChange={handleInputChange}
                       required
-                      pattern="[0-9]*"
-                      placeholder="e.g. 9898989898"
+                      pattern="[0-9]{10}"
+                      placeholder="Enter 10-digit mobile number"
                       className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                     />
                   </div>

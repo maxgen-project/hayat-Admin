@@ -52,265 +52,223 @@ const checkStatus = (list, label) => {
   return found ? 'YES' : 'NO';
 };
 let fitnessPDFHtml = (data) => {
+  const ageSex = [data.age, data.gender].filter(Boolean).join("/");
+  const condition = (typeof data.patient_condition === "string"
+    ? (() => { try { return JSON.parse(data.patient_condition); } catch { return {}; } })()
+    : data.patient_condition) || {};
+
+  const cellBase = {
+    border: "1px solid #000000",
+    padding: "4px 6px",
+    verticalAlign: "top",
+    fontSize: "10.5pt",
+    fontFamily: "Arial, Helvetica, sans-serif",
+    color: "#000000",
+    lineHeight: "1.3",
+    boxSizing: "border-box",
+    wordBreak: "break-word",
+    overflowWrap: "break-word",
+  };
+
+  const cellBold = {
+    ...cellBase,
+    fontWeight: 700,
+  };
+
+  const cellNormal = {
+    ...cellBase,
+    fontWeight: 400,
+  };
+
   return (
-    <div className="min-h-screen bg-gray-100 p-4 md:p-8 flex flex-col items-center font-sans text-black">
-      <style dangerouslySetInnerHTML={{
-        __html: `
-          @media screen {
-            /* Hide scrollbars ONLY for this certificate view page on screen */
-            html, body, main, div, section, .scrollbar-hide {
-              scrollbar-width: none !important;
-              -ms-overflow-style: none !important;
-            }
-            ::-webkit-scrollbar {
-              display: none !important;
-              width: 0 !important;
-              height: 0 !important;
-            }
-            /* Hide the mobile Admin Panel bar ONLY on this page */
-            .md\\:hidden {
-              display: none !important;
-            }
-          }
-  
-          @media print {
-            /* HIDE EVERYTHING EXCEPT THE CERTIFICATE */
-            header, nav, aside, footer, .print-hidden, .print\:hidden, .md\:hidden, 
-            [class*="sidebar"], [class*="Sidebar"], 
-            .fixed, .sticky { 
-              display: none !important; 
-            }
-            
-            /* Force hide the sidebar specifically if it's a div */
-            div[class*="bg-indigo-800"] {
-              display: none !important;
-            }
-  
-            @page { 
-              margin: 0; 
-              size: A4 portrait;
-            }
-            
-            body, html, main, #root { 
-              background: white !important; 
-              margin: 0 !important; 
-              padding: 0 !important;
-              color: black !important;
-              overflow: hidden !important; /* Prevents scrollbars & 2nd page in print */
-              height: 100% !important;
-            }
+    <div
+      className="fitness-page-container"
+      style={{
+        width: "150mm",
+        margin: "0",
+        padding: "0",
+        boxSizing: "border-box",
+        fontFamily: "Arial, Helvetica, sans-serif",
+        fontSize: "10.5pt",
+        color: "#000000",
+        backgroundColor: "#ffffff",
+        lineHeight: "1.3",
+      }}
+    >
+      <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", border: "1px solid #000000", backgroundColor: "#ffffff" }}>
+        <colgroup>
+          <col style={{ width: "25%" }} />
+          <col style={{ width: "25%" }} />
+          <col style={{ width: "25%" }} />
+          <col style={{ width: "25%" }} />
+        </colgroup>
+        <tbody>
+          {/* Header */}
+          <tr style={{ backgroundColor: "#cccccc" }} data-highlight="true">
+            <td colSpan={4} style={{ ...cellBold, textAlign: "center", verticalAlign: "middle", fontSize: "11pt", letterSpacing: "0.5px", padding: "6px", backgroundColor: "#cccccc" }} data-highlight="true">
+              FITNESS CERTIFICATE
+            </td>
+          </tr>
 
-            .top-spacer {
-              height: 150pt !important;
-              min-height: 150pt !important;
-              display: block !important;
-            }
-  
-            ::-webkit-scrollbar {
-              display: none !important;
-            }
-  
-            .min-h-screen {
-              background: white !important;
-              padding: 0 !important;
-              min-height: auto !important;
-            }
-  
-            .certificate-container {
-              width: 150mm !important;
-              min-height: auto !important;
-              margin: 0 auto !important;
-              padding: 0 !important;
-              box-shadow: none !important;
-              border: none !important;
-              box-sizing: border-box !important;
-              display: block !important;
-              overflow: hidden !important;
-              transform: none !important;
-            }
-  
-            .table-certificate th, .table-certificate td {
-              padding: 4px 6px !important;
-              font-size: 12px !important;
-            }
-            .text-header {
-              font-size: 16px !important;
-            }
-            .signature-cell {
-              height: 75px !important;
-            }
-            .mt-10-print-none {
-              margin-top: 0 !important;
-            }
-          }
-          
-          .table-certificate {
-            width: 100%;
-            border-collapse: collapse;
-            table-layout: fixed;
-            background: white;
-            border: 2px solid black;
-          }
-          .table-certificate th, .table-certificate td {
-            border: 1.5px solid black;
-            padding: 8px 12px;
-            text-align: left;
-            font-size: 14px;
-          }
-          .text-header {
-            text-align: center !important;
-            font-weight: 900 !important;
-            font-size: 22px !important;
-            letter-spacing: 0.5px;
-          }
-          .label-bold {
-            font-weight: 800;
-          }
-          .section-header {
-             width: 20%;
-             vertical-align: middle;
-          }
-          .col-label {
-             width: 20%;
-          }
-          .col-data {
-             width: 26.66%;
-          }
-          .bg-highlight {
-            background-color: #d1d5db !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-        `}} />
+          {/* Referrer & Date */}
+          <tr>
+            <td colSpan={3} className="uppercase" style={cellBold}>
+              REFERRING DOCTOR/HOSPITAL: {data.referrer || data.referred_by || ""}
+            </td>
+            <td style={cellBold}>
+              Date: {formatDateUtil(data.date) || data.date || ""}
+            </td>
+          </tr>
 
-      {/* Control Bar */}
+          {/* Patient Name & Age/Sex */}
+          <tr>
+            <td colSpan={3} className="uppercase" style={cellBold}>
+              PATIENT'S NAME: {data.patient_name || data.name || ""}
+            </td>
+            <td style={cellBold}>
+              Age/ Sex: {ageSex}
+            </td>
+          </tr>
 
-      <div className="certificate-container w-full max-w-[850px] bg-white shadow-lg overflow-hidden p-4 md:p-8 scrollbar-hide">
-        <div className="top-spacer" style={{ height: "150pt", minHeight: "150pt" }} />
-        <table className="table-certificate">
-          <colgroup>
-            <col className="col-label" />
-            <col className="col-data" />
-            <col className="col-data" />
-            <col className="col-data" />
-          </colgroup>
-          <tbody>
-            {/* Title */}
-            <tr className="bg-highlight">
-              <td colSpan="4" className="text-header uppercase italic font-bold">Fitness Certificate</td>
-            </tr>
+          {/* Address & Mobile */}
+          <tr>
+            <td colSpan={3} className="uppercase" style={cellBold}>
+              Address: {data.address || ""}
+            </td>
+            <td className="uppercase" style={cellBold}>
+              Mobile:<br />{data.mobile_no || data.mobile || ""}
+            </td>
+          </tr>
 
-            {/* Referrer & Date */}
-            <tr>
-              <td className="label-bold">Ref By Dr.</td>
-              <td className="font-semibold">{data.referred_by || "N/A"}</td>
-              <td className="font-bold">Date: {data.date || "N/A"}</td>
-              <td className="font-bold">Fitness No: {data.sr_no || "N/A"}</td>
-            </tr>
+          {/* Posted For */}
+          <tr style={{ backgroundColor: "#cccccc" }} data-highlight="true">
+            <td colSpan={4} className="uppercase" style={{ ...cellBold, verticalAlign: "middle", backgroundColor: "#cccccc" }} data-highlight="true">
+              POSTED FOR: {data.posted_for || ""}
+            </td>
+          </tr>
 
-            {/* Patient Basic Info */}
-            <tr>
-              <td className="label-bold">Patient Name</td>
-              <td colSpan="3" className="font-bold text-lg uppercase">{data.patient_name || "N/A"}</td>
-            </tr>
-            <tr>
-              <td className="label-bold">Age / Gender</td>
-              <td>{data.age || "N/A"} Yrs / {data.gender || "N/A"}</td>
-              <td className="label-bold">UHID / OPD No.</td>
-              <td>{data.uhid || "N/A"}</td>
-            </tr>
-            <tr>
-              <td className="label-bold">Address</td>
-              <td colSpan="3">{data.address || "N/A"}</td>
-            </tr>
+          {/* Complaints */}
+          <tr>
+            <td rowSpan={3} style={cellBold}>COMPLAINTS:</td>
+            <td style={cellNormal}>Chest Pain = {checkStatus(condition.complaints, "Chest Pain")}</td>
+            <td style={cellNormal}>Palpitation = {checkStatus(condition.complaints, "Palpitation")}</td>
+            <td style={cellNormal}>Breathlessness = {checkStatus(condition.complaints, "Breathlessness")}</td>
+          </tr>
+          <tr>
+            <td style={cellNormal}>Cough = {checkStatus(condition.complaints, "Cough")}</td>
+            <td style={cellNormal}>Dyspnea on Exertion = {checkStatus(condition.complaints, "Exertion")}</td>
+            <td style={cellNormal}>Angina on Exertion = {checkStatus(condition.complaints, "Angina")}</td>
+          </tr>
+          <tr>
+            <td style={cellNormal}>Prolonged Fever = {checkStatus(condition.complaints, "Fever")}</td>
+            <td style={cellNormal}>&nbsp;</td>
+            <td style={cellNormal}>&nbsp;</td>
+          </tr>
 
-            {/* Vitals Section */}
-            <tr className="bg-highlight">
-              <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Vitals & Examination</td>
-            </tr>
-            <tr>
-              <td className="label-bold">Height / Weight</td>
-              <td>{data.height ? `${data.height} cm` : "N/A"} / {data.weight ? `${data.weight} kg` : "N/A"}</td>
-              <td className="label-bold">Pulse / BP</td>
-              <td>{data.pulse ? `${data.pulse} bpm` : "N/A"} / {data.bp || "N/A"}</td>
-            </tr>
-            <tr>
-              <td className="label-bold">SpO2 / Temp</td>
-              <td>{data.spo2 ? `${data.spo2}%` : "N/A"} / {data.temp ? `${data.temp} °F` : "N/A"}</td>
-              <td className="label-bold">BMI</td>
-              <td>{data.bmi || "N/A"}</td>
-            </tr>
+          {/* Past History */}
+          <tr>
+            <td rowSpan={2} style={cellBold}>PAST HISTORY OF<br />:</td>
+            <td style={cellNormal}>HTN = {checkStatus(condition.past_history, "HTN")}</td>
+            <td style={cellNormal}>DM = {checkStatus(condition.past_history, "DM")}</td>
+            <td style={cellNormal}>CAD/CVA = {checkStatus(condition.past_history, "CAD")}</td>
+          </tr>
+          <tr>
+            <td style={cellNormal}>KOCH = {checkStatus(condition.past_history, "KOCH")}</td>
+            <td style={cellNormal}>CKD = {checkStatus(condition.past_history, "CKD")}</td>
+            <td style={cellNormal}>Asthma/COPD = {checkStatus(condition.past_history, "Asthma")}</td>
+          </tr>
 
-            {/* Medical History */}
-            <tr className="bg-highlight">
-              <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Medical History</td>
-            </tr>
-            <tr>
-              <td className="label-bold">DM (Diabetes)</td>
-              <td>{formatBool(data.is_dm)}</td>
-              <td className="label-bold">HTN (Hypertension)</td>
-              <td>{formatBool(data.is_htn)}</td>
-            </tr>
-            <tr>
-              <td className="label-bold">IHD (Heart Disease)</td>
-              <td>{formatBool(data.is_ihd)}</td>
-              <td className="label-bold">Asthma / COPD</td>
-              <td>{formatBool(data.is_asthma)}</td>
-            </tr>
-            <tr>
-              <td className="label-bold">Other History</td>
-              <td colSpan="3">{data.other_history || "None"}</td>
-            </tr>
+          {/* Personal H/O */}
+          <tr>
+            <td rowSpan={2} style={cellBold}>PERSONAL H/O:</td>
+            <td style={cellNormal}>Tobacco = {checkStatus(condition.personal_H_O, "Tobacco")}</td>
+            <td style={cellNormal}>Bidi/Cigarette = {checkStatus(condition.personal_H_O, "Bidi")}</td>
+            <td style={cellNormal}>Alcohol = {checkStatus(condition.personal_H_O, "Alcohol")}</td>
+          </tr>
+          <tr>
+            <td style={cellNormal}>H/O Hospitalization = {checkStatus(condition.personal_H_O, "Hospitalization")}</td>
+            <td style={cellNormal}>Any Drug Reaction = {checkStatus(condition.personal_H_O, "Reaction")}</td>
+            <td style={cellNormal}>&nbsp;</td>
+          </tr>
 
-            {/* Systemic Examination */}
-            <tr className="bg-highlight">
-              <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Systemic Examination</td>
-            </tr>
-            <tr>
-              <td className="label-bold">CVS</td>
-              <td>{data.cvs || "S1 S2 Normal"}</td>
-              <td className="label-bold">RS (Respiratory)</td>
-              <td>{data.rs || "NVBS, Clear"}</td>
-            </tr>
-            <tr>
-              <td className="label-bold">CNS</td>
-              <td>{data.cns || "Conscious, Oriented"}</td>
-              <td className="label-bold">P/A (Abdomen)</td>
-              <td>{data.pa || "Soft, Non-tender"}</td>
-            </tr>
+          {/* General Examination */}
+          <tr>
+            <td rowSpan={5} style={cellBold}>GENERAL<br />EXAMINATION:</td>
+            <td style={cellNormal}>BP = {condition.blood_pressure || "---/---"}</td>
+            <td style={cellNormal}>Blood Sugar = {condition.blood_sugar || "--"}</td>
+            <td style={cellNormal}>Pulse = {condition.pulse || "--"}</td>
+          </tr>
+          <tr>
+            <td style={cellNormal}>ECG = {condition.ECG ? String(condition.ECG).toUpperCase() : "---"}</td>
+            <td style={cellNormal}>&nbsp;</td>
+            <td style={cellNormal}>&nbsp;</td>
+          </tr>
+          <tr>
+            <td style={cellNormal}>Temp = {condition.temperature ? (parseFloat(condition.temperature) <= 99 ? 'AFEBRILE' : condition.temperature + ' F') : "---"}</td>
+            <td style={cellNormal}>Pallor = {formatBool(condition.poller)}</td>
+            <td style={cellNormal}>Icterus = {formatBool(condition.icterus)}</td>
+          </tr>
+          <tr>
+            <td style={cellNormal}>EdemaFeet = {formatBool(condition.edema_feet)}</td>
+            <td style={cellNormal}>LAP = {formatBool(condition.LAP)}</td>
+            <td style={cellNormal}>Clubbing = {formatBool(condition.clubbing)}</td>
+          </tr>
+          <tr>
+            <td style={cellNormal}>Cyanosis = {formatBool(condition.cyanosis)}</td>
+            <td style={cellNormal}>&nbsp;</td>
+            <td style={cellNormal}>&nbsp;</td>
+          </tr>
 
-            {/* Investigations & Fitness Status */}
-            <tr className="bg-highlight">
-              <td colSpan="4" className="font-bold uppercase tracking-wider text-center py-1">Investigations & Remarks</td>
-            </tr>
-            <tr>
-              <td className="label-bold">Lab Results</td>
-              <td colSpan="3">{data.investigations || "Within Normal Limits"}</td>
-            </tr>
-            <tr>
-              <td className="label-bold">Fitness Status</td>
-              <td colSpan="3" className="font-bold text-emerald-700 uppercase">{data.fitness_status || "FIT FOR PROCEDURE / SURGERY"}</td>
-            </tr>
-            <tr>
-              <td className="label-bold">Remarks / Advice</td>
-              <td colSpan="3">{data.remarks || "N/A"}</td>
-            </tr>
+          {/* Systemic Examination */}
+          <tr>
+            <td rowSpan={2} style={cellBold}>SYSTEMIC<br />EXAMINATION:</td>
+            <td style={cellNormal}>RS = {condition.RS ? String(condition.RS).toUpperCase() : "---"}</td>
+            <td style={cellNormal}>CVS = {condition.CVS ? String(condition.CVS).toUpperCase() : "---"}</td>
+            <td style={cellNormal}>P/A = {condition.PA ? String(condition.PA).toUpperCase() : "---"}</td>
+          </tr>
+          <tr>
+            <td style={cellNormal}>CNS = {condition.CNS ? String(condition.CNS).toUpperCase() : "---"}</td>
+            <td style={cellNormal}>&nbsp;</td>
+            <td style={cellNormal}>&nbsp;</td>
+          </tr>
 
-            {/* Signatures */}
-            <tr>
-              <td colSpan="2" className="signature-cell vertical-bottom pt-8 text-center">
-                <div className="font-bold border-t border-black inline-block px-8 pt-1">Patient / Relative Signature</div>
-              </td>
-              <td colSpan="2" className="signature-cell vertical-bottom pt-8 text-center">
-                <div className="font-bold border-t border-black inline-block px-8 pt-1">Doctor's Signature & Stamp</div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          {/* Opinion */}
+          <tr>
+            <td colSpan={4} className="uppercase" style={cellBold}>
+              OPINION : {data.Opinion || data.opinion || "CARDIO RESPIRATORY STATUS OF THE PATIENT IS STABLE AND PATIENT IS FIT FOR ALCOHOL ANTABUSE TREATMENT."}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* Doctor's Signature */}
+      <div
+        style={{
+          marginTop: "15px",
+          height: "75px",
+          border: "1px solid #000000",
+          position: "relative",
+          boxSizing: "border-box",
+          backgroundColor: "#ffffff",
+        }}
+      >
+        <span
+          style={{
+            position: "absolute",
+            top: "8px",
+            right: "15px",
+            fontSize: "10.5pt",
+            fontWeight: 700,
+            fontFamily: "Arial, Helvetica, sans-serif",
+            color: "#000000",
+          }}
+        >
+          DOCTOR'S SIGNATURE
+        </span>
       </div>
     </div>
   );
-}
+};
 
 
 const handleFitnessPDFMaker = async (fData, customFilename) => {
@@ -319,60 +277,85 @@ const handleFitnessPDFMaker = async (fData, customFilename) => {
   for (let i = 0; i < fData.length; i++) {
     const item = fData[i];
 
-    // Create a temporary hidden container in DOM to render React component
+    // Create a temporary off-screen container in DOM
     const container = document.createElement("div");
     container.style.position = "fixed";
-    container.style.left = "-99999px"; // hide far off-screen
+    container.style.left = "0";
     container.style.top = "0";
-    container.style.width = "850px"; // match width of preview container
-    container.style.background = "#fff";
+    container.style.width = "150mm";
+    container.style.zIndex = "-9999";
+    container.style.opacity = "0.01";
+    container.style.pointerEvents = "none";
+    container.style.background = "#ffffff";
     document.body.appendChild(container);
 
     const root = createRoot(container);
     root.render(fitnessPDFHtml(item));
 
     // Give react time to mount and styles to apply
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, 250));
 
-    const targetEl = container.querySelector(".certificate-container");
+    const targetEl = container.querySelector(".fitness-page-container");
+
+    const cleanOklch = (doc) => {
+      doc.querySelectorAll("*").forEach((el) => {
+        const style = getComputedStyle(el);
+        if (style.color && style.color.includes("oklch")) el.style.color = "#000000";
+        if (style.borderColor && style.borderColor.includes("oklch")) el.style.borderColor = "#000000";
+        if (style.backgroundColor && style.backgroundColor.includes("oklch")) {
+          if (el.getAttribute("data-highlight") === "true" || el.classList.contains("bg-highlight")) {
+            el.style.backgroundColor = "#cccccc";
+          } else {
+            el.style.backgroundColor = "#ffffff";
+          }
+        }
+      });
+    };
 
     const canvas = await html2canvas(targetEl, {
-      scale: 2, // quality
+      scale: 3, // High-DPI 300 DPI print quality
       useCORS: true,
       backgroundColor: "#ffffff",
-      onclone: (doc) => {
-        // Clean OKLCH colors if any exist
-        doc.querySelectorAll("*").forEach((el) => {
-          const style = getComputedStyle(el);
-
-          if (style.color.includes("oklch")) {
-            el.style.color = "#000";
-          }
-
-          if (style.backgroundColor.includes("oklch")) {
-            el.style.backgroundColor = "#fff";
-          }
-
-          if (style.borderColor.includes("oklch")) {
-            el.style.borderColor = "#000";
-          }
-        });
+      width: targetEl.offsetWidth,
+      height: targetEl.offsetHeight,
+      x: 0,
+      y: 0,
+      scrollX: 0,
+      scrollY: 0,
+      onclone: (clonedDoc) => {
+        cleanOklch(clonedDoc);
+        const clonedTarget = clonedDoc.querySelector(".fitness-page-container");
+        if (clonedTarget) {
+          clonedTarget.style.margin = "0";
+          clonedTarget.parentElement.style.position = "static";
+          clonedTarget.parentElement.style.left = "0";
+          clonedTarget.parentElement.style.top = "0";
+          clonedTarget.parentElement.style.opacity = "1";
+        }
       },
     });
 
     const pdf = new jsPDF("p", "mm", "a4");
-
     const img = canvas.toDataURL("image/png");
 
-    const pdfWidth = 210;
-    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+    const imgWidth = 150; // exact 150mm width of certificate
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-    pdf.addImage(img, "PNG", 0, 0, pdfWidth, pdfHeight);
+    // Centered horizontally on 210mm A4 page: (210 - 150) / 2 = 30mm
+    const x = (210 - imgWidth) / 2;
+
+    // Top spacer for hospital letterhead: exact 160pt = 56.44mm (matching reference PDF)
+    const y = 56.44;
+
+    pdf.addImage(img, "PNG", x, y, imgWidth, imgHeight);
 
     const blob = pdf.output("blob");
 
+    const safeName = (item.patient_name || item.name || "Patient").replace(/[^\w\s]/gi, "_").trim();
+    const safeId = item.id || item._id || (i + 1);
+
     zip.file(
-      `${item.patient_name.replace(/[^\w\s]/gi, "_")}_${item.id}.pdf`,
+      `${safeName}_${safeId}.pdf`,
       blob
     );
 
@@ -385,8 +368,7 @@ const handleFitnessPDFMaker = async (fData, customFilename) => {
   });
 
   saveAs(zipBlob, customFilename || "Fitness_Certificates.zip");
-
-}
+};
 // ---- Helper functions (local to this component) ----
 
 // Robust Date Parser to avoid JS Date parsing month/day swap issues with DD-MM-YYYY strings

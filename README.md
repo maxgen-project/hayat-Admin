@@ -122,3 +122,34 @@ https://hayat-six.vercel.app
 ## Live Website
 
 https://hayat-six.vercel.app
+
+---
+
+## 📱 Mobile Number Inputs in Project (मोबाइल नंबर इनपुट्स सूची)
+
+प्रोजेक्ट में उपयोग किए गए सभी मोबाइल नंबर इनपुट और सर्च फ़ील्ड्स की संपूर्ण जानकारी [README_MOBILE_NUMBER_INPUTS.md](./README_MOBILE_NUMBER_INPUTS.md) में जोड़ी गई है।
+
+### संक्षिप्त सूची:
+1. **Add OPD** (`/add-opd`) - `name="mobile_no"` in `src/Opd/AddOpd.jsx`
+2. **OPD Update Header** (`/opd-update/:id`) - `type="tel"` in `src/Opd/OpdInfo.jsx`
+3. **OPD Search** (`/opd`) - Smart search input in `src/Opd/Opd.jsx`
+4. **Add IPD** (`/add-ipd`) - `name="mobile"` in `src/Ipd/IpdAdd.jsx`
+5. **IPD Update Header** (`/ipd-update/:id`) - `type="tel"` in `src/Ipd/IpdInfo.jsx`
+6. **IPD Search** (`/ipd`) - Dropdown filter + search input in `src/Ipd/Ipd.jsx`
+7. **Add / Edit Staff** (`/add-staff`, `/edit-staff/:staffId`) - `name="mobile_no"` in `src/Staff/AddUpdateStaffForm.jsx`
+8. **Staff Search** (`/staff`) - Search input in `src/Staff/staff.jsx`
+9. **Staff Transactions Search** (`/staff-transactions`) - Search input in `src/StaffTransaction/staffTransaction.jsx`
+10. **Doctor Management** (`/doctor`) - Modal input `name="mobile_no"` in `src/Pages/Doctor.jsx`
+11. **Lab Management** (`/lab`) - Modal input `name="mobile_no"` in `src/Pages/Lab.jsx`
+12. **Lab Search** (`/lab`) - Search input in `src/Pages/Lab.jsx`
+13. **Roles Management** (`/roles`) - Modal input `name="mobile_no"` in `src/Pages/Roles.jsx`
+14. **Roles Search** (`/roles`) - Search input in `src/Pages/Roles.jsx`
+15. **Scalp Management** (`/scalp`) - Modal input `name="mobile"` in `src/Pages/Scalp.jsx`
+16. **Scalp Search** (`/scalp`) - Search input in `src/Pages/Scalp.jsx`
+17. **Profile Settings** (`/settings`) - Profile edit input in `src/Pages/Setting.jsx`
+18. **Fitness Certificate** (`/fitness-certificate`) - Modal input `name="mobile_no"` in `src/Pages/Fiteness_certificate.jsx`
+19. **Fitness Certificate Search** (`/fitness-certificate`) - Search input in `src/Pages/Fiteness_certificate.jsx`
+20. **Discharge Certificate Form** (`/discharge/new`, `/discharge/ipd/:ipdId`, `/discharge/edit/:dischargeId`) - Form input `name="mobile"` in `src/Pages/DischargeCertificate/DischargeForm.jsx`
+21. **Login Page** (`/login`) - Identifier input (Email / Mobile) in `src/Pages/Login.jsx`
+
+संपूर्ण विवरण के लिए देखें: [README_MOBILE_NUMBER_INPUTS.md](./README_MOBILE_NUMBER_INPUTS.md)

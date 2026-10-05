@@ -37,7 +37,12 @@ export default function IpdTreatmentUpdate({ id }) {
   const addButtonRef = useRef(null);
 
   // Dosage options
-  const dosageOptions = ["1-1-0", "1-1-1", "1-0-1", "0-1-1", "0-0-1", "0-1-0", "1-0-0", "0.5-0-0.5", "SOS", "STAT", "PRN", "HS", "AC", "PC", "BID", "TID", "QID", "QD", "BBF", "BD", "Custom"];
+  const dosageOptions = [
+    "1-0-0", "0-1-0", "0-0-1", "1-0-1", "1-1-1",
+    "1/2-0-0", "0-1/2-0", "0-0-1/2", "1/2-0-1/2",
+    "0-1-1", "1-1-0", "1/2", "1/2-1/2-1/2",
+    "AC", "BBF", "BD", "BID", "Custom", "HS", "PC", "PRN", "QD", "QID", "SOS", "STAT", "TID"
+  ];
 
   useEffect(() => {
     const loadAll = async () => {

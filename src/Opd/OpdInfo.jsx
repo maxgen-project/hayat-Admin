@@ -195,7 +195,11 @@ export default function OpdInfoUpdate({ id, navigate }) {
 
   // 🔹 HANDLE INPUT CHANGE
   const handleInputChange = (field, value) => {
-    setEditForm(prev => ({ ...prev, [field]: value }));
+    let nextValue = value;
+    if (field === "mobile_no") {
+      nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
+    }
+    setEditForm(prev => ({ ...prev, [field]: nextValue }));
   };
 
   // 🔹 HANDLE SERVICE NAME CHANGE
@@ -291,6 +295,11 @@ export default function OpdInfoUpdate({ id, navigate }) {
   const handleUpdate = async () => {
     if (editForm.service_id.length === 0) {
       alert("Please add at least one service");
+      return;
+    }
+
+    if (editForm.mobile_no && editForm.mobile_no.length !== 10) {
+      alert("Mobile number must be exactly 10 digits");
       return;
     }
 
@@ -503,13 +512,21 @@ export default function OpdInfoUpdate({ id, navigate }) {
                   </label>
                   <input
                     type="tel"
+                    maxLength="10"
                     value={editForm.mobile_no}
                     onChange={(e) =>
                       handleInputChange("mobile_no", e.target.value)
                     }
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"
-                    placeholder="Mobile number"
+                    className={`w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 ${
+                      editForm.mobile_no && editForm.mobile_no.length !== 10
+                        ? "border-red-400 focus:ring-red-400"
+                        : "border-gray-300"
+                    }`}
+                    placeholder="10-digit mobile number"
                   />
+                  {editForm.mobile_no && editForm.mobile_no.length !== 10 && (
+                    <p className="text-xs text-red-500 mt-1">Mobile number must be 10 digits</p>
+                  )}
                 </div>
                 <div className="md:col-span-4">
                   <label className="block text-xs font-medium text-gray-500 mb-1.5 uppercase">

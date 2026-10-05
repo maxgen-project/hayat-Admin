@@ -14,8 +14,27 @@ const VitalsForm = ({ control, onSubmit }) => {
     { name: 'vitals.Weight', label: 'Weight', placeholder: '57kg' },
   ];
 
-  // Handle Enter key press - submit form on last field
-  const handleKeyPress = (e, currentIndex) => {
+  // Handle key press (Tab for BP slash auto-append, Enter for navigation)
+  const handleKeyPress = (e, currentIndex, controllerField, fieldName) => {
+    if (fieldName === 'vitals.BP') {
+      if (e.key === 'Tab' && !e.shiftKey) {
+        const val = e.target.value || (controllerField.value != null ? String(controllerField.value) : '');
+        if (val.trim() && !val.includes('/')) {
+          e.preventDefault();
+          const newVal = val + '/';
+          controllerField.onChange(newVal);
+          requestAnimationFrame(() => {
+            const inputEl = inputRefs.current[currentIndex];
+            if (inputEl) {
+              inputEl.focus();
+              inputEl.setSelectionRange(newVal.length, newVal.length);
+            }
+          });
+          return;
+        }
+      }
+    }
+
     if (e.key === 'Enter') {
       e.preventDefault();
       
@@ -49,11 +68,14 @@ const VitalsForm = ({ control, onSubmit }) => {
               render={({ field: controllerField }) => (
                 <input
                   {...controllerField}
-                  ref={el => inputRefs.current[index] = el}
+                  ref={el => {
+                    controllerField.ref(el);
+                    inputRefs.current[index] = el;
+                  }}
                   type={field.type || 'text'}
                   className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs font-bold text-blue-700 bg-blue-50/30 transition-colors"
                   placeholder={field.placeholder}
-                  onKeyDown={(e) => handleKeyPress(e, index)}
+                  onKeyDown={(e) => handleKeyPress(e, index, controllerField, field.name)}
                 />
               )}
             />

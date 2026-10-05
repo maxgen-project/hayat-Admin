@@ -27,7 +27,10 @@ export default function Medicine() {
   // search & filter
   const [search, setSearch] = useState("");
   const dosageOptions = [
-    "1-1-0","1-1-1","1-0-1","0-1-1","0-0-1","0-1-0","1-0-0","SOS","STAT","PRN","HS","AC","PC","BID","TID","QID","QD","BBF","BD"
+    "1-0-0", "0-1-0", "0-0-1", "1-0-1", "1-1-1",
+    "1/2-0-0", "0-1/2-0", "0-0-1/2", "1/2-0-1/2",
+    "0-1-1", "1-1-0", "1/2", "1/2-1/2-1/2",
+    "AC", "BBF", "BD", "BID", "Custom", "HS", "PC", "PRN", "QD", "QID", "SOS", "STAT", "TID"
   ];
   const MealOptions = [
     "Before Meal",

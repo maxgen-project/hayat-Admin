@@ -275,13 +275,13 @@ const removePayment = async (index) => {
     }));
   }, [computedTotals, computedPaid]);
 
-  const normalizePhoneDigits = (value) => String(value ?? "").replace(/\D/g, "");
+  const normalizePhoneDigits = (value) => String(value ?? "").replace(/\D/g, "").slice(0, 10);
 
   const validatePhone = (value) => {
     const digits = normalizePhoneDigits(value);
     if (!digits) return "";
-    if (digits.length < 7 || digits.length > 15) {
-      return "Mobile number must be between 7 and 15 digits";
+    if (digits.length !== 10) {
+      return "Mobile number must be exactly 10 digits";
     }
     return "";
   };
@@ -296,7 +296,7 @@ const removePayment = async (index) => {
 
     let nextValue = value;
     if (name === "mobile_no") {
-      nextValue = String(value ?? "").replace(/[^\d]/g, "");
+      nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
     }
 
     setFormData((prev) => ({ ...prev, [name]: nextValue }));
@@ -395,6 +395,11 @@ const removePayment = async (index) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    const mobileErr = validatePhone(formData.mobile_no);
+    if (mobileErr) {
+      setFieldErrors(prev => ({ ...prev, mobile_no: mobileErr }));
+      return;
+    }
     if (fieldErrors.mobile_no) return;
     if (addedServices.length === 0) {
       alert("Please add at least one service");
@@ -669,13 +674,14 @@ const removePayment = async (index) => {
                       <input
                         type="tel"
                         name="mobile_no"
+                        maxLength="10"
                         value={formData.mobile_no}
                         onChange={handleInputChange}
                         onBlur={() => setFieldErrors(prev => ({ ...prev, mobile_no: validatePhone(formData.mobile_no) }))}
                         className={`w-full rounded-lg border px-3 py-1.5 text-sm focus:ring-2 ${
                           fieldErrors.mobile_no ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-indigo-500"
                         }`}
-                        placeholder="Enter mobile number"
+                        placeholder="Enter 10-digit mobile number"
                       />
                       {fieldErrors.mobile_no && (
                         <p className="text-xs text-red-600 mt-1">{fieldErrors.mobile_no}</p>

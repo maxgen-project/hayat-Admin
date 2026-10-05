@@ -200,7 +200,11 @@ const DischargeForm = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    let nextValue = value;
+    if (name === "mobile") {
+      nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
+    }
+    setFormData(prev => ({ ...prev, [name]: nextValue }));
   };
 
   const handleBedChange = (e) => {
@@ -219,6 +223,12 @@ const DischargeForm = () => {
     e.preventDefault();
     setLoading(true);
     try {
+      const mobileDigits = String(formData.mobile || "").replace(/\D/g, "");
+      if (!mobileDigits || mobileDigits.length !== 10) {
+        toast.error('Mobile number must be exactly 10 digits');
+        setLoading(false);
+        return;
+      }
       if (!formData.patient_name || !formData.age || !formData.gender || !formData.mobile || !formData.address || !formData.bed_data || !formData.doctor_data) {
         toast.error('Please fill all required fields');
         setLoading(false);
@@ -357,7 +367,7 @@ const DischargeForm = () => {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Mobile *</label>
-                <input type="tel" name="mobile" value={formData.mobile || ''} onChange={handleInputChange} required pattern="[0-9]{10}" className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="10 digit mobile" />
+                <input type="tel" name="mobile" maxLength="10" value={formData.mobile || ''} onChange={handleInputChange} required pattern="[0-9]{10}" className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="10 digit mobile" />
               </div>
               <div className="sm:col-span-2 lg:col-span-1">
                 <label className="block text-xs font-medium text-gray-600 mb-1">Address *</label>

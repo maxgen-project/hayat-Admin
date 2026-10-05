@@ -241,6 +241,10 @@ export default function Staff() {
   /* ------------------ Form Handlers ------------------ */
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    let nextValue = value;
+    if (name === "mobile_no") {
+      nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
+    }
     
     if (name.includes('patient_condition.')) {
       const field = name.split('.')[1];
@@ -254,7 +258,7 @@ export default function Staff() {
     } else {
       setFormData(prev => ({
         ...prev,
-        [name]: value
+        [name]: nextValue
       }));
     }
   };
@@ -399,6 +403,11 @@ export default function Staff() {
 
   const handleSubmit = async (e) => {
   e.preventDefault();
+  const mobileDigits = String(formData.mobile_no || "").replace(/\D/g, "");
+  if (!mobileDigits || mobileDigits.length !== 10) {
+    alert("Mobile number must be exactly 10 digits");
+    return;
+  }
   // Front‑end validation (HTML required fields already enforce basics)
   try {
     setLoading(true);
@@ -631,6 +640,7 @@ export default function Staff() {
                     <input
                       type="tel"
                       name="mobile_no"
+                      maxLength="10"
                       value={formData.mobile_no}
                       onChange={handleInputChange}
                       required

@@ -372,7 +372,13 @@ const handleTabChange = (tab) => {
             <div className="flex-1 min-w-[300px] flex gap-2">
               <select
                 value={searchType}
-                onChange={(e) => setSearchType(e.target.value)}
+                onChange={(e) => {
+                  const newType = e.target.value;
+                  setSearchType(newType);
+                  if (newType === "mobile_number") {
+                    setSearch(prev => prev.replace(/\D/g, "").slice(0, 10));
+                  }
+                }}
                 className="rounded-lg border border-gray-300 px-3 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
               >
                 <option value="patient_name">Patient Name</option>
@@ -382,9 +388,16 @@ const handleTabChange = (tab) => {
 
               <input
                 type="text"
-                placeholder={`Search by ${searchType === 'patient_name' ? 'patient name' : searchType === 'mobile_number' ? 'mobile number' : 'IPD ID'}...`}
+                maxLength={searchType === "mobile_number" ? 10 : undefined}
+                placeholder={`Search by ${searchType === 'patient_name' ? 'patient name' : searchType === 'mobile_number' ? '10-digit mobile number' : 'IPD ID'}...`}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  let val = e.target.value;
+                  if (searchType === "mobile_number") {
+                    val = val.replace(/\D/g, "").slice(0, 10);
+                  }
+                  setSearch(val);
+                }}
                 className="flex-1 rounded-lg border border-gray-300 px-4 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>

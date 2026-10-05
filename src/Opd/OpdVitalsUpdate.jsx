@@ -55,12 +55,18 @@ export default function OpdVitalsUpdate({ id, data, onUpdate }) {
 
   const handleBPKeyDown = (e) => {
     if (e.key === "Tab" && !e.shiftKey) {
-      if (!vitals.BP.includes("/")) {
+      const bpVal = vitals.BP ? String(vitals.BP) : "";
+      if (bpVal.trim() && !bpVal.includes("/")) {
         e.preventDefault();
-        const updated = vitals.BP + "/";
+        const updated = bpVal + "/";
         setVitals({ ...vitals, BP: updated });
         onUpdate({ ...vitals, BP: updated });
-        bpRef.current?.focus();
+        requestAnimationFrame(() => {
+          if (bpRef.current) {
+            bpRef.current.focus();
+            bpRef.current.setSelectionRange(updated.length, updated.length);
+          }
+        });
       }
     } else if (e.key === "Enter") {
       e.preventDefault();

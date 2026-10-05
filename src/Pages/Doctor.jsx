@@ -68,7 +68,7 @@ export default function Doctor() {
     return null;
   };
 
-  const normalizePhoneDigits = (value) => String(value ?? "").replace(/\D/g, "");
+  const normalizePhoneDigits = (value) => String(value ?? "").replace(/\D/g, "").slice(0, 10);
 
   const validateDoctorName = (value) => {
     const v = String(value ?? "").trim();
@@ -734,7 +734,8 @@ export default function Doctor() {
                   <input
                     type="tel"
                     name="mobile_no"
-                    placeholder="Mobile Number *"
+                    maxLength="10"
+                    placeholder="10-digit Mobile Number *"
                     value={formData.mobile_no}
                     onChange={handleInputChange}
                     onBlur={handleFieldBlur}

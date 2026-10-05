@@ -138,14 +138,23 @@ export default function Staff() {
   /* ------------------ Add Scalp ------------------ */
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    let nextValue = value;
+    if (name === "mobile") {
+      nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
+    }
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: nextValue
     }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const mobileDigits = String(formData.mobile || "").replace(/\D/g, "");
+    if (!mobileDigits || mobileDigits.length !== 10) {
+      alert("Mobile number must be exactly 10 digits");
+      return;
+    }
     try {
       setLoading(true);
       
@@ -461,6 +470,7 @@ useEffect(() => {
                     <input
                       type="tel"
                       name="mobile"
+                      maxLength="10"
                       value={formData.mobile}
                       onChange={handleInputChange}
                       required
