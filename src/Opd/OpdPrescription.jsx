@@ -6,6 +6,7 @@ import {
   getOpdById,
   opdVisitById,
   opdVisitByVisitId,
+  opinion,
 } from "../services/opd.services";
 
 const formatNextVisitDate = (datetimeStr) => {
@@ -94,6 +95,7 @@ const OpdPrescription = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [opd, setOpd] = useState(null);
+  const [opinionsMap, setOpinionsMap] = useState({});
 
   const { search } = useLocation();
   const printParam = new URLSearchParams(search).get("print");
@@ -102,6 +104,21 @@ const OpdPrescription = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        // Fetch master opinions to resolve IDs to names if needed
+        let opMap = {};
+        try {
+          const opRes = await opinion();
+          const opList = opRes?.data || (Array.isArray(opRes) ? opRes : []);
+          opList.forEach((op) => {
+            if (op && op.id) {
+              opMap[op.id] = op.opinion_name || op.name || "";
+            }
+          });
+          setOpinionsMap(opMap);
+        } catch (opErr) {
+          console.warn("Could not fetch opinions in prescription:", opErr);
+        }
+
         // 1. Fetch OPD record for patient info (name, age, gender, address, mobile)
         const opdRes = await getOpdById(id);
         const opdData = Array.isArray(opdRes.data) ? opdRes.data[0] : (opdRes.data || opdRes);
@@ -113,6 +130,9 @@ const OpdPrescription = () => {
           try {
             const specificVisit = await opdVisitByVisitId(visitIdParam);
             visitData = specificVisit.data || specificVisit;
+            if (Array.isArray(visitData)) {
+              visitData = visitData[0] || null;
+            }
           } catch (visitErr) {
             console.warn(
               "Could not fetch visit data for visit_id:",
@@ -490,12 +510,25 @@ const OpdPrescription = () => {
           const getAdviceText = (a) => {
             if (!a) return "";
             if (typeof a === "string") return a.trim();
+            if (typeof a === "number") return (opinionsMap[a] || "").trim();
             if (typeof a === "object") {
+              const nameFromDetails =
+                typeof a.opinion_details_data === "object"
+                  ? (a.opinion_details_data?.opinion_name || a.opinion_details_data?.name || "")
+                  : (typeof a.opinion_details_data === "string" ? a.opinion_details_data : "");
+
+              const idFromDetails =
+                typeof a.opinion_details_data === "number"
+                  ? a.opinion_details_data
+                  : (typeof a.opinion_details_data === "object" ? a.opinion_details_data?.id : a.opinion_id);
+
+              const nameFromMap = idFromDetails ? (opinionsMap[idFromDetails] || "") : "";
+
               return (
-                a.opinion_details_data?.opinion_name ||
+                nameFromDetails ||
+                nameFromMap ||
                 a.opinion_name ||
                 a.name ||
-                (typeof a.opinion_details_data === "string" ? a.opinion_details_data : "") ||
                 ""
               ).trim();
             }
@@ -505,13 +538,26 @@ const OpdPrescription = () => {
           const getNoteText = (n) => {
             if (!n) return "";
             if (typeof n === "string") return n.trim();
+            if (typeof n === "number") return (opinionsMap[n] || "").trim();
             if (typeof n === "object") {
+              const nameFromDetails =
+                typeof n.opinion_details_data === "object"
+                  ? (n.opinion_details_data?.opinion_name || n.opinion_details_data?.name || "")
+                  : (typeof n.opinion_details_data === "string" ? n.opinion_details_data : "");
+
+              const idFromDetails =
+                typeof n.opinion_details_data === "number"
+                  ? n.opinion_details_data
+                  : (typeof n.opinion_details_data === "object" ? n.opinion_details_data?.id : n.opinion_id);
+
+              const nameFromMap = idFromDetails ? (opinionsMap[idFromDetails] || "") : "";
+
               return (
-                n.opinion_details_data?.opinion_name ||
+                nameFromDetails ||
+                nameFromMap ||
                 n.opinion_name ||
                 n.name ||
                 n.note ||
-                (typeof n.opinion_details_data === "string" ? n.opinion_details_data : "") ||
                 ""
               ).trim();
             }

@@ -1,10 +1,10 @@
 // components/opd/DietNextVisitForm.jsx
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useImperativeHandle } from 'react';
 import { Controller } from 'react-hook-form';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { diet, createDiet, opinion, createOpinion } from '../../services/opd.services';
 
-const DietNextVisitForm = ({ control, watch, setValue }) => {
+const DietNextVisitForm = React.forwardRef(({ control, watch, setValue }, ref) => {
   const selectedDiets = watch('suggested_diet') || [];
   const advices = watch('adviced') || [];
   const [dietList, setDietList] = useState([]);
@@ -138,7 +138,6 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
 
   const addNewDiet = async () => {
     if (!newDietName.trim()) {
-      alert('Please enter diet name');
       return;
     }
 
@@ -171,9 +170,9 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
 
   const toggleDiet = (dietId) => {
     if (selectedDiets.includes(dietId)) {
-      setValue('suggested_diet', selectedDiets.filter(id => id !== dietId));
+      setValue('suggested_diet', selectedDiets.filter(id => id !== dietId), { shouldDirty: true });
     } else {
-      setValue('suggested_diet', [...selectedDiets, dietId]);
+      setValue('suggested_diet', [...selectedDiets, dietId], { shouldDirty: true });
     }
   };
 
@@ -222,15 +221,8 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
 
   const selectAdvice = (opinionItem) => {
     const opinionName = opinionItem?.opinion_name || opinionItem?.name || '';
-
-    if (opinionItem && opinionItem.id && opinionName) {
-      setAdviceForm(prev => ({
-        ...prev,
-        opinion_name: opinionName,
-        opinion_id: opinionItem.id,
-      }));
-      setShowAdviceDropdown(false);
-    }
+    if (!opinionName) return;
+    addAdvice(opinionName, opinionItem.id);
   };
 
   const createNewOpinion = async (name) => {
@@ -249,19 +241,22 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
     }
   };
 
-  const addAdvice = async () => {
-    if (!adviceForm.opinion_name.trim()) {
-      alert('Please enter advice');
+  const addAdvice = async (customName = null, customId = null) => {
+    const nameToAdd = (customName !== null ? customName : adviceForm.opinion_name || '').trim();
+    if (!nameToAdd) {
+      if (customName === null) {
+        alert('Please enter advice');
+      }
       return;
     }
 
-    let opinionId = adviceForm.opinion_id;
+    let opinionId = customId || adviceForm.opinion_id;
 
     if (!opinionId) {
       const existing = Array.isArray(opinionList) ? opinionList.find(
         o => {
           const opinionName = o?.opinion_name || o?.name || '';
-          return opinionName.toLowerCase() === adviceForm.opinion_name.toLowerCase();
+          return opinionName.toLowerCase() === nameToAdd.toLowerCase();
         }
       ) : null;
 
@@ -269,7 +264,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
         opinionId = existing.id;
       } else {
         try {
-          opinionId = await createNewOpinion(adviceForm.opinion_name);
+          opinionId = await createNewOpinion(nameToAdd);
         } catch (error) {
           alert('Failed to create new advice');
           return;
@@ -277,13 +272,21 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
       }
     }
 
-    const newAdvice = {
-      datetime: getCurrentDateTime(),
-      opinion_details_data: opinionId,
-      opinion_name: adviceForm.opinion_name
-    };
+    const currentAdvices = watch('adviced') || [];
+    const isDuplicate = currentAdvices.some(item => {
+      const existingId = typeof item.opinion_details_data === 'object' ? item.opinion_details_data?.id : item.opinion_details_data;
+      const existingName = item.opinion_name || item.name || '';
+      return (opinionId && existingId === opinionId) || (existingName.toLowerCase() === nameToAdd.toLowerCase());
+    });
 
-    setValue('adviced', [...advices, newAdvice]);
+    if (!isDuplicate) {
+      const newAdvice = {
+        datetime: getCurrentDateTime(),
+        opinion_details_data: opinionId,
+        opinion_name: nameToAdd
+      };
+      setValue('adviced', [...currentAdvices, newAdvice], { shouldDirty: true });
+    }
 
     setAdviceForm({
       opinion_name: '',
@@ -291,6 +294,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
     });
     setShowAdviceDropdown(false);
     setAdviceSearchResults([]);
+    setAdviceHighlightIndex(-1);
   };
 
   const handleAdviceKeyDown = (e) => {
@@ -305,7 +309,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
       if (showAdviceDropdown && adviceHighlightIndex >= 0 && adviceHighlightIndex < adviceSearchResults.length) {
         selectAdvice(adviceSearchResults[adviceHighlightIndex]);
       } else if (showAdviceDropdown && adviceHighlightIndex === adviceSearchResults.length) {
-        setShowAdviceDropdown(false);
+        addAdvice();
       } else {
         addAdvice();
       }
@@ -313,8 +317,20 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
   };
 
   const removeAdvice = (index) => {
-    setValue('adviced', advices.filter((_, i) => i !== index));
+    setValue('adviced', advices.filter((_, i) => i !== index), { shouldDirty: true });
   };
+
+  // Expose flushPending for form submission
+  useImperativeHandle(ref, () => ({
+    flushPending: async () => {
+      if (adviceForm.opinion_name && adviceForm.opinion_name.trim()) {
+        await addAdvice(adviceForm.opinion_name.trim(), adviceForm.opinion_id);
+      }
+      if (newDietName && newDietName.trim()) {
+        await addNewDiet();
+      }
+    }
+  }));
 
   return (
     <div className="space-y-1.5">
@@ -437,7 +453,10 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
                     );
                   })}
                   <div
-                    onMouseDown={() => setShowAdviceDropdown(false)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      addAdvice();
+                    }}
                     onMouseEnter={() => setAdviceHighlightIndex(adviceSearchResults.length)}
                     className={`px-2 py-0.5 cursor-pointer border-t border-gray-100 ${adviceHighlightIndex === adviceSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                   >
@@ -451,7 +470,7 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
 
             <button
               type="button"
-              onClick={addAdvice}
+              onClick={() => addAdvice()}
               style={{ backgroundColor: "rgb(1, 65, 162)" }}
               className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
               title="Add Advice"
@@ -466,7 +485,13 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
           <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
             {advices.map((item, index) => {
               const opinionItem = Array.isArray(opinionList) ? opinionList.find(o => o.id === item.opinion_details_data) : null;
-              const opinionName = opinionItem?.opinion_name || item.opinion_details_data.opinion_name || 'Unknown Advice';
+              const opinionName = 
+                item.opinion_name || 
+                item.name || 
+                opinionItem?.opinion_name || 
+                opinionItem?.name || 
+                (typeof item.opinion_details_data === 'object' ? item.opinion_details_data?.opinion_name : '') || 
+                'Unknown Advice';
 
               return (
                 <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
@@ -509,6 +534,6 @@ const DietNextVisitForm = ({ control, watch, setValue }) => {
       </div>
     </div>
   );
-};
+});
 
 export default DietNextVisitForm;

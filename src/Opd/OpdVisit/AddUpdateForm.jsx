@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { Save, Printer } from 'lucide-react';
 
@@ -18,8 +18,9 @@ import DietForm from './DietNextVisit';
 
 const normalizeId = (value) => {
   if (!value) return null;
-  if (typeof value === 'object') return value.id ?? null;
-  return Number(value) || null;
+  if (typeof value === 'object') return value.id ?? value.opinion_id ?? value.opinion_details_data?.id ?? value.opinion_details_data ?? null;
+  const num = Number(value);
+  return isNaN(num) ? null : num;
 };
 
 const normalizeInitialData = (data) => {
@@ -89,6 +90,8 @@ const OpdVisitForm = ({
   onSubmit,
   loading = false,
 }) => {
+  const dietRef = useRef(null);
+  const adviceRef = useRef(null);
 
   const normalizedData = normalizeInitialData(initialData);
 
@@ -96,6 +99,7 @@ const OpdVisitForm = ({
     control,
     handleSubmit,
     setValue,
+    getValues,
     reset,
     watch,
     formState: { errors }
@@ -120,7 +124,26 @@ const OpdVisitForm = ({
      SUBMIT
   ========================= */
 
-  const onSubmitForm = (data) => {
+  const onSubmitForm = async (data) => {
+    if (adviceRef.current?.flushPending) {
+      try {
+        await adviceRef.current.flushPending();
+      } catch (e) {
+        console.error("Error flushing pending advice/notes:", e);
+      }
+    }
+    if (dietRef.current?.flushPending) {
+      try {
+        await dietRef.current.flushPending();
+      } catch (e) {
+        console.error("Error flushing pending diet/advice:", e);
+      }
+    }
+
+    const currentAdviced = getValues('adviced') || data.adviced || [];
+    const currentNotes = getValues('Note') || data.Note || [];
+    const currentDiet = getValues('suggested_diet') || data.suggested_diet || [];
+    const currentNextVisit = getValues('nextVisit') || data.nextVisit || [];
 
     const payload = {
       opd_data: Number(data.opd_data),
@@ -151,21 +174,21 @@ const OpdVisitForm = ({
         diagnosis_data: Number(d.diagnosis_data),
       })),
 
-      adviced: (data.adviced || []).map(a => ({
-        opinion_details_data: Number(a.opinion_details_data),
-      })),
+      adviced: (currentAdviced || []).map(a => ({
+        opinion_details_data: normalizeId(a.opinion_details_data) || normalizeId(a),
+      })).filter(a => a.opinion_details_data),
 
-      Note: (data.Note || []).map(n => ({
-        opinion_details_data: Number(n.opinion_details_data),
-      })),
+      Note: (currentNotes || []).map(n => ({
+        opinion_details_data: normalizeId(n.opinion_details_data) || normalizeId(n),
+      })).filter(n => n.opinion_details_data),
 
       past_history: (data.past_history || []).map(p => ({
         past_history_data: Number(p.past_history_data),
       })),
 
-      suggested_diet: (data.suggested_diet || []).map(id => Number(id)),
+      suggested_diet: (currentDiet || []).map(id => Number(id)).filter(Boolean),
 
-      nextVisit: data.nextVisit,
+      nextVisit: currentNextVisit,
     };
 
     onSubmit(payload);
@@ -199,8 +222,8 @@ const OpdVisitForm = ({
             <DiagnosisForm control={control} watch={watch} setValue={setValue} />
 
             <MedicationsForm control={control} watch={watch} setValue={setValue} />
-            <AdviceForm control={control} watch={watch} setValue={setValue} />
-            <DietForm control={control} watch={watch} setValue={setValue} />
+            <AdviceForm ref={adviceRef} control={control} watch={watch} setValue={setValue} />
+            <DietForm ref={dietRef} control={control} watch={watch} setValue={setValue} />
 
             {/* ERRORS */}
             {Object.keys(errors).length > 0 && (

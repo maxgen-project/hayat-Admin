@@ -1,5 +1,5 @@
 // components/opd/AdviceForm.jsx
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useImperativeHandle } from 'react';
 import { Controller } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { opinion, createOpinion } from '../../services/opd.services';
@@ -80,7 +80,7 @@ const isSundayVisit = (visit) => {
   return false;
 };
 
-const AdviceForm = ({ control, watch, setValue }) => {
+const AdviceForm = React.forwardRef(({ control, watch, setValue }, ref) => {
   const notes = watch('Note') || [];
   const nextVisits = watch('nextVisit') || [];
   const [opinionList, setOpinionList] = useState([]);
@@ -313,15 +313,8 @@ const AdviceForm = ({ control, watch, setValue }) => {
 
   const selectNote = (opinionItem) => {
     const opinionName = opinionItem?.opinion_name || opinionItem?.name || '';
-
-    if (opinionItem && opinionItem.id && opinionName) {
-      setNoteForm(prev => ({
-        ...prev,
-        opinion_name: opinionName,
-        opinion_id: opinionItem.id,
-      }));
-      setShowNoteDropdown(false);
-    }
+    if (!opinionName) return;
+    addNote(opinionName, opinionItem.id);
   };
 
   const createNewOpinion = async (name) => {
@@ -340,19 +333,22 @@ const AdviceForm = ({ control, watch, setValue }) => {
     }
   };
 
-  const addNote = async () => {
-    if (!noteForm.opinion_name.trim()) {
-      alert('Please enter note');
+  const addNote = async (customName = null, customId = null) => {
+    const nameToAdd = (customName !== null ? customName : noteForm.opinion_name || '').trim();
+    if (!nameToAdd) {
+      if (customName === null) {
+        alert('Please enter note');
+      }
       return;
     }
 
-    let opinionId = noteForm.opinion_id;
+    let opinionId = customId || noteForm.opinion_id;
 
     if (!opinionId) {
       const existing = Array.isArray(opinionList) ? opinionList.find(
         o => {
           const opinionName = o?.opinion_name || o?.name || '';
-          return opinionName.toLowerCase() === noteForm.opinion_name.toLowerCase();
+          return opinionName.toLowerCase() === nameToAdd.toLowerCase();
         }
       ) : null;
 
@@ -360,7 +356,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
         opinionId = existing.id;
       } else {
         try {
-          opinionId = await createNewOpinion(noteForm.opinion_name);
+          opinionId = await createNewOpinion(nameToAdd);
         } catch (error) {
           alert('Failed to create new note');
           return;
@@ -368,13 +364,21 @@ const AdviceForm = ({ control, watch, setValue }) => {
       }
     }
 
-    const newNote = {
-      datetime: getCurrentDateTime(),
-      opinion_details_data: opinionId,
-      opinion_name: noteForm.opinion_name
-    };
+    const currentNotes = watch('Note') || [];
+    const isDuplicate = currentNotes.some(item => {
+      const existingId = typeof item.opinion_details_data === 'object' ? item.opinion_details_data?.id : item.opinion_details_data;
+      const existingName = item.opinion_name || item.name || '';
+      return (opinionId && existingId === opinionId) || (existingName.toLowerCase() === nameToAdd.toLowerCase());
+    });
 
-    setValue('Note', [...notes, newNote]);
+    if (!isDuplicate) {
+      const newNote = {
+        datetime: getCurrentDateTime(),
+        opinion_details_data: opinionId,
+        opinion_name: nameToAdd
+      };
+      setValue('Note', [...currentNotes, newNote], { shouldDirty: true });
+    }
 
     setNoteForm({
       opinion_name: '',
@@ -382,6 +386,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
     });
     setShowNoteDropdown(false);
     setNoteSearchResults([]);
+    setNoteHighlightIndex(-1);
   };
 
   const handleNoteKeyDown = (e) => {
@@ -396,7 +401,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
       if (showNoteDropdown && noteHighlightIndex >= 0 && noteHighlightIndex < noteSearchResults.length) {
         selectNote(noteSearchResults[noteHighlightIndex]);
       } else if (showNoteDropdown && noteHighlightIndex === noteSearchResults.length) {
-        setShowNoteDropdown(false);
+        addNote();
       } else {
         addNote();
       }
@@ -404,8 +409,25 @@ const AdviceForm = ({ control, watch, setValue }) => {
   };
 
   const removeNote = (index) => {
-    setValue('Note', notes.filter((_, i) => i !== index));
+    setValue('Note', notes.filter((_, i) => i !== index), { shouldDirty: true });
   };
+
+  useImperativeHandle(ref, () => ({
+    flushPending: async () => {
+      if (noteForm.opinion_name && noteForm.opinion_name.trim()) {
+        await addNote(noteForm.opinion_name.trim(), noteForm.opinion_id);
+      }
+      if (nextVisitInput && nextVisitInput.trim()) {
+        const num = parseInt(nextVisitInput);
+        if (!isNaN(num) && num > 0) {
+          handleVisitSelect({ text: `${num} days`, unit: 'days', value: num });
+        } else {
+          addNextVisit('', nextVisitInput.trim());
+          setNextVisitInput('');
+        }
+      }
+    }
+  }));
 
   return (
     <div className="space-y-1.5">
@@ -615,7 +637,10 @@ const AdviceForm = ({ control, watch, setValue }) => {
                     );
                   })}
                   <div
-                    onMouseDown={() => setShowNoteDropdown(false)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      addNote();
+                    }}
                     onMouseEnter={() => setNoteHighlightIndex(noteSearchResults.length)}
                     className={`px-2 py-0.5 cursor-pointer border-t border-gray-100 ${noteHighlightIndex === noteSearchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                   >
@@ -629,7 +654,7 @@ const AdviceForm = ({ control, watch, setValue }) => {
 
             <button
               type="button"
-              onClick={addNote}
+              onClick={() => addNote()}
               style={{ backgroundColor: "rgb(1, 65, 162)" }}
               className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
               title="Add Note"
@@ -644,7 +669,13 @@ const AdviceForm = ({ control, watch, setValue }) => {
           <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
             {notes.map((item, index) => {
               const opinionItem = Array.isArray(opinionList) ? opinionList.find(o => o.id === item.opinion_details_data) : null;
-              const opinionName = opinionItem?.opinion_name || item.opinion_details_data.opinion_name || 'Unknown Note';
+              const opinionName = 
+                item.opinion_name || 
+                item.name || 
+                opinionItem?.opinion_name || 
+                opinionItem?.name || 
+                (typeof item.opinion_details_data === 'object' ? item.opinion_details_data?.opinion_name : '') || 
+                'Unknown Note';
 
               return (
                 <div key={index} className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs">
@@ -687,6 +718,6 @@ const AdviceForm = ({ control, watch, setValue }) => {
       </div>
     </div>
   );
-};
+});
 
 export default AdviceForm;
