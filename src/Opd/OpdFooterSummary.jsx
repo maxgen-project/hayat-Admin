@@ -222,7 +222,8 @@ export default function OpdFooterSummary({ id, localOpd }) {
     };
 
     console.log("Saving full OPD payload:", payload);
-    await updateOpd(id, payload);
+    const res = await updateOpd(id, payload);
+    return res;
   };
 
   const handleSave = async () => {
@@ -239,13 +240,31 @@ export default function OpdFooterSummary({ id, localOpd }) {
     }
   };
 
-  // 🔹 Save first, then go to the print page with ?print=true so print window opens directly
+  // 🔹 Save first, then go to the print page with preloaded data so prescription opens instantly
   const handleSaveAndPrint = async () => {
     if (printLoading || loading) return;
     try {
       setPrintLoading(true);
-      await saveOpdData();
-      navigate(`/opd-prescription/${id}?print=true`);
+      const res = await saveOpdData();
+      const updatedOpd = res?.data || res;
+      const mergedOpd = {
+        ...localOpd,
+        ...(typeof updatedOpd === "object" && updatedOpd !== null ? updatedOpd : {}),
+        // Preserve populated child arrays from localOpd so all names, medicines, etc. remain available immediately
+        chief_complaints: localOpd.chief_complaints || [],
+        vitals: localOpd.vitals || {},
+        examination: localOpd.examination || {},
+        past_history: localOpd.past_history || [],
+        diagnosis_detail: localOpd.diagnosis_detail || [],
+        given_medicine: localOpd.given_medicine || [],
+        adviced: localOpd.adviced || localOpd.advice || [],
+        Note: localOpd.Note || localOpd.note || [],
+        suggested_diet: localOpd.suggested_diet || localOpd.diet || [],
+        nextVisit: localOpd.nextVisit || localOpd.next_visit || [],
+      };
+      navigate(`/opd-prescription/${id}?print=true`, {
+        state: { preloadedOpd: mergedOpd }
+      });
     } catch (error) {
       console.error("Error saving before print:", error);
       alert("Failed to save changes before printing. Please try again.");

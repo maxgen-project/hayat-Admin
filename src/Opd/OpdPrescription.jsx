@@ -91,146 +91,217 @@ const getTimingText = (doses) => {
   return trimmed;
 };
 
+const getNonEmptyArray = (...arrays) => {
+  for (const arr of arrays) {
+    if (Array.isArray(arr) && arr.length > 0) return arr;
+  }
+  return [];
+};
+
+const formatOpdState = (opdData, visitData = null) => {
+  if (!opdData) return null;
+  if (visitData) {
+    let visitDateStr = formatDate(opdData.date || "");
+    let visitTimeStr = opdData.time;
+    if (visitData.datetime) {
+      const dt = new Date(visitData.datetime);
+      if (!isNaN(dt.getTime())) {
+        visitDateStr = formatDate(dt);
+        let hours = dt.getHours();
+        const minutes = String(dt.getMinutes()).padStart(2, "0");
+        const period = hours >= 12 ? "PM" : "AM";
+        hours = hours % 12 || 12;
+        visitTimeStr = `${String(hours).padStart(2, "0")}:${minutes} ${period}`;
+      }
+    }
+
+    return {
+      id: opdData.id,
+      sr_no: opdData.sr_no,
+      patient_name: opdData.patient_name,
+      age: opdData.age,
+      gender: opdData.gender,
+      address: opdData.address,
+      mobile_no: opdData.mobile_no,
+      date: visitDateStr,
+      time: visitTimeStr,
+
+      chief_complaints: getNonEmptyArray(visitData?.chief_complaints, opdData.chief_complaints),
+      vitals: (visitData?.vitals && Object.keys(visitData.vitals).length > 0) ? visitData.vitals : (opdData.vitals || {}),
+      examination: (visitData?.examination && Object.keys(visitData.examination).length > 0) ? visitData.examination : (opdData.examination || {}),
+      past_history: getNonEmptyArray(visitData?.past_history, opdData.past_history),
+      diagnosis_detail: getNonEmptyArray(visitData?.diagnosis_detail, opdData.diagnosis_detail),
+      given_medicine: getNonEmptyArray(visitData?.given_medicine, opdData.given_medicine),
+      adviced: getNonEmptyArray(visitData?.adviced, opdData.adviced, opdData.advice),
+      Note: getNonEmptyArray(visitData?.Note, visitData?.note, opdData.Note, opdData.note),
+      suggested_diet: getNonEmptyArray(visitData?.suggested_diet, visitData?.diet, opdData.suggested_diet, opdData.diet),
+      nextVisit: getNonEmptyArray(visitData?.nextVisit, visitData?.next_visit, opdData.nextVisit, opdData.next_visit),
+    };
+  }
+
+  return {
+    id: opdData.id,
+    sr_no: opdData.sr_no,
+    patient_name: opdData.patient_name,
+    age: opdData.age,
+    gender: opdData.gender,
+    address: opdData.address,
+    mobile_no: opdData.mobile_no,
+    date: formatDate(opdData.date || ""),
+    time: opdData.time,
+
+    chief_complaints: opdData.chief_complaints || [],
+    vitals: opdData.vitals || {},
+    examination: opdData.examination || {},
+    past_history: opdData.past_history || [],
+    diagnosis_detail: opdData.diagnosis_detail || [],
+    given_medicine: opdData.given_medicine || [],
+    adviced: opdData.adviced || opdData.advice || [],
+    Note: opdData.Note || opdData.note || [],
+    suggested_diet: opdData.suggested_diet || opdData.diet || [],
+    nextVisit: opdData.nextVisit || opdData.next_visit || [],
+  };
+};
+
+const getInitialOpinionsMap = () => {
+  try {
+    const cached = localStorage.getItem("master_opinion");
+    if (!cached) return {};
+    const parsed = JSON.parse(cached);
+    const list = Array.isArray(parsed) ? parsed : (parsed?.data || parsed?.results || []);
+    const map = {};
+    list.forEach((op) => {
+      if (op && op.id) {
+        map[op.id] = op.opinion_name || op.name || "";
+      }
+    });
+    return map;
+  } catch (e) {
+    return {};
+  }
+};
+
 const OpdPrescription = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [opd, setOpd] = useState(null);
-  const [opinionsMap, setOpinionsMap] = useState({});
+  const location = useLocation();
 
-  const { search } = useLocation();
-  const printParam = new URLSearchParams(search).get("print");
-  const visitIdParam = new URLSearchParams(search).get("visit_id");
+  const printParam = new URLSearchParams(location.search).get("print");
+  const visitIdParam = new URLSearchParams(location.search).get("visit_id");
+  const preloadedOpd = location.state?.preloadedOpd;
+
+  // Initialize immediately from preloaded data if available (e.g. from OPD Update "Save & Print")
+  const [opd, setOpd] = useState(() => {
+    if (preloadedOpd && !visitIdParam) {
+      return formatOpdState(preloadedOpd);
+    }
+    return null;
+  });
+  const [opinionsMap, setOpinionsMap] = useState(getInitialOpinionsMap);
 
   useEffect(() => {
+    // If we have preloaded OPD and no visit_id, data is already ready.
+    // Fetch opinions in the background only if not yet cached.
+    if (preloadedOpd && !visitIdParam) {
+      if (Object.keys(opinionsMap).length === 0) {
+        opinion()
+          .then((opRes) => {
+            const opList = Array.isArray(opRes) ? opRes : (opRes?.data || opRes?.results || []);
+            const opMap = {};
+            opList.forEach((op) => {
+              if (op && op.id) {
+                opMap[op.id] = op.opinion_name || op.name || "";
+              }
+            });
+            if (Object.keys(opMap).length > 0) {
+              setOpinionsMap(opMap);
+              try { localStorage.setItem("master_opinion", JSON.stringify(opList)); } catch (e) {}
+            }
+          })
+          .catch((err) => console.warn("Background opinion fetch failed:", err));
+      }
+      return;
+    }
+
+    let isMounted = true;
     const fetchData = async () => {
       try {
-        // Fetch master opinions to resolve IDs to names if needed
-        let opMap = {};
-        try {
-          const opRes = await opinion();
-          const opList = opRes?.data || (Array.isArray(opRes) ? opRes : []);
+        const promises = [getOpdById(id)];
+        if (visitIdParam) {
+          promises.push(opdVisitByVisitId(visitIdParam));
+        }
+        const needOpinion = Object.keys(opinionsMap).length === 0;
+        if (needOpinion) {
+          promises.push(opinion());
+        }
+
+        const results = await Promise.allSettled(promises);
+        if (!isMounted) return;
+
+        let opdData = null;
+        if (results[0].status === "fulfilled" && results[0].value) {
+          const res = results[0].value;
+          opdData = Array.isArray(res.data) ? res.data[0] : (res.data || res);
+        }
+
+        let visitData = null;
+        let opinionIndex = 1;
+        if (visitIdParam) {
+          opinionIndex = 2;
+          if (results[1].status === "fulfilled" && results[1].value) {
+            const res = results[1].value;
+            const vData = res?.data || res;
+            visitData = Array.isArray(vData) ? vData[0] : vData;
+          }
+        }
+
+        if (needOpinion && results[opinionIndex] && results[opinionIndex].status === "fulfilled") {
+          const res = results[opinionIndex].value;
+          const opList = Array.isArray(res) ? res : (res?.data || res?.results || []);
+          const opMap = {};
           opList.forEach((op) => {
             if (op && op.id) {
               opMap[op.id] = op.opinion_name || op.name || "";
             }
           });
-          setOpinionsMap(opMap);
-        } catch (opErr) {
-          console.warn("Could not fetch opinions in prescription:", opErr);
-        }
-
-        // 1. Fetch OPD record for patient info (name, age, gender, address, mobile)
-        const opdRes = await getOpdById(id);
-        const opdData = Array.isArray(opdRes.data) ? opdRes.data[0] : (opdRes.data || opdRes);
-
-        // 2. Fetch specific visit ONLY if visit_id is explicitly provided in URL (e.g., from visit pad)
-        // If no visit_id is in URL (e.g. OPD Update "Save & Print" or OPD list -> Prescription), strictly use OPD record data
-        let visitData = null;
-        if (visitIdParam) {
-          try {
-            const specificVisit = await opdVisitByVisitId(visitIdParam);
-            visitData = specificVisit.data || specificVisit;
-            if (Array.isArray(visitData)) {
-              visitData = visitData[0] || null;
-            }
-          } catch (visitErr) {
-            console.warn(
-              "Could not fetch visit data for visit_id:",
-              visitIdParam,
-              visitErr,
-            );
+          if (Object.keys(opMap).length > 0) {
+            setOpinionsMap((prev) => ({ ...opMap, ...prev }));
+            try { localStorage.setItem("master_opinion", JSON.stringify(opList)); } catch (e) {}
           }
         }
 
-        // 3. Merge: patient demographics from OPD + medical data strictly from visit (if present)
-        if (visitData) {
-          let visitDateStr = formatDate(opdData.date || "");
-          let visitTimeStr = opdData.time;
-          if (visitData.datetime) {
-            const dt = new Date(visitData.datetime);
-            if (!isNaN(dt.getTime())) {
-              visitDateStr = formatDate(dt);
-              let hours = dt.getHours();
-              const minutes = String(dt.getMinutes()).padStart(2, "0");
-              const period = hours >= 12 ? "PM" : "AM";
-              hours = hours % 12 || 12;
-              visitTimeStr = `${String(hours).padStart(2, "0")}:${minutes} ${period}`;
-            }
-          }
-
-          setOpd({
-            id: opdData.id,
-            sr_no: opdData.sr_no,
-            patient_name: opdData.patient_name,
-            age: opdData.age,
-            gender: opdData.gender,
-            address: opdData.address,
-            mobile_no: opdData.mobile_no,
-            date: visitDateStr,
-            time: visitTimeStr,
-
-            chief_complaints: getNonEmptyArray(visitData?.chief_complaints, opdData.chief_complaints),
-            vitals: (visitData?.vitals && Object.keys(visitData.vitals).length > 0) ? visitData.vitals : (opdData.vitals || {}),
-            examination: (visitData?.examination && Object.keys(visitData.examination).length > 0) ? visitData.examination : (opdData.examination || {}),
-            past_history: getNonEmptyArray(visitData?.past_history, opdData.past_history),
-            diagnosis_detail: getNonEmptyArray(visitData?.diagnosis_detail, opdData.diagnosis_detail),
-            given_medicine: getNonEmptyArray(visitData?.given_medicine, opdData.given_medicine),
-            adviced: getNonEmptyArray(visitData?.adviced, opdData.adviced, opdData.advice),
-            Note: getNonEmptyArray(visitData?.Note, visitData?.note, opdData.Note, opdData.note),
-            suggested_diet: getNonEmptyArray(visitData?.suggested_diet, visitData?.diet, opdData.suggested_diet, opdData.diet),
-            nextVisit: getNonEmptyArray(visitData?.nextVisit, visitData?.next_visit, opdData.nextVisit, opdData.next_visit),
-          });
-        } else {
-          // No visits exist yet — use baseline OPD registration data
-          setOpd({
-            id: opdData.id,
-            sr_no: opdData.sr_no,
-            patient_name: opdData.patient_name,
-            age: opdData.age,
-            gender: opdData.gender,
-            address: opdData.address,
-            mobile_no: opdData.mobile_no,
-            date: formatDate(opdData.date || ""),
-            time: opdData.time,
-
-            chief_complaints: opdData.chief_complaints || [],
-            vitals: opdData.vitals || {},
-            examination: opdData.examination || {},
-            past_history: opdData.past_history || [],
-            diagnosis_detail: opdData.diagnosis_detail || [],
-            given_medicine: opdData.given_medicine || [],
-            adviced: opdData.adviced || opdData.advice || [],
-            Note: opdData.Note || opdData.note || [],
-            suggested_diet: opdData.suggested_diet || opdData.diet || [],
-            nextVisit: opdData.nextVisit || opdData.next_visit || [],
-          });
+        if (opdData) {
+          setOpd(formatOpdState(opdData, visitData));
         }
       } catch (err) {
         console.error("Error fetching prescription data:", err);
       }
     };
 
-    const getNonEmptyArray = (...arrays) => {
-      for (const arr of arrays) {
-        if (Array.isArray(arr) && arr.length > 0) return arr;
-      }
-      return [];
-    };
-
     fetchData();
-  }, [id, visitIdParam, search]);
+    return () => {
+      isMounted = false;
+    };
+  }, [id, visitIdParam]);
 
-  // Auto-print if print parameter is true
+  // Auto-print if print parameter is true - fast trigger once content is ready
   useEffect(() => {
     if (opd && printParam === "true") {
       const timer = setTimeout(() => {
         window.print();
-      }, 400); // Wait for content/styles to load
+      }, 150);
       return () => clearTimeout(timer);
     }
   }, [opd, printParam]);
 
-  if (!opd) return null;
+  if (!opd) {
+    return (
+      <div className="max-w-4xl mx-auto p-12 min-h-screen font-sans flex flex-col items-center justify-center text-center">
+        <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="text-gray-700 font-medium text-sm">Preparing Prescription...</p>
+      </div>
+    );
+  }
   const capitalizeWords = (str) => {
     return str
       ?.toLowerCase()
