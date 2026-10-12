@@ -75,7 +75,7 @@ export default function StaffForm() {
       });
 
       if (staffData.image) {
-        setImagePreview(`https://adminapi.hayatplus.online${staffData.image}`);
+        setImagePreview(`https://apidata.alhayatplus.in${staffData.image.startsWith('/') ? '' : '/'}${staffData.image}`);
       }
     } catch (error) {
       console.error("Error fetching staff data:", error);

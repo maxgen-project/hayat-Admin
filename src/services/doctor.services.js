@@ -50,14 +50,21 @@ export const deleteDoctor = async (id) => {
   return true;
 };
 
-export const getOpdByDoctor = async (id, page = 1) => {
+export const getDoctorById = async (id) => {
+  const response = await api.get(`${DOCTOR_BASE}/${id}/`);
+  return response.data?.data || response.data;
+};
+
+export const getOpdByDoctor = async (id, page = 1, extraParams = {}) => {
   try {
-    const response = await api.get(`/opd/doctor_id/${id}/?page=${page}`);
-    
-    // Your API already returns paginated data with summary
-    // Response structure: { data: [...], summary: {...}, count: total_records, next: next_page_url, previous: previous_page_url }
-   // For debugging, check the structure of the response
-    return response.data; // This should contain { data, summary, count, next, previous }
+    const response = await api.get(`/opd/`, {
+      params: {
+        doctor_id: id,
+        page: page,
+        ...extraParams,
+      },
+    });
+    return response.data;
   } catch (error) {
     console.error("Error fetching OPD by doctor:", error);
     throw error;

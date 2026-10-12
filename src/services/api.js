@@ -7,7 +7,7 @@ const resolveBaseUrl = () => {
   // Avoid mixed-content/protocol mismatch: if app is on https, prefer https API.
   // Otherwise prefer http API.
   const proto = typeof window !== "undefined" ? window.location.protocol : "http:";
-  const host = "adminapi.hayatplus.online";
+  const host = "apidata.alhayatplus.in";
   return proto === "https:" ? `https://${host}` : `https://${host}`;
 };
 

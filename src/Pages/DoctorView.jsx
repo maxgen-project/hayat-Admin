@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getDoctors } from "../services/doctor.services";
-import { getOpdByDoctor } from "../services/doctor.services";
+import { getDoctors, getDoctorById, getOpdByDoctor } from "../services/doctor.services";
 import { Calendar, DollarSign, CreditCard, Smartphone, Users, ArrowLeft, Eye, ChevronLeft, ChevronRight, Download, Printer } from "lucide-react";
-import { getOpdById } from "../services/opd.services";
+import { getOpdById, deleteOpd } from "../services/opd.services";
 import { formatDate } from "../utils/dateUtils";
 export default function DoctorOpdSummary() {
   const { id } = useParams();
@@ -26,68 +25,73 @@ export default function DoctorOpdSummary() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Fetch paginated OPD records
+  // Fetch doctor details
   useEffect(() => {
-    const fetchOpdRecords = async () => {
-      try {
-        setLoading(true);
-        console.log("Fetching page:", currentPage);
-        const response = await getOpdByDoctor(id, currentPage);
-        console.log("API Response:", response);
-        
-        // Adjust based on your actual API response structure
-        // If response has data property
-        if (response.data && Array.isArray(response.data)) {
-          setPaginatedOpds(response.data);
-          setSummary(response.summary || { 
-            grand_total: 0, 
-            cash_total: 0, 
-            upi_total: 0,
-            remaining: 0 
-          });
-          
-          // Handle pagination - check where count is
-          const total = response.count || response.total || 0;
-          setTotalRecords(total);
-          setTotalPages(Math.ceil(total / 10)); // Adjust page size
-        }
-        // If response is directly an array
-        else if (Array.isArray(response)) {
-          setPaginatedOpds(response);
-          // You might need to fetch summary separately
-        }
-        // If response has results property (common in DRF)
-        else if (response.results) {
-          setPaginatedOpds(response.results);
-          setTotalRecords(response.count);
-          setTotalPages(Math.ceil(response.count / 10));
-        }
-        
-        setError(null);
-      } catch (err) {
-        console.error("Error fetching data:", err);
-        setError("Failed to load OPD records");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    // Fetch doctor details
+    if (!id) return;
     const fetchDoctor = async () => {
       try {
+        const doc = await getDoctorById(id);
+        if (doc) {
+          setDoctor(doc);
+          return;
+        }
+      } catch (e) {
+        console.warn("getDoctorById failed, falling back to getDoctors list", e);
+      }
+
+      try {
         const doctorsData = await getDoctors();
-        const currentDoctor = doctorsData.data.find(d => d.id === parseInt(id));
+        const list = Array.isArray(doctorsData) ? doctorsData : (doctorsData?.data || []);
+        const currentDoctor = list.find((d) => String(d.id) === String(id));
         setDoctor(currentDoctor);
       } catch (err) {
         console.error("Error fetching doctor:", err);
       }
     };
 
-    if (id) {
-      fetchDoctor();
-      fetchOpdRecords();
+    fetchDoctor();
+  }, [id]);
+
+  // Fetch paginated OPD records for this doctor
+  const fetchOpdRecords = useCallback(async () => {
+    if (!id) return;
+    try {
+      setLoading(true);
+      console.log("Fetching OPD for doctor:", id, "page:", currentPage);
+      const response = await getOpdByDoctor(id, currentPage);
+      console.log("API Response:", response);
+
+      const rawRecords = (response?.data && Array.isArray(response.data))
+        ? response.data
+        : Array.isArray(response?.results)
+          ? response.results
+          : Array.isArray(response)
+            ? response
+            : [];
+
+      // Filter out deleted records if any
+      const activeRecords = rawRecords.filter((o) => !o.is_delete);
+      setPaginatedOpds(activeRecords);
+
+      if (response?.summary) {
+        setSummary(response.summary);
+      }
+
+      const total = response?.count ?? response?.total ?? activeRecords.length;
+      setTotalRecords(total);
+      setTotalPages(Math.max(1, Math.ceil(total / 10)));
+      setError(null);
+    } catch (err) {
+      console.error("Error fetching data:", err);
+      setError("Failed to load OPD records");
+    } finally {
+      setLoading(false);
     }
   }, [id, currentPage]);
+
+  useEffect(() => {
+    fetchOpdRecords();
+  }, [fetchOpdRecords]);
 
   // Helper function to extract ID
   const extractId = (opd) => {
@@ -280,6 +284,24 @@ export default function DoctorOpdSummary() {
     } catch (err) {
       console.error("Print failed", err);
       alert("Unable to print OPD details");
+    }
+  };
+
+  const handleDelete = async (opd) => {
+    const opdId = extractId(opd);
+    if (!opdId) return;
+
+    if (!window.confirm(`Are you sure you want to delete OPD record #${opd.sr_no || opd.id} for ${opd.patient_name || 'this patient'}?`)) {
+      return;
+    }
+
+    try {
+      await deleteOpd(opdId);
+      alert("OPD record deleted successfully.");
+      fetchOpdRecords();
+    } catch (err) {
+      console.error("Error deleting OPD record:", err);
+      alert("Failed to delete OPD record. Please try again.");
     }
   };
 

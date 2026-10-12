@@ -119,7 +119,7 @@ export default function StaffView() {
                 <div className="w-48 h-48 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center text-white text-6xl font-bold mb-4">
                   {staff.image ? (
                     <img 
-                        src={`https://adminapi.hayatplus.online${staff.image}`} 
+                        src={`https://apidata.alhayatplus.in${staff.image.startsWith('/') ? '' : '/'}${staff.image}`} 
                         alt={staff.staff_name}
                         className="w-48 h-48 rounded-full object-cover"
                     />
