@@ -186,56 +186,56 @@ const DiagnosisForm = ({ control, watch, setValue }) => {
         <div className="flex-1 flex gap-2 items-center">
           {/* Diagnosis Input */}
           <div className="relative flex-1">
-          <input
-            ref={diagnosisInputRef}
-            type="text"
-            placeholder="Type diagnosis name"
-            value={addForm.diagnosis_name}
-            onChange={(e) => handleDiagnosisSearch(e.target.value)}
-            onFocus={() => addForm.diagnosis_name && handleDiagnosisSearch(addForm.diagnosis_name)}
-            onBlur={() => setTimeout(() => setShowDiagnosisDropdown(false), 200)}
-            onKeyDown={handleDiagnosisKeyDown}
-            className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
-          />
+            <input
+              ref={diagnosisInputRef}
+              type="text"
+              placeholder="Type diagnosis name"
+              value={addForm.diagnosis_name}
+              onChange={(e) => handleDiagnosisSearch(e.target.value)}
+              onFocus={() => addForm.diagnosis_name && handleDiagnosisSearch(addForm.diagnosis_name)}
+              onBlur={() => setTimeout(() => setShowDiagnosisDropdown(false), 200)}
+              onKeyDown={handleDiagnosisKeyDown}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
+            />
 
-          {showDiagnosisDropdown && searchResults.length > 0 && (
-            <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
-              {searchResults.map((d, index) => {
-                const diagnosisName = d?.diagnosis_name || d?.name || 'Unknown';
-                return (
-                  <div
-                    key={d.id}
-                    onMouseDown={() => selectDiagnosis(d)}
-                    onMouseEnter={() => setDiagnosisHighlightIndex(index)}
-                    className={`px-2 py-0.5 cursor-pointer ${diagnosisHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                  >
-                    <div className="font-medium text-[11px]">{diagnosisName}</div>
+            {showDiagnosisDropdown && searchResults.length > 0 && (
+              <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
+                {searchResults.map((d, index) => {
+                  const diagnosisName = d?.diagnosis_name || d?.name || 'Unknown';
+                  return (
+                    <div
+                      key={d.id}
+                      onMouseDown={() => selectDiagnosis(d)}
+                      onMouseEnter={() => setDiagnosisHighlightIndex(index)}
+                      className={`px-2 py-0.5 cursor-pointer ${diagnosisHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                    >
+                      <div className="font-medium text-[11px]">{diagnosisName}</div>
+                    </div>
+                  );
+                })}
+                <div
+                  onMouseDown={() => setShowDiagnosisDropdown(false)}
+                  onMouseEnter={() => setDiagnosisHighlightIndex(searchResults.length)}
+                  className={`px-2 py-0.5 cursor-pointer border-t border-gray-100 ${diagnosisHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
+                >
+                  <div className="font-medium text-[11px] text-emerald-600">
+                    Or create new: "{addForm.diagnosis_name}"
                   </div>
-                );
-              })}
-              <div
-                onMouseDown={() => setShowDiagnosisDropdown(false)}
-                onMouseEnter={() => setDiagnosisHighlightIndex(searchResults.length)}
-                className={`px-2 py-0.5 cursor-pointer border-t border-gray-100 ${diagnosisHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
-              >
-                <div className="font-medium text-[11px] text-emerald-600">
-                  Or create new: "{addForm.diagnosis_name}"
                 </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
 
-        {/* Add Button */}
-        <button
-          type="button"
-          onClick={addDiagnosis}
-          style={{ backgroundColor: "rgb(1, 65, 162)" }}
-          className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
-          title="Add Diagnosis"
-        >
-          <Plus size={16} />
-        </button>
+          {/* Add Button */}
+          <button
+            type="button"
+            onClick={addDiagnosis}
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+            title="Add Diagnosis"
+          >
+            <Plus size={16} />
+          </button>
         </div>
       </div>
 
@@ -260,7 +260,7 @@ const DiagnosisForm = ({ control, watch, setValue }) => {
                   className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
                 >
                   {/* Diagnosis Text */}
-                  <span className="font-bold text-blue-950 text-[11px] uppercase">
+                  <span className="font-bold text-blue-950 text-[11px] ">
                     {diagnosisName}
                   </span>
 

@@ -1,14 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trash2, ChevronLeft, ChevronRight, X, ArrowLeft,Calendar, CreditCard} from "lucide-react";
+import { Trash2, X, ArrowLeft, Calendar, CreditCard, RotateCcw } from "lucide-react";
 import { getExpenses, createExpenses, deleteExpenses } from "../services/certificates.services";
 import AccessRestrictedModal from "../components/AccessRestrictedModal";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
 
+const getCurrentMonthRange = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const firstDay = `${year}-${month}-01`;
+  const lastDayNum = new Date(year, now.getMonth() + 1, 0).getDate();
+  const lastDay = `${year}-${month}-${String(lastDayNum).padStart(2, "0")}`;
+  return { fromDate: firstDay, toDate: lastDay };
+};
+
 export default function Expenses() {
   /* ------------------ State ------------------ */
+  const defaultDates = useMemo(() => getCurrentMonthRange(), []);
+  const [fromDate, setFromDate] = useState(defaultDates.fromDate);
+  const [toDate, setToDate] = useState(defaultDates.toDate);
+
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -27,20 +41,18 @@ export default function Expenses() {
     byHand: "",
     notes: "",
   });
-   const [summary, setSummary] = useState({
-      cash_in_total: 0,
-      cash_out_total: 0,
-    });
+  const [summary, setSummary] = useState({
+    cash_in_total: 0,
+    cash_out_total: 0,
+  });
 
   // search & filter
   const [search, setSearch] = useState("");
 
-  // pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
-
   const userRole = (localStorage.getItem("role") || "").toLowerCase().trim();
   const isSuperAdmin = ["superadmin", "super_admin", "super admin", "admin"].includes(userRole);
+
+  const isCurrentMonthActive = fromDate === defaultDates.fromDate && toDate === defaultDates.toDate;
 
   // Reset form function
   const resetForm = () => {
@@ -55,25 +67,48 @@ export default function Expenses() {
   };
 
   /* ------------------ Fetch data ------------------ */
-  useEffect(() => {
-    fetchExpenses();
-  }, []);
-
-  const fetchExpenses = async () => {
+  const fetchExpenses = useCallback(async (start = fromDate, end = toDate) => {
     try {
       setLoading(true);
-      const data = await getExpenses();
-      let expensesData = Array.isArray(data.data) ? data.data : data;
+      const params = {};
+      if (start) params.from_date = start;
+      if (end) params.to_date = end;
+
+      const data = await getExpenses(params);
+      let expensesData = Array.isArray(data?.data)
+        ? data.data
+        : Array.isArray(data)
+          ? data
+          : [];
       setExpenses(expensesData);
-      setSummary(data.summary || { 
-            cash_in_total: 0,
-            cash_out_total: 0
-          })
+      setSummary(
+        data?.summary || {
+          cash_in_total: 0,
+          cash_out_total: 0,
+        }
+      );
       setError("");
     } catch (err) {
       setError(err?.response?.data?.detail || "Failed to fetch expenses");
     } finally {
       setLoading(false);
+    }
+  }, [fromDate, toDate]);
+
+  useEffect(() => {
+    if (fromDate && toDate) {
+      fetchExpenses(fromDate, toDate);
+    }
+  }, [fromDate, toDate, fetchExpenses]);
+
+  // Reset filter to current month
+  const handleResetFilter = () => {
+    const { fromDate: defaultFrom, toDate: defaultTo } = getCurrentMonthRange();
+    setSearch("");
+    setFromDate(defaultFrom);
+    setToDate(defaultTo);
+    if (fromDate === defaultFrom && toDate === defaultTo) {
+      fetchExpenses(defaultFrom, defaultTo);
     }
   };
 
@@ -103,8 +138,8 @@ export default function Expenses() {
       await createExpenses(payload);
       resetForm();
       setIsModalOpen(false);
-      fetchExpenses();
-      
+      fetchExpenses(fromDate, toDate);
+
     } catch (error) {
       console.error("Failed to save Expense:", error);
       alert("Failed to save. Please check all fields and try again.");
@@ -113,7 +148,7 @@ export default function Expenses() {
     }
   };
 
-  /* ------------------ Filter & Pagination ------------------ */
+  /* ------------------ Filter ------------------ */
   const filteredExpenses = useMemo(() => {
     return expenses.filter((expenseItem) => {
       const searchText = search.toLowerCase();
@@ -121,20 +156,12 @@ export default function Expenses() {
         expenseItem?.details?.toLowerCase().includes(searchText) ||
         expenseItem?.byHand?.toLowerCase().includes(searchText) ||
         expenseItem?.category?.toLowerCase().includes(searchText) ||
-        expenseItem?.type?.toLowerCase().includes(searchText)
+        expenseItem?.type?.toLowerCase().includes(searchText) ||
+        expenseItem?.notes?.toLowerCase().includes(searchText) ||
+        expenseItem?.date?.toLowerCase().includes(searchText)
       );
     });
   }, [expenses, search]);
-
-  const totalPages = Math.ceil(filteredExpenses.length / itemsPerPage);
-  const paginatedExpenses = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredExpenses.slice(start, start + itemsPerPage);
-  }, [filteredExpenses, currentPage]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
 
   async function handleDelete(id) {
     if (!isSuperAdmin) {
@@ -144,7 +171,7 @@ export default function Expenses() {
     try {
       if (window.confirm("Are you sure you want to undo this expense?")) {
         await deleteExpenses(id);
-        fetchExpenses();
+        fetchExpenses(fromDate, toDate);
       }
     } catch (err) {
       console.error("Failed to delete expense:", err);
@@ -163,7 +190,7 @@ export default function Expenses() {
           <ArrowLeft size={18} />
           <span>Back</span>
         </button>
-        
+
         <div className="flex justify-between items-center">
           <h1 className="text-4xl font-bold text-gray-800">Expense Management</h1>
           <button
@@ -177,46 +204,56 @@ export default function Expenses() {
           </button>
         </div>
 
+        {/* Error message */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
+            {error}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        {/* Grand Total Card */}
-        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-500">Cash In</span>
-            <CreditCard size={18} className="text-green-400" />
+          {/* Cash In Card */}
+          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-all">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-500">Cash In</span>
+              <CreditCard size={18} className="text-green-400" />
+            </div>
+            <div className="text-2xl font-bold text-green-600 mb-1">
+              ₹{summary.cash_in_total?.toLocaleString() ?? 0}
+            </div>
+            <div className="text-xs text-gray-500">
+              Total Cash In ({isCurrentMonthActive ? "Current Month" : "Selected Period"})
+            </div>
           </div>
-          <div className="text-2xl font-bold text-green-600 mb-1">
-            ₹{summary.cash_in_total}
-          </div>
-          <div className="text-xs text-gray-500">
-            Cash In Total (All time)
-          </div>
-        </div>
 
-        {/* Collected Card */}
-        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-500">Cash Out</span>
-            <CreditCard size={18} className="text-red-500" />
+          {/* Cash Out Card */}
+          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-all">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-500">Cash Out</span>
+              <CreditCard size={18} className="text-red-500" />
+            </div>
+            <div className="text-2xl font-bold text-red-600 mb-1">
+              ₹{summary.cash_out_total?.toLocaleString() ?? 0}
+            </div>
+            <div className="text-xs text-gray-500">
+              Total Cash Out ({isCurrentMonthActive ? "Current Month" : "Selected Period"})
+            </div>
           </div>
-          <div className="text-2xl font-bold text-red-600 mb-1">
-            ₹{summary.cash_out_total}
-          </div>
-          <div className="text-xs text-gray-500">
-            Cash Out Total (All time)
-          </div>
-        </div>
 
-        {/* Remaining Card */}
-        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-500">Remaining</span>
-            <CreditCard size={18} className="text-gray-400" />
-          </div>
-          <div className="text-2xl font-bold text-orange-600 mb-1">
-            ₹{summary.cash_in_total - summary.cash_out_total}
+          {/* Remaining Card */}
+          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-all">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-500">Remaining</span>
+              <CreditCard size={18} className="text-gray-400" />
+            </div>
+            <div className="text-2xl font-bold text-orange-600 mb-1">
+              ₹{((summary.cash_in_total || 0) - (summary.cash_out_total || 0))?.toLocaleString() ?? 0}
+            </div>
+            <div className="text-xs text-gray-500">
+              Balance ({isCurrentMonthActive ? "Current Month" : "Selected Period"})
+            </div>
           </div>
         </div>
-      </div>
 
         {/* Add Expense Modal */}
         {isModalOpen && (
@@ -349,16 +386,67 @@ export default function Expenses() {
         )}
 
         {/* Filters */}
-        <div className="bg-white rounded-xl shadow-md p-3">
-          <div className="flex flex-wrap gap-2 justify-between items-center">
-            <input
-              type="text"
-              placeholder="Search by details, byHand, category or type..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full sm:w-80 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
+        <div className="bg-white rounded-2xl shadow-md p-4 border border-gray-100">
+          <div className="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center">
+            {/* Search Input */}
+            <div className="relative flex-1 max-w-md">
+              <input
+                type="text"
+                placeholder="Search by details, byHand, category or type..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full rounded-xl border border-gray-300 pl-4 pr-10 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5"
+                  title="Clear search"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+
+            {/* Date Picker Filters and Reset Button */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200 shadow-sm">
+                <Calendar size={16} className="text-indigo-600" />
+                <span className="text-xs font-semibold text-gray-600">From:</span>
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="bg-transparent text-sm text-gray-800 font-medium focus:outline-none cursor-pointer"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200 shadow-sm">
+                <Calendar size={16} className="text-indigo-600" />
+                <span className="text-xs font-semibold text-gray-600">To:</span>
+                <input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="bg-transparent text-sm text-gray-800 font-medium focus:outline-none cursor-pointer"
+                />
+              </div>
+
+              {/* Reset Filter Button */}
+              <button
+                type="button"
+                onClick={handleResetFilter}
+                className="inline-flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-sm hover:shadow"
+                title="Reset filters to current month"
+              >
+                <RotateCcw size={16} className="text-gray-600" />
+                <span>Reset Filter</span>
+              </button>
+            </div>
           </div>
+
+
         </div>
 
         {/* Table */}
@@ -367,6 +455,7 @@ export default function Expenses() {
             <table className="min-w-full">
               <thead>
                 <tr className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b border-gray-200">
+                  <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Date</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">By Hand</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Details</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Price</th>
@@ -381,15 +470,25 @@ export default function Expenses() {
               <tbody className="divide-y divide-gray-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={isSuperAdmin ? 7 : 6} className="py-8 text-center text-sm text-gray-500">Loading...</td>
+                    <td colSpan={isSuperAdmin ? 8 : 7} className="py-8 text-center text-sm text-gray-500">
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                        <span>Loading expenses...</span>
+                      </div>
+                    </td>
                   </tr>
-                ) : paginatedExpenses.length === 0 ? (
+                ) : filteredExpenses.length === 0 ? (
                   <tr>
-                    <td colSpan={isSuperAdmin ? 7 : 6} className="py-8 text-center text-sm text-gray-500">No expenses found</td>
+                    <td colSpan={isSuperAdmin ? 8 : 7} className="py-8 text-center text-sm text-gray-500">
+                      No expenses found for the selected period
+                    </td>
                   </tr>
                 ) : (
-                  paginatedExpenses.map((expenseItem) => (
+                  filteredExpenses.map((expenseItem) => (
                     <tr key={extractId(expenseItem)} className="hover:bg-purple-50 transition-colors">
+                      <td className="px-3 py-3 text-xs text-gray-700 font-medium whitespace-nowrap">
+                        {expenseItem.date || (expenseItem.createdAt ? new Date(expenseItem.createdAt).toLocaleDateString("en-GB") : "-")}
+                      </td>
                       <td className="px-3 py-3 text-xs text-gray-800 font-medium">{expenseItem.byHand || "-"}</td>
                       <td className="px-3 py-3 text-xs text-gray-600">{expenseItem.details || "-"}</td>
                       <td className="px-3 py-3 text-xs text-gray-600 font-medium">
@@ -439,28 +538,6 @@ export default function Expenses() {
           </div>
         </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex justify-center items-center gap-3 py-3">
-            <button
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((p) => p - 1)}
-              className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <span className="text-xs font-medium text-gray-700 bg-white px-3 py-1.5 rounded-lg shadow-sm">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage((p) => p + 1)}
-              className="p-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        )}
         {/* Access Restricted Modal */}
         <AccessRestrictedModal
           isOpen={isAccessModalOpen}

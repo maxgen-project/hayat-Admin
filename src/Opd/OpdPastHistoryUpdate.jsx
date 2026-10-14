@@ -250,7 +250,7 @@ export default function OpdPastHistoryUpdate({ id, data, onUpdate }) {
                 key={index}
                 className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
               >
-                <span className="font-bold text-blue-950 text-[11px] uppercase">
+                <span className="font-bold text-blue-950 text-[11px] ">
                   {history.past_history_data?.name}
                 </span>
                 <button

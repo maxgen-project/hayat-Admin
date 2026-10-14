@@ -539,34 +539,13 @@ export const createDischarge = async (payload) => {
   return response.data;
 };
 
-export const getExpenses = async () => {
-  let allResults = [];
-  let summaryData = null;
-  let page = 1;
-  let hasNext = true;
-
-  while (hasNext) {
-    const response = await api.get(`expense/?page=${page}`);
-    const data = response.data;
-
-    // Collect paginated data
-    if (Array.isArray(data.data)) {
-      allResults = [...allResults, ...data.data];
-    }
-
-    // Store summary only once (usually same on every page)
-    if (!summaryData && data.summary) {
-      summaryData = data.summary;
-    }
-
-    hasNext = data.next !== null; // Django pagination
-    page++;
-  }
-
-  return {
-    data: allResults,
-    summary: summaryData,
+export const getExpenses = async (params = {}) => {
+  const queryParams = {
+    page_size: "all",
+    ...params,
   };
+  const response = await api.get("expense/", { params: queryParams });
+  return response.data;
 };
 
 

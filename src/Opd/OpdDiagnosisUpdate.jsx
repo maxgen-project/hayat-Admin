@@ -170,7 +170,7 @@ export default function OpdDiagnosisUpdate({ id, data = [], onUpdate }) {
     try {
       setLoading({ add: true });
       let result = selectedId ? { id: selectedId, isNew: false } : await findOrCreateDiagnosis(name);
-      
+
       const newEntry = {
         diagnosis_id: result.id,
         diagnosis_data: { id: result.id, diagnosis_name: name },
@@ -298,7 +298,7 @@ export default function OpdDiagnosisUpdate({ id, data = [], onUpdate }) {
                   key={index}
                   className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
                 >
-                  <span className="font-bold text-blue-950 text-[11px] uppercase">
+                  <span className="font-bold text-blue-950 text-[11px]">
                     {name}
                   </span>
                   <button
