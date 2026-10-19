@@ -206,7 +206,23 @@ const DischargeDetail = () => {
     try {
       setLoading(true);
       const res = await getDischargeByIpdId(dischargeId);
-      setData(res.data || res);
+      const raw = res.data || res;
+      if (raw && Array.isArray(raw.treatment_chart)) {
+        const seen = new Set();
+        raw.treatment_chart = raw.treatment_chart.filter((item) => {
+          if (!item) return false;
+          const medId = typeof item.medicine_data === 'object' ? item.medicine_data?.id : item.medicine_data;
+          const medName = String(item.medicine_name || (typeof item.medicine_data === 'object' ? item.medicine_data?.medicine_name : '') || '').toLowerCase().trim();
+          const dateTime = String(item.date_time || '').trim();
+          const dosage = String(item.dosage || (typeof item.medicine_data === 'object' ? item.medicine_data?.dosage : '') || '').trim();
+          const status = String(item.status || '').toLowerCase().trim();
+          const key = `${medId || medName}_${dateTime}_${dosage}_${status}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      }
+      setData(raw);
     } catch {
       toast.error("Failed to fetch discharge details");
     } finally {

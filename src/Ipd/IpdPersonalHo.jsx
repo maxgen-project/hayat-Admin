@@ -53,28 +53,68 @@ export default function IpdPersonalHoUpdate({id}) {
     { value: "years", label: "Years", singular: "year" }
   ];
 
+  const personalHoListRef = useRef(personalHoList);
   useEffect(() => {
-    const loadAll = async () => {
-      const masterList = await fetchPersonalHo();
-      await fetchIpd(masterList);
-    };
-    loadAll();
-  }, [id]);
+    personalHoListRef.current = personalHoList;
+  }, [personalHoList]);
 
-  // Parse existing duration string to number and unit
+  const getCachedPersonalHo = () => {
+    try {
+      const raw = localStorage.getItem("personal_ho") || localStorage.getItem("personal_ho_cache");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return [];
+  };
+
   useEffect(() => {
-    if (ipd.personal_H_O.length > 0) {
-      const parsedHistories = ipd.personal_H_O.map(item => {
-        const { number, unit } = parseDuration(item.duration);
-        return {
-          ...item,
-          durationNumber: number,
-          durationUnit: unit
-        };
-      });
-      setIpd(prev => ({ ...prev, personal_H_O: parsedHistories }));
-    }
-  }, [ipd.personal_H_O.length]);
+    let isMounted = true;
+
+    const loadAll = async () => {
+      // 1. Immediately hydrate master list from local cache
+      const cached = getCachedPersonalHo();
+      if (cached.length > 0) {
+        setPersonalHoList(cached);
+        personalHoListRef.current = cached;
+      }
+
+      // 2. Fetch master personal history & IPD in parallel
+      const [masterList] = await Promise.all([
+        fetchPersonalHo(),
+        fetchIpd(cached)
+      ]);
+
+      // 3. Re-resolve personal histories once master list is available
+      if (isMounted && Array.isArray(masterList) && masterList.length > 0) {
+        setPersonalHoList(masterList);
+        personalHoListRef.current = masterList;
+
+        setIpd((prev) => {
+          if (!prev?.personal_H_O?.length) return prev;
+          let hasChanges = false;
+          const updated = prev.personal_H_O.map((item) => {
+            if (!item.personalHo_name || item.personalHo_name === "-") {
+              const foundName = resolvePersonalHoName(item.personalHo_id, masterList);
+              if (foundName && foundName !== "-") {
+                hasChanges = true;
+                return { ...item, personalHo_name: foundName };
+              }
+            }
+            return item;
+          });
+          return hasChanges ? { ...prev, personal_H_O: updated } : prev;
+        });
+      }
+    };
+
+    loadAll();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
 
   // Parse duration string into number and unit
   const parseDuration = (duration) => {
@@ -193,7 +233,7 @@ export default function IpdPersonalHoUpdate({id}) {
   };
 
   // 🔹 FETCH IPD
-  const fetchIpd = async (currentMasterList = personalHoList) => {
+  const fetchIpd = async (currentMasterList) => {
     try {
       const res = await getIpdById(id);
       
@@ -202,22 +242,30 @@ export default function IpdPersonalHoUpdate({id}) {
       if (res && res.data) {
         ipdData = Array.isArray(res.data) ? res.data[0] : res.data;
       }
+
+      const activeMasterList = (Array.isArray(currentMasterList) && currentMasterList.length > 0)
+        ? currentMasterList
+        : (personalHoListRef.current?.length > 0
+            ? personalHoListRef.current
+            : getCachedPersonalHo());
       
       // Transform the data
       const transformedPersonalHo = (ipdData?.personal_H_O || []).map((item, index) => {
-        const hId = item["personal_H/O_data"]?.id || item["personal_H/O_data"] || item.personalHo_data;
+        const hId = item["personal_H/O_data"]?.id ?? item["personal_H/O_data"] ?? item.personalHo_data ?? item.id;
         // Resolve name if missing
-        let hName = item["personal_H/O_data"]?.name;
+        let hName = item["personal_H/O_data"]?.name || item.personalHo_name || item.name;
         if (!hName || hName === "-") {
-          const foundName = resolvePersonalHoName(hId, currentMasterList);
+          const foundName = resolvePersonalHoName(hId, activeMasterList);
           hName = foundName;
         }
+
+        const { number, unit } = parseDuration(item.duration);
 
         return {
           index: index, 
           duration: item.duration,
-          durationNumber: "",
-          durationUnit: "",
+          durationNumber: number || "",
+          durationUnit: unit || "",
           others: item.others,
           personalHo_id: hId,
           personalHo_name: hName
@@ -228,12 +276,13 @@ export default function IpdPersonalHoUpdate({id}) {
         ...ipdData,
         personal_H_O: transformedPersonalHo,
       });
+      return transformedPersonalHo;
     } catch (error) {
       console.error("Error fetching IPD:", error);
     }
   };
 
-  // 🔹 FETCH MASTER PAST HISTORY
+  // 🔹 FETCH MASTER PERSONAL HO
   const fetchPersonalHo = async () => {
     try {
       const res = await personalHo();
@@ -248,11 +297,15 @@ export default function IpdPersonalHoUpdate({id}) {
       }
 
       setPersonalHoList(data);
+      personalHoListRef.current = data;
+      try {
+        localStorage.setItem("personal_ho", JSON.stringify(data));
+        localStorage.setItem("personal_ho_cache", JSON.stringify(data));
+      } catch (e) {}
       return data;
     } catch (error) {
       console.error("Error fetching personal history:", error);
-      setPersonalHoList([]);
-      return [];
+      return personalHoListRef.current || [];
     }
   };
 
@@ -330,7 +383,7 @@ export default function IpdPersonalHoUpdate({id}) {
   const handleOthersKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      addButtonRef.current?.focus();
+      handleAdd();
     }
   };
 
@@ -361,8 +414,10 @@ export default function IpdPersonalHoUpdate({id}) {
   };
 
   const handleAdd = async () => {
-    if (!form.duration || !form.personalHo_name.trim()) {
+    const durationStr = form.duration || (form.durationNumber ? `${form.durationNumber} ${form.durationUnit || 'days'}` : "");
+    if (!durationStr || !form.personalHo_name.trim()) {
       alert("Please fill duration and personal history");
+      personalHoInputRef.current?.focus();
       return;
     }
 
@@ -374,7 +429,7 @@ export default function IpdPersonalHoUpdate({id}) {
 
       // 2️⃣ build new entry (ID ONLY ✅)
       const newEntry = {
-        duration: form.duration,
+        duration: durationStr,
         others: form.others,
          "personal_H/O_data": result.id,
       };
@@ -407,7 +462,7 @@ export default function IpdPersonalHoUpdate({id}) {
       
       setTimeout(() => {
         personalHoInputRef.current?.focus();
-      }, 100);
+      }, 50);
     } catch (error) {
       console.error("Error adding personal history:", error);
       alert("Failed to add personal history");
@@ -511,152 +566,129 @@ export default function IpdPersonalHoUpdate({id}) {
   };
 
   return (
-    <div className="w-full">
-      {/* INLINE HEADER + ADD SECTION */}
-      <div className="mb-4">
-        <div className="flex items-start gap-4">
-          {/* Title - inline */}
-          <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-1 min-w-[140px]">Personal History</h2>
-
-          {/* Input fields row */}
-          <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-3">
-            {/* Personal History Input with Dropdown */}
-            <div className="relative">
-              <input
-                ref={personalHoInputRef}
-                placeholder="Personal history name"
-                value={form.personalHo_name}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                onKeyDown={handleHistoryKeyDown}
-                onFocus={() => form.personalHo_name && handleSearchInput(form.personalHo_name)}
-                onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                className="border rounded-lg px-4 py-1 w-full text-sm"
-                autoFocus
-              />
-              
-              {/* Dropdown Suggestions */}
-              {showDropdown && searchResults.length > 0 && (
-                <div className="absolute z-20 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
-                  {searchResults.map((ph, index) => (
-                    <div
-                      key={ph.id}
-                      onMouseDown={() => selectPersonalHo(ph)}
-                      onMouseEnter={() => setHistoryHighlightIndex(index)}
-                      className={`px-4 py-1 cursor-pointer border-b last:border-b-0 ${historyHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                    >
-                      <div className="font-medium">{ph.name}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Duration Input with Suggestions */}
-            <div className="relative">
-              <input
-                ref={durationInputRef}
-                placeholder="Enter duration"
-                value={form.durationNumber}
-                onChange={(e) => handleDurationInput(e.target.value)}
-                onKeyDown={handleDurationKeyDown}
-                onFocus={() => form.durationNumber && handleDurationInput(form.durationNumber)}
-                onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-                className="border rounded-lg px-4 py-1 w-full text-sm"
-              />
-              
-              {/* Duration Suggestions Dropdown */}
-              {showDurationDropdown && durationSuggestions.length > 0 && (
-                <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
-                  {durationSuggestions.map((suggestion, index) => (
-                    <div
-                      key={index}
-                      onMouseDown={() => selectDuration(suggestion)}
-                      onMouseEnter={() => setDurationHighlightIndex(index)}
-                      className={`px-4 py-1 cursor-pointer border-b last:border-b-0 ${durationHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                    >
-                      <div className="font-medium">{suggestion.display}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              
-              {/* Display selected duration */}
-              {form.duration && (
-                <div className="mt-1 text-sm text-gray-600">
-                  Selected: <span className="font-medium">{form.duration}</span>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <input
-                ref={othersInputRef}
-                placeholder="Others"
-                value={form.others}
-                onChange={(e) => setForm({...form,others:e.target.value})}
-                onKeyDown={handleOthersKeyDown}
-                className="border rounded-lg px-4 py-1 w-full text-sm"
-              />
-            </div>
-
-            {/* Action Buttons */}
-            <div>
-              <button
-              ref={addButtonRef}
-              onClick={handleAdd}
-              disabled={loading.add}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAdd();
-                }
-              }}
-              className="w-full bg-blue-600 text-white rounded-lg px-4 py-1 text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {loading.add ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  Adding...
-                </>
-              ) : (
-                "Add"
-              )}
-              </button>
-            </div>
+    <div className="pb-0.5">
+      {/* Add Personal History Form - Inline title + fields */}
+      <div className="flex items-center gap-3 mb-1">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Personal History</h3>
+        <div className="flex-1 flex gap-2 items-center">
+          {/* Personal History Input with Dropdown */}
+          <div className="relative flex-1">
+            <input
+              ref={personalHoInputRef}
+              placeholder="Personal history name..."
+              value={form.personalHo_name}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              onKeyDown={handleHistoryKeyDown}
+              onFocus={() => form.personalHo_name && handleSearchInput(form.personalHo_name)}
+              onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
+            />
+            {showDropdown && searchResults.length > 0 && (
+              <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-56 overflow-auto">
+                {searchResults.map((ph, index) => (
+                  <div
+                    key={ph.id || index}
+                    onMouseDown={() => selectPersonalHo(ph)}
+                    onMouseEnter={() => setHistoryHighlightIndex(index)}
+                    className={`px-2 py-1 cursor-pointer flex items-center justify-between group text-xs ${historyHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  >
+                    <div className="font-medium text-[11px] truncate flex-1">{ph.name}</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Duration Input with Suggestions */}
+          <div className="relative w-36">
+            <input
+              ref={durationInputRef}
+              placeholder="Duration (e.g. 2)"
+              value={form.durationNumber}
+              onChange={(e) => handleDurationInput(e.target.value)}
+              onKeyDown={handleDurationKeyDown}
+              onFocus={() => form.durationNumber && handleDurationInput(form.durationNumber)}
+              onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
+            />
+            {showDurationDropdown && durationSuggestions.length > 0 && (
+              <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-48 overflow-auto">
+                {durationSuggestions.map((suggestion, index) => (
+                  <div
+                    key={index}
+                    onMouseDown={() => selectDuration(suggestion)}
+                    onMouseEnter={() => setDurationHighlightIndex(index)}
+                    className={`px-2 py-1 cursor-pointer border-b border-gray-50 last:border-b-0 text-[11px] ${durationHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  >
+                    <div className="font-medium">{suggestion.display}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Others Input */}
+          <div className="w-32">
+            <input
+              ref={othersInputRef}
+              placeholder="Others"
+              value={form.others}
+              onChange={(e) => setForm({...form, others: e.target.value})}
+              onKeyDown={handleOthersKeyDown}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
+            />
+          </div>
+
+          {/* Add Button */}
+          <button
+            ref={addButtonRef}
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleAdd()}
+            disabled={loading.add}
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="text-white rounded w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors disabled:opacity-50"
+            title="Add Personal History"
+          >
+            {loading.add ? <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white"></div> : <Plus size={16} />}
+          </button>
         </div>
       </div>
 
-      {/* LIST OF PERSONAL HISTORIES - Compact Pills */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {ipd.personal_H_O?.map((item, originalIndex) => (
-          <div
-            key={originalIndex}
-            className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-full px-3 py-1 animate-fadeIn"
-          >
-            <span className="text-sm font-medium text-blue-800">
-              {item.personalHo_name} {item.duration && `: ${item.duration}`} {item.others && `(${item.others})`}
-            </span>
-            <button
-              onClick={() => handleDelete(originalIndex)}
-              disabled={loading[originalIndex]}
-              className="text-red-400 hover:text-red-600 transition-colors"
-              title="Delete"
-            >
-              <Trash2 size={14} />
-            </button>
+      {/* Added Personal History List - OPD style pills */}
+      <div className="mt-1 ml-[142px]">
+        {ipd.personal_H_O?.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {ipd.personal_H_O.map((item, originalIndex) => (
+              <div
+                key={originalIndex}
+                className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
+              >
+                <span className="font-bold text-blue-950 text-[11px] uppercase">
+                  {item.personalHo_name} {item.duration && `: ${item.duration}`} {item.others && `(${item.others})`}
+                </span>
+                <button
+                  type="button"
+                  disabled={loading[originalIndex]}
+                  onClick={() => handleDelete(originalIndex)}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 disabled:opacity-50"
+                  title="Delete personal history"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
           </div>
-        ))}
-        {(!ipd.personal_H_O || ipd.personal_H_O.length === 0) && (
-""        )}
-        {/* Access Restricted Modal */}
-        <AccessRestrictedModal
-          isOpen={isAccessModalOpen}
-          onClose={() => setIsAccessModalOpen(false)}
-          title="Access Restricted"
-          message="Accountant and Lab roles do not have permission to delete personal history records."
-        />
+        )}
       </div>
+
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Accountant and Lab roles do not have permission to delete personal history records."
+      />
     </div>
   );
 }

@@ -139,14 +139,13 @@ const handleTabChange = (tab) => {
       // Normal server-side paginated fetch — ONE request, ONE page.
       const res = await getIpdss(buildParams(page));
       const data = res.data;
-      const records = (data.data || []).filter((i) => !i.is_delete);
-      const count = data.count || 0;
+      const rawList = Array.isArray(data) ? data : (data.data || data.results || []);
+      const records = rawList.filter((i) => !i.is_delete);
+      const rawCount = data.count ?? rawList.length;
+      // If dataset fits in this page, display the accurate non-deleted count
+      const count = rawCount <= itemsPerPage ? records.length : Math.max(records.length, rawCount - (rawList.length - records.length));
 
-      // TEMPORARY client-side tab filter — see note at top of file.
-      // Only filters what's on THIS page; totals below are NOT
-      // tab-specific until backend supports is_discharge server-side.
-     setIpds(records);
-      
+      setIpds(records);
       setTotalCount(count);
       setTotalPages(Math.max(1, Math.ceil(count / itemsPerPage)));
     } catch (err) {
@@ -499,8 +498,8 @@ const handleTabChange = (tab) => {
                       <td className="px-6 py-4 text-sm text-gray-800 font-medium">
                         {ipd.patient_name || "-"}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        {ipd?.bed_data?.bed_number || "-"}
+                      <td className="px-6 min-w-[100px]  text-sm text-gray-600">
+                        {ipd?.bed_data?.name + ' ' + ipd?.bed_data?.bed_number || "-"}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-600 font-medium">
                         {ipd?.datetime_admission || "-"}

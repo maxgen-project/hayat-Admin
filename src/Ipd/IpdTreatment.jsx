@@ -44,22 +44,77 @@ export default function IpdTreatmentUpdate({ id }) {
     "AC", "BBF", "BD", "BID", "Custom", "HS", "PC", "PRN", "QD", "QID", "SOS", "STAT", "TID"
   ];
 
+  const medicineListRef = useRef(medicineList);
   useEffect(() => {
+    medicineListRef.current = medicineList;
+  }, [medicineList]);
+
+  const getCachedMedicines = () => {
+    try {
+      const raw = localStorage.getItem("ipd_medicine_cache") || localStorage.getItem("medicines");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return [];
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+
     const loadAll = async () => {
-      const masterList = await fetchMedicine();
-      await fetchTreatments(masterList);
+      // 1. Immediately hydrate master list from local cache
+      const cached = getCachedMedicines();
+      if (cached.length > 0) {
+        setMedicineList(cached);
+        medicineListRef.current = cached;
+      }
+
+      // 2. Fetch master medicines & IPD in parallel
+      const [masterList] = await Promise.all([
+        fetchMedicine(),
+        fetchTreatments(cached)
+      ]);
+
+      // 3. Re-resolve treatments once master list is available
+      if (isMounted && Array.isArray(masterList) && masterList.length > 0) {
+        setMedicineList(masterList);
+        medicineListRef.current = masterList;
+
+        setFlattenedTreatments((prev) => {
+          if (!prev?.length) return prev;
+          let changed = false;
+          const updated = prev.map((item) => {
+            if (!item.medicine_name || item.medicine_name === "-") {
+              const found = masterList.find((m) => String(m.id) === String(item.medicine_id));
+              if (found) {
+                changed = true;
+                return { ...item, medicine_name: found.medicine_name };
+              }
+            }
+            return item;
+          });
+          return changed ? updated : prev;
+        });
+      }
     };
+
     loadAll();
+
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
   const resolveMedicineName = (id, currentList = medicineList) => {
     if (!id) return "-";
     const list = Array.isArray(currentList) ? currentList : [];
     const found = list.find(m => String(m.id) === String(id));
-    return found ? found.medicine_name : "-";
+    return found ? (found.medicine_name || found.name) : "-";
   };
 
-  const fetchTreatments = async (currentMasterList = medicineList) => {
+  const fetchTreatments = async (currentMasterList) => {
     try {
       const res = await getIpdById(id);
       let ipdData = res;
@@ -69,10 +124,16 @@ export default function IpdTreatmentUpdate({ id }) {
       const treatments = ipdData?.daily_given_treatment || [];
       const flatList = [];
 
+      const activeMasterList = (Array.isArray(currentMasterList) && currentMasterList.length > 0)
+        ? currentMasterList
+        : (medicineListRef.current?.length > 0
+            ? medicineListRef.current
+            : getCachedMedicines());
+
       treatments.forEach((dateEntry, dateIndex) => {
         (dateEntry.given_treatment || []).forEach((treatment, treatmentIndex) => {
-          const mId = treatment.medicine_data?.id || treatment.medicine_data;
-          const mName = treatment.medicine_data?.medicine_name || resolveMedicineName(mId, currentMasterList);
+          const mId = treatment.medicine_data?.id ?? treatment.medicine_data ?? treatment.id;
+          const mName = treatment.medicine_data?.medicine_name || resolveMedicineName(mId, activeMasterList);
           const dateObj = new Date(dateEntry.datetime);
 
           flatList.push({
@@ -92,6 +153,7 @@ export default function IpdTreatmentUpdate({ id }) {
       // Sort by datetime descending
       flatList.sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
       setFlattenedTreatments(flatList);
+      return flatList;
     } catch (error) {
       console.error("Error fetching treatments:", error);
       setFlattenedTreatments([]);
@@ -106,11 +168,15 @@ export default function IpdTreatmentUpdate({ id }) {
       else if (Array.isArray(res.results)) data = res.results;
       else if (Array.isArray(res.data)) data = res.data;
       setMedicineList(data);
+      medicineListRef.current = data;
+      try {
+        localStorage.setItem("ipd_medicine_cache", JSON.stringify(data));
+        localStorage.setItem("medicines", JSON.stringify(data));
+      } catch (e) {}
       return data;
     } catch (error) {
       console.error("Error fetching medicine:", error);
-      setMedicineList([]);
-      return [];
+      return medicineListRef.current || [];
     }
   };
 
@@ -155,14 +221,24 @@ export default function IpdTreatmentUpdate({ id }) {
   const handleMedicineKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setMedicineHighlightIndex(prev => prev < addResults.length ? prev + 1 : prev);
+      if (!showAddDropdown && addResults.length > 0) {
+        setShowAddDropdown(true);
+      }
+      setMedicineHighlightIndex(prev => (prev < addResults.length - 1 ? prev + 1 : prev));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setMedicineHighlightIndex(prev => prev > 0 ? prev - 1 : 0);
+      setMedicineHighlightIndex(prev => (prev > 0 ? prev - 1 : 0));
+    } else if (e.key === 'Escape') {
+      setShowAddDropdown(false);
+      setMedicineHighlightIndex(-1);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (showAddDropdown && medicineHighlightIndex >= 0 && medicineHighlightIndex < addResults.length) {
         selectMedicine(addResults[medicineHighlightIndex]);
+      } else if (showAddDropdown && addResults.length > 0) {
+        selectMedicine(addResults[0]);
+      } else if (form.medicine_name.trim() && form.dosage) {
+        handleAdd();
       } else {
         dosageSelectRef.current?.focus();
       }
@@ -184,8 +260,10 @@ export default function IpdTreatmentUpdate({ id }) {
 
       await updateIpd(id, { daily_given_treatment: [payload] });
       setForm({ medicine_name: "", medicine_id: null, dosage: "" });
+      setShowAddDropdown(false);
+      setMedicineHighlightIndex(-1);
       await fetchTreatments();
-      medicineInputRef.current?.focus();
+      setTimeout(() => { medicineInputRef.current?.focus(); }, 50);
     } catch (error) {
       console.error("Error adding treatment:", error);
       alert("Failed to add treatment");
@@ -265,61 +343,78 @@ export default function IpdTreatmentUpdate({ id }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 space-y-4">
-      <div className="flex items-center gap-2 mb-2">
-        <h2 className="text-xl font-bold text-gray-800">Rx (IPD Treatment)</h2>
+    <div className="w-full pb-0.5">
+      <div className="flex items-center gap-3 mb-1.5">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Rx (IPD Treatment)</h3>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-md border border-gray-200 overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <table className="min-w-full divide-y divide-gray-200 text-xs">
             <thead>
-              <tr className="bg-gradient-to-r from-blue-50 to-indigo-50">
-                <th className="px-4 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-16">#</th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-44">Date / Time</th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Medicine Name</th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider w-40">Dosage</th>
-                <th className="px-4 py-4 text-right text-xs font-bold text-gray-600 uppercase tracking-wider w-24">Action</th>
+              <tr className="bg-gray-50/70 border-b border-gray-200 text-gray-500 text-[11px]">
+                <th className="px-2 py-1 text-center font-bold uppercase tracking-tight w-10">#</th>
+                <th className="px-2.5 py-1 text-left font-bold uppercase tracking-tight w-36">Date / Time</th>
+                <th className="px-2.5 py-1 text-left font-bold uppercase tracking-tight">Medicine Name</th>
+                <th className="px-2.5 py-1 text-left font-bold uppercase tracking-tight w-32">Dosage</th>
+                <th className="px-2 py-1 text-center font-bold uppercase tracking-tight w-16">Action</th>
               </tr>
             </thead>
 
-            <tbody className="bg-white divide-y divide-gray-200 italic">
-              <tr className="bg-blue-50/30 border-b-2 border-blue-100">
-                <td className="px-4 py-3 text-sm font-bold text-blue-600">NEW</td>
-                <td className="px-4 py-3 text-xs text-gray-500 font-bold">
-                  {formatDate(new Date())} • Just Now
+            <tbody className="bg-white divide-y divide-gray-100">
+              {/* NEW / ADD ROW */}
+              <tr className="bg-blue-50/20 border-b border-blue-100">
+                <td className="px-2 py-1 text-center font-bold text-blue-600 text-[10px]">NEW</td>
+                <td className="px-2.5 py-1 text-[11px] text-gray-500 font-semibold whitespace-nowrap">
+                  {formatDate(new Date())} • Now
                 </td>
-                <td className="px-4 py-3 relative">
+                <td className="px-2.5 py-1 relative">
                   <input
                     ref={medicineInputRef}
-                    placeholder="Search medicine..."
+                    placeholder="Search or enter medicine..."
                     value={form.medicine_name}
                     onChange={(e) => handleSearchInput(e.target.value)}
                     onKeyDown={handleMedicineKeyDown}
+                    onFocus={() => {
+                      if (form.medicine_name.trim()) {
+                        handleSearchInput(form.medicine_name);
+                      }
+                    }}
                     onBlur={() => setTimeout(() => setShowAddDropdown(false), 200)}
-                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 outline-none h-9 mt-1"
+                    className="w-full bg-white border border-gray-300 rounded px-2.5 py-1 text-xs focus:border-gray-400 focus:outline-none transition-colors"
                   />
                   {showAddDropdown && addResults.length > 0 && (
-                    <div className="absolute z-50 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-64 overflow-y-auto">
+                    <div className="absolute z-50 w-full min-w-[280px] md:min-w-[400px] left-0 mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-56 overflow-y-auto">
                       {addResults.map((med, index) => (
                         <div
-                          key={med.id}
+                          key={med.id || index}
                           onMouseDown={() => selectMedicine(med)}
                           onMouseEnter={() => setMedicineHighlightIndex(index)}
-                          className={`px-4 py-3 transition-colors cursor-pointer border-b border-gray-50 last:border-0 ${medicineHighlightIndex === index ? 'bg-blue-600 text-white' : 'hover:bg-blue-50'}`}
+                          className={`px-2.5 py-1 cursor-pointer flex items-center justify-between text-xs transition-colors ${
+                            medicineHighlightIndex === index ? 'bg-blue-100 text-blue-900 font-semibold' : 'hover:bg-blue-50 text-gray-800'
+                          }`}
                         >
-                          <div className="font-semibold">{med.medicine_name}</div>
+                          <div className="truncate flex-1">{med.medicine_name}</div>
+                          {med.dosage && (
+                            <span className="text-[10px] text-gray-400 uppercase ml-2 shrink-0">{med.dosage}</span>
+                          )}
                         </div>
                       ))}
                     </div>
                   )}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-2.5 py-1">
                   <select
                     ref={dosageSelectRef}
                     value={form.dosage}
                     onChange={(e) => setForm({ ...form, dosage: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-blue-500 outline-none h-9 mt-1"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAdd();
+                      }
+                    }}
+                    className="w-full bg-white border border-gray-300 rounded px-2 py-1 text-xs focus:border-gray-400 focus:outline-none transition-colors"
                   >
                     <option value="" disabled>Dosage</option>
                     {dosageOptions.map((dosage, idx) => (
@@ -327,53 +422,64 @@ export default function IpdTreatmentUpdate({ id }) {
                     ))}
                   </select>
                 </td>
-                <td className="px-4 py-3 text-right">
+                <td className="px-2 py-1 text-center">
                   <button
                     ref={addButtonRef}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={handleAdd}
                     disabled={loading.add}
-                    className="bg-blue-600 text-white rounded-lg p-2 hover:bg-blue-700 transition-all shadow-md disabled:opacity-50 active:scale-95 flex items-center justify-center w-9 h-9 ml-auto"
+                    style={{ backgroundColor: "rgb(1, 65, 162)" }}
+                    className="text-white rounded w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center mx-auto transition-colors disabled:opacity-50"
                     title="Add Treatment"
                   >
-                    {loading.add ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div> : <Plus size={18} />}
+                    {loading.add ? <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white"></div> : <Plus size={16} />}
                   </button>
                 </td>
               </tr>
 
               {flattenedTreatments.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-4 py-10 text-center text-gray-400 italic bg-gray-50/30">
-                    No treatments recorded. Use the "NEW" row above to add medicines.
+                  <td colSpan="5" className="px-3 py-4 text-center text-gray-400 text-xs italic bg-gray-50/20">
+                    No treatments recorded yet. Use the "NEW" row above to add medicines.
                   </td>
                 </tr>
               ) : (
                 flattenedTreatments.map((item, idx) => (
-                  <tr key={`${item.dateIndex}-${item.treatmentIndex}`} className="hover:bg-blue-50/40 transition-colors not-italic">
-                    <td className="px-4 py-3 text-sm text-gray-500 font-medium">
+                  <tr key={`${item.dateIndex}-${item.treatmentIndex}`} className="hover:bg-blue-50/40 transition-colors">
+                    <td className="px-2 py-1 text-center text-[11px] text-gray-400 font-medium">
                       {idx + 1}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-2.5 py-1 whitespace-nowrap">
                       <div className="flex flex-col">
-                        <span className="text-xs font-bold text-gray-700">{item.formatted_date}</span>
-                        <span className="text-[10px] text-gray-500">{item.formatted_time}</span>
+                        <span className="text-[11px] font-bold text-gray-700">{item.formatted_date}</span>
+                        <span className="text-[10px] text-gray-400">{item.formatted_time}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-2.5 py-1">
                       {editMode.dateIndex === item.dateIndex && editMode.treatmentIndex === item.treatmentIndex ? (
                         <div className="relative">
                           <input
                             value={editForm.medicine_name}
                             onChange={(e) => handleEditSearchInput(e.target.value)}
-                            className="w-full bg-white border border-gray-300 rounded-lg px-3 py-1 text-sm focus:ring-2 focus:ring-blue-500 outline-none h-8"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleUpdate(item.dateIndex, item.treatmentIndex);
+                              } else if (e.key === 'Escape') {
+                                cancelEdit();
+                              }
+                            }}
+                            className="w-full bg-white border border-gray-300 rounded px-2 py-0.5 text-xs focus:border-gray-400 focus:outline-none"
                             autoFocus
                           />
                           {showEditDropdown && editResults.length > 0 && (
-                            <div className="absolute z-50 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-40 overflow-y-auto">
+                            <div className="absolute z-50 w-full min-w-[280px] md:min-w-[400px] left-0 mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-40 overflow-y-auto">
                               {editResults.map((med) => (
                                 <div
                                   key={med.id}
                                   onMouseDown={() => selectMedicineForEdit(med)}
-                                  className="px-3 py-2 hover:bg-blue-600 hover:text-white cursor-pointer text-sm transition-colors font-medium"
+                                  className="px-2.5 py-1 hover:bg-blue-50 cursor-pointer text-xs transition-colors font-medium text-gray-800"
                                 >
                                   {med.medicine_name}
                                 </div>
@@ -382,60 +488,74 @@ export default function IpdTreatmentUpdate({ id }) {
                           )}
                         </div>
                       ) : (
-                        <div className="text-sm font-bold text-gray-800">{item.medicine_name}</div>
+                        <div className="text-xs font-bold text-gray-800">{item.medicine_name}</div>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-2.5 py-1">
                       {editMode.dateIndex === item.dateIndex && editMode.treatmentIndex === item.treatmentIndex ? (
                         <select
                           value={editForm.dosage}
                           onChange={(e) => setEditForm({ ...editForm, dosage: e.target.value })}
-                          className="w-full bg-white border border-gray-300 rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-blue-500 outline-none h-8"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleUpdate(item.dateIndex, item.treatmentIndex);
+                            } else if (e.key === 'Escape') {
+                              cancelEdit();
+                            }
+                          }}
+                          className="w-full bg-white border border-gray-300 rounded px-2 py-0.5 text-xs focus:border-gray-400 focus:outline-none"
                         >
                           {dosageOptions.map((d, i) => <option key={i} value={d}>{d}</option>)}
                         </select>
                       ) : (
-                        <span className="bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full text-xs font-bold border border-indigo-100 uppercase">
+                        <span className="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded text-[11px] font-bold border border-indigo-100 uppercase">
                           {item.dosage}
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-2 py-1 text-center">
                       {editMode.dateIndex === item.dateIndex && editMode.treatmentIndex === item.treatmentIndex ? (
-                        <div className="flex gap-1 justify-end">
+                        <div className="flex gap-1 justify-center">
                           <button
+                            type="button"
                             onClick={() => handleUpdate(item.dateIndex, item.treatmentIndex)}
                             disabled={loading.update}
-                            className="p-1.5 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 transition-all shadow-sm"
+                            className="p-1 bg-emerald-500 text-white rounded hover:bg-emerald-600 transition-colors shadow-2xs"
+                            title="Save"
                           >
-                            <Check size={14} />
+                            <Check size={12} />
                           </button>
                           <button
+                            type="button"
                             onClick={cancelEdit}
-                            className="p-1.5 bg-gray-100 text-gray-500 rounded-lg hover:bg-gray-200 transition-all"
+                            className="p-1 bg-gray-100 text-gray-500 rounded hover:bg-gray-200 transition-colors"
+                            title="Cancel"
                           >
-                            <X size={14} />
+                            <X size={12} />
                           </button>
                         </div>
                       ) : (
-                        <div className="flex gap-1 justify-end">
+                        <div className="flex gap-1 justify-center">
                           <button
+                            type="button"
                             onClick={() => startEdit(item)}
-                            className="p-1.5 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+                            className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors"
                             title="Edit"
                           >
-                            <Edit2 size={14} />
+                            <Edit2 size={13} />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDelete(item.dateIndex, item.treatmentIndex, item.medicine_name)}
-                            className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                            className="p-1 text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-colors disabled:opacity-50"
                             title="Delete"
                             disabled={loading[`delete-${item.dateIndex}-${item.treatmentIndex}`]}
                           >
                             {loading[`delete-${item.dateIndex}-${item.treatmentIndex}`] ? (
                               <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-red-500"></div>
                             ) : (
-                              <Trash2 size={14} />
+                              <Trash2 size={13} />
                             )}
                           </button>
                         </div>

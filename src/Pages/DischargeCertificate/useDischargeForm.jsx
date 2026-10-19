@@ -97,16 +97,18 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     try {
       setIpdLoading(true);
       const response = await getIpdById(id);
-      const ipdData = response.data || response;
-
-      // Format admission date for datetime-local input
-      const removeMeridian = (dateTime) => {
+      // Format admission date preserving 12-hour time
+      const formatAdmissionDate = (dateTime) => {
         if (!dateTime) return "";
-
-        // "16-02-2026 02:30 PM" → "16-02-2026 02:30"
-        return dateTime.replace(/\s(AM|PM)$/i, "");
+        const d = parseDate(dateTime);
+        if (!d || isNaN(d.getTime())) return dateTime;
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
       };
-
 
       setFormData(prev => ({
         ...prev,
@@ -115,10 +117,10 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
         gender: ipdData.gender || '',
         address: ipdData.address || '',
         mobile: ipdData.mobile || '',
-        bed_data: ipdData.bed_data.id || null,
-        doctor_data: ipdData.doctor_data.id || null,
+        bed_data: ipdData.bed_data?.id || null,
+        doctor_data: ipdData.doctor_data?.id || null,
         sr_no: ipdData.sr_no || '',
-        datetime_admission: removeMeridian(ipdData.datetime_admission),
+        datetime_admission: formatAdmissionDate(ipdData.datetime_admission),
         investigations: ipdData.investigation ? ipdData.investigation.split('\n').filter(Boolean).map(i => i.trim()) : [],
         next_visit: ipdData.next_visit ? ipdData.next_visit.split('\n').filter(Boolean).map(i => i.trim()) : []
       }));
@@ -191,15 +193,23 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
   // Rest of your existing handlers remain the same...
   const handleCreateNewOpinion = async (name, type) => {
     try {
-      const newOpinion = await createOpinion({ opinion_name: name });
+      const response = await createOpinion({ opinion_name: name });
+      const created = response?.data || response;
+      const createdId = created?.id || created?.data?.id;
+      if (!createdId) {
+        throw new Error('Created opinion did not return an id');
+      }
       const transformedOpinion = {
-        id: newOpinion.id,
-        name: newOpinion.opinion_name || name,
-        label: newOpinion.opinion_name || name
+        id: createdId,
+        name: created?.opinion_name || created?.name || name,
+        label: created?.opinion_name || created?.name || name
       };
       toast.success(`New ${type} created successfully!`);
-      setOpinions(prev => [...prev, transformedOpinion]);
-      return transformedOpinion.id;
+      setOpinions(prev => {
+        const exists = prev.some(o => Number(o.id) === Number(createdId));
+        return exists ? prev : [...prev, transformedOpinion];
+      });
+      return createdId;
     } catch (error) {
       console.error('Error creating opinion:', error);
       toast.error(`Failed to create new ${type}`);
@@ -216,16 +226,24 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
         rate: 0,
         manufacturer: ''
       };
-      const newMedicine = await createMedicine(medicineData);
+      const response = await createMedicine(medicineData);
+      const created = response?.data || response;
+      const createdId = created?.id || created?.data?.id;
+      if (!createdId) {
+        throw new Error('Created medicine did not return an id');
+      }
       const transformedMedicine = {
-        id: newMedicine.id,
-        name: newMedicine.medicine_name || name,
-        medicine_name: newMedicine.medicine_name || name,
-        label: newMedicine.medicine_name || name
+        id: createdId,
+        name: created?.medicine_name || created?.name || name,
+        medicine_name: created?.medicine_name || created?.name || name,
+        label: created?.medicine_name || created?.name || name
       };
       toast.success('New medicine created successfully!');
-      setMedicines(prev => [...prev, transformedMedicine]);
-      return transformedMedicine.id;
+      setMedicines(prev => {
+        const exists = prev.some(m => Number(m.id) === Number(createdId));
+        return exists ? prev : [...prev, transformedMedicine];
+      });
+      return createdId;
     } catch (error) {
       console.error('Error creating medicine:', error);
       toast.error('Failed to create new medicine');
@@ -235,15 +253,23 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
   const handleCreateNewDiagnosis = async (name) => {
     try {
-      const newDiagnosis = await createDiagnosis({ diagnosis_name: name });
+      const response = await createDiagnosis({ diagnosis_name: name });
+      const created = response?.data || response;
+      const createdId = created?.id || created?.data?.id;
+      if (!createdId) {
+        throw new Error('Created diagnosis did not return an id');
+      }
       const transformedDiagnosis = {
-        id: newDiagnosis.id,
-        name: newDiagnosis.diagnosis_name || name,
-        label: newDiagnosis.diagnosis_name || name
+        id: createdId,
+        name: created?.diagnosis_name || created?.name || name,
+        label: created?.diagnosis_name || created?.name || name
       };
       toast.success('New diagnosis created successfully!');
-      setDiagnoses(prev => [...prev, transformedDiagnosis]);
-      return transformedDiagnosis.id;
+      setDiagnoses(prev => {
+        const exists = prev.some(d => Number(d.id) === Number(createdId));
+        return exists ? prev : [...prev, transformedDiagnosis];
+      });
+      return createdId;
     } catch (error) {
       console.error('Error creating diagnosis:', error);
       toast.error('Failed to create new diagnosis');
@@ -253,25 +279,28 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
   // Diagnosis handlers
   const handleAddDiagnosis = async () => {
-    if (!diagnosisInput.name || !diagnosisInput.name.trim()) {
+    const diagName = (typeof diagnosisInput === 'string' ? diagnosisInput : (diagnosisInput?.name || diagnosisInput?.diagnosis_name || '')).trim();
+    if (!diagName) {
       toast.warning('Please enter a diagnosis');
       return;
     }
 
     let diagnosisId = '';
 
-    if (diagnosisInput.id) {
+    if (typeof diagnosisInput === 'object' && diagnosisInput?.id) {
       diagnosisId = diagnosisInput.id;
     } else {
       const existingDiagnosis = diagnoses.find(d =>
-        d.name.toLowerCase() === diagnosisInput.name.toLowerCase()
+        (d.name && d.name.toLowerCase().trim() === diagName.toLowerCase()) ||
+        (d.diagnosis_name && d.diagnosis_name.toLowerCase().trim() === diagName.toLowerCase()) ||
+        (d.label && d.label.toLowerCase().trim() === diagName.toLowerCase())
       );
 
       if (existingDiagnosis) {
         diagnosisId = existingDiagnosis.id;
       } else {
         try {
-          const newDiagnosisId = await handleCreateNewDiagnosis(diagnosisInput.name);
+          const newDiagnosisId = await handleCreateNewDiagnosis(diagName);
           diagnosisId = newDiagnosisId;
         } catch (error) {
           return;
@@ -279,10 +308,18 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
       }
     }
 
+    if (!diagnosisId) {
+      toast.error('Could not determine diagnosis ID');
+      return;
+    }
+
     // Check for duplicates
-    const isDuplicate = formData.diagnosis.some(
-      item => item.diagnosis_data === parseInt(diagnosisId)
-    );
+    const isDuplicate = formData.diagnosis.some(item => {
+      const itemDiagId = item.diagnosis_data?.id || item.diagnosis_data;
+      if (itemDiagId && Number(itemDiagId) === Number(diagnosisId)) return true;
+      if (item.name && item.name.toLowerCase().trim() === diagName.toLowerCase()) return true;
+      return false;
+    });
 
     if (isDuplicate) {
       toast.warning('This diagnosis has already been added');
@@ -291,7 +328,13 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
     setFormData(prev => ({
       ...prev,
-      diagnosis: [...prev.diagnosis, { diagnosis_data: parseInt(diagnosisId) }]
+      diagnosis: [
+        ...prev.diagnosis,
+        {
+          diagnosis_data: Number(diagnosisId),
+          name: diagName
+        }
+      ]
     }));
     setDiagnosisInput({ id: '', name: '' });
     toast.success('Diagnosis added successfully');
@@ -299,25 +342,28 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
   // Clinical Notes handlers
   const handleAddClinicalNote = async () => {
-    if (!clinicalNoteInput.name || !clinicalNoteInput.name.trim()) {
+    const clinicalNoteName = (typeof clinicalNoteInput === 'string' ? clinicalNoteInput : (clinicalNoteInput?.name || clinicalNoteInput?.opinion_name || '')).trim();
+    if (!clinicalNoteName) {
       toast.warning('Please enter a clinical note');
       return;
     }
 
     let opinionId = '';
 
-    if (clinicalNoteInput.id) {
+    if (typeof clinicalNoteInput === 'object' && clinicalNoteInput?.id) {
       opinionId = clinicalNoteInput.id;
     } else {
       const existingOpinion = opinions.find(o =>
-        o.name.toLowerCase() === clinicalNoteInput.name.toLowerCase()
+        (o.name && o.name.toLowerCase().trim() === clinicalNoteName.toLowerCase()) ||
+        (o.opinion_name && o.opinion_name.toLowerCase().trim() === clinicalNoteName.toLowerCase()) ||
+        (o.label && o.label.toLowerCase().trim() === clinicalNoteName.toLowerCase())
       );
 
       if (existingOpinion) {
         opinionId = existingOpinion.id;
       } else {
         try {
-          const newOpinionId = await handleCreateNewOpinion(clinicalNoteInput.name, 'clinical note');
+          const newOpinionId = await handleCreateNewOpinion(clinicalNoteName, 'clinical note');
           opinionId = newOpinionId;
         } catch (error) {
           return;
@@ -325,10 +371,18 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
       }
     }
 
+    if (!opinionId) {
+      toast.error('Could not determine clinical note ID');
+      return;
+    }
+
     // Check for duplicates
-    const isDuplicate = formData.clinical_notes.some(
-      item => item.opinion_data === parseInt(opinionId)
-    );
+    const isDuplicate = formData.clinical_notes.some(item => {
+      const itemOpId = item.opinion_data?.id || item.opinion_data;
+      if (itemOpId && Number(itemOpId) === Number(opinionId)) return true;
+      if (item.name && item.name.toLowerCase().trim() === clinicalNoteName.toLowerCase()) return true;
+      return false;
+    });
 
     if (isDuplicate) {
       toast.warning('This clinical note has already been added');
@@ -337,7 +391,13 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
     setFormData(prev => ({
       ...prev,
-      clinical_notes: [...prev.clinical_notes, { opinion_data: parseInt(opinionId) }]
+      clinical_notes: [
+        ...prev.clinical_notes,
+        {
+          opinion_data: Number(opinionId),
+          name: clinicalNoteName
+        }
+      ]
     }));
     setClinicalNoteInput({ id: '', name: '' });
     toast.success('Clinical note added successfully');
@@ -345,12 +405,11 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
   // Investigation handlers
   const handleAddInvestigation = async () => {
-    if (!investigationInput.name || !investigationInput.name.trim()) {
+    const value = (typeof investigationInput === 'string' ? investigationInput : (investigationInput?.name || investigationInput?.label || '')).trim();
+    if (!value) {
       toast.warning('Please enter an investigation');
       return;
     }
-
-    const value = investigationInput.name.trim();
 
     // Check for duplicates
     if (formData.investigations.includes(value)) {
@@ -368,49 +427,61 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
   // Advice handlers
   const handleAddAdvice = async () => {
-    if (!adviceInput.name || !adviceInput.name.trim()) {
+    const adviceName = (typeof adviceInput === 'string' ? adviceInput : (adviceInput?.name || adviceInput?.opinion_name || adviceInput?.label || '')).trim();
+    if (!adviceName) {
       toast.warning('Please enter advice');
       return;
     }
 
-
     let opinionId = null;
 
-    if (adviceInput.id) {
+    if (typeof adviceInput === 'object' && adviceInput?.id) {
       opinionId = adviceInput.id;
       console.log('Using existing advice ID:', opinionId);
     } else {
-      const existingOpinion = opinions.find(
-        o => o.name.toLowerCase() === adviceInput.name.toLowerCase()
+      const existingOpinion = opinions.find(o =>
+        (o.name && o.name.toLowerCase().trim() === adviceName.toLowerCase()) ||
+        (o.opinion_name && o.opinion_name.toLowerCase().trim() === adviceName.toLowerCase()) ||
+        (o.label && o.label.toLowerCase().trim() === adviceName.toLowerCase())
       );
 
       if (existingOpinion) {
         opinionId = existingOpinion.id;
       } else {
         try {
-          opinionId = await handleCreateNewOpinion(adviceInput.name, 'advice');
+          opinionId = await handleCreateNewOpinion(adviceName, 'advice');
         } catch {
           return;
         }
       }
     }
 
-    // ✅ Duplicate check (FIXED KEY)
-    const isDuplicate = formData.adviced.some(
-      item => item.opinion_details_data === Number(opinionId)
-    );
+    if (!opinionId) {
+      toast.error('Could not determine advice ID');
+      return;
+    }
+
+    // Duplicate check
+    const isDuplicate = formData.adviced.some(item => {
+      const itemOpId = item.opinion_details_data?.id || item.opinion_details_data;
+      if (itemOpId && Number(itemOpId) === Number(opinionId)) return true;
+      if (item.name && item.name.toLowerCase().trim() === adviceName.toLowerCase()) return true;
+      return false;
+    });
 
     if (isDuplicate) {
       toast.warning('This advice has already been added');
       return;
     }
 
-    // ✅ STORE WHAT BACKEND EXPECTS
     setFormData(prev => ({
       ...prev,
       adviced: [
         ...prev.adviced,
-        { opinion_details_data: Number(opinionId) }
+        {
+          opinion_details_data: Number(opinionId),
+          name: adviceName
+        }
       ]
     }));
 
@@ -418,28 +489,30 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     toast.success('Advice added successfully');
   };
 
-
   // Note handlers
   const handleAddNote = async () => {
-    if (!noteInput.name || !noteInput.name.trim()) {
+    const noteName = (typeof noteInput === 'string' ? noteInput : (noteInput?.name || noteInput?.opinion_name || noteInput?.label || '')).trim();
+    if (!noteName) {
       toast.warning('Please enter a note');
       return;
     }
 
-    let opinionId = '';
+    let opinionId = null;
 
-    if (noteInput.id) {
+    if (typeof noteInput === 'object' && noteInput?.id) {
       opinionId = noteInput.id;
     } else {
       const existingOpinion = opinions.find(o =>
-        o.name.toLowerCase() === noteInput.name.toLowerCase()
+        (o.name && o.name.toLowerCase().trim() === noteName.toLowerCase()) ||
+        (o.opinion_name && o.opinion_name.toLowerCase().trim() === noteName.toLowerCase()) ||
+        (o.label && o.label.toLowerCase().trim() === noteName.toLowerCase())
       );
 
       if (existingOpinion) {
         opinionId = existingOpinion.id;
       } else {
         try {
-          const newOpinionId = await handleCreateNewOpinion(noteInput.name, 'note');
+          const newOpinionId = await handleCreateNewOpinion(noteName, 'note');
           opinionId = newOpinionId;
         } catch (error) {
           return;
@@ -447,10 +520,18 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
       }
     }
 
+    if (!opinionId) {
+      toast.error('Could not determine note ID');
+      return;
+    }
+
     // Check for duplicates
-    const isDuplicate = formData.Note.some(
-      item => item.opinion_details_data === parseInt(opinionId)
-    );
+    const isDuplicate = formData.Note.some(item => {
+      const itemOpId = item.opinion_details_data?.id || item.opinion_details_data;
+      if (itemOpId && Number(itemOpId) === Number(opinionId)) return true;
+      if (item.name && item.name.toLowerCase().trim() === noteName.toLowerCase()) return true;
+      return false;
+    });
 
     if (isDuplicate) {
       toast.warning('This note has already been added');
@@ -459,7 +540,13 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
     setFormData(prev => ({
       ...prev,
-      Note: [...prev.Note, { opinion_details_data: parseInt(opinionId) }]
+      Note: [
+        ...prev.Note,
+        {
+          opinion_details_data: Number(opinionId),
+          name: noteName
+        }
+      ]
     }));
     setNoteInput({ id: '', name: '' });
     toast.success('Note added successfully');
@@ -473,32 +560,34 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     }));
   };
 
-  const handleAddTreatment = async () => {
-    if (!treatmentForm.medicine_name.trim()) {
+  const handleAddTreatment = async (customTreatment = null) => {
+    const target = customTreatment || treatmentForm;
+    const medName = String(target.medicine_name || '').trim();
+    if (!medName) {
       toast.warning('Please enter medicine name');
       return;
     }
-    if (!treatmentForm.dosage.trim()) {
+    if (!String(target.dosage || '').trim()) {
       toast.warning('Please enter dosage');
       return;
     }
-    if (!treatmentForm.date_time) {
+    if (!target.date_time) {
       toast.warning('Please select date');
       return;
     }
 
-    let medicineId = treatmentForm.medicine_id;
+    let medicineId = target.medicine_id;
 
     if (!medicineId) {
       const existingMedicine = medicines.find(m =>
-        m.medicine_name?.toLowerCase() === treatmentForm.medicine_name.toLowerCase()
+        (m.medicine_name || m.name || '').toLowerCase() === medName.toLowerCase()
       );
 
       if (existingMedicine) {
         medicineId = existingMedicine.id;
       } else {
         try {
-          const newMedicineId = await handleCreateNewMedicine(treatmentForm.medicine_name);
+          const newMedicineId = await handleCreateNewMedicine(medName);
           medicineId = newMedicineId;
         } catch (error) {
           return;
@@ -510,14 +599,14 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     const isDuplicate = formData.treatment_chart.some(item => {
       const itemMedId = typeof item.medicine_data === 'object' ? item.medicine_data?.id : item.medicine_data;
       const itemMedName = String(item.medicine_name || '').toLowerCase().trim();
-      const targetMedName = String(treatmentForm.medicine_name || '').toLowerCase().trim();
+      const targetMedName = medName.toLowerCase().trim();
 
       const sameMed = (Number(itemMedId) === Number(medicineId) && Number(medicineId) > 0) ||
         (targetMedName && itemMedName === targetMedName);
-      const sameDate = String(item.date_time || '').trim() === String(treatmentForm.date_time || '').trim();
-      const sameDosage = String(item.dosage || '').trim() === String(treatmentForm.dosage || '').trim();
+      const sameDate = String(item.date_time || '').trim() === String(target.date_time || '').trim();
+      const sameDosage = String(item.dosage || '').trim() === String(target.dosage || '').trim();
 
-      return sameMed && sameDate && (sameDosage || !treatmentForm.dosage.trim());
+      return sameMed && sameDate && (sameDosage || !String(target.dosage || '').trim());
     });
 
     if (isDuplicate) {
@@ -527,11 +616,11 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
     const newTreatment = {
       medicine_data: parseInt(medicineId),
-      medicine_name: treatmentForm.medicine_name,
-      dosage: treatmentForm.dosage,
-      date_time: treatmentForm.date_time,
-      status: treatmentForm.status || "",
-      quantity: treatmentForm.quantity || ""
+      medicine_name: medName,
+      dosage: target.dosage,
+      date_time: target.date_time,
+      status: target.status || "",
+      quantity: target.quantity || ""
     };
 
     setFormData(prev => ({
@@ -558,28 +647,30 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     }));
   };
 
-  const handleAddRx = async () => {
-    if (!rxForm.medicine_name.trim()) {
+  const handleAddRx = async (customItem = null) => {
+    const target = customItem || rxForm;
+    const medName = String(target.medicine_name || '').trim();
+    if (!medName) {
       toast.warning('Please enter medicine name');
       return;
     }
-    if (!rxForm.doses.trim()) {
+    if (!String(target.doses || '').trim()) {
       toast.warning('Please enter doses');
       return;
     }
 
-    let medicineId = rxForm.medicine_id;
+    let medicineId = target.medicine_id;
 
     if (!medicineId) {
       const existingMedicine = medicines.find(m =>
-        m.medicine_name?.toLowerCase() === rxForm.medicine_name.toLowerCase()
+        (m.medicine_name || m.name || '').toLowerCase() === medName.toLowerCase()
       );
 
       if (existingMedicine) {
         medicineId = existingMedicine.id;
       } else {
         try {
-          const newMedicineId = await handleCreateNewMedicine(rxForm.medicine_name);
+          const newMedicineId = await handleCreateNewMedicine(medName);
           medicineId = newMedicineId;
         } catch (error) {
           return;
@@ -589,7 +680,7 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
     // Check for duplicates
     const isDuplicate = formData.Rx.some(
-      item => item.medicine_data === parseInt(medicineId)
+      item => (Number(item.medicine_data) === Number(medicineId) && Number(medicineId) > 0)
     );
 
     if (isDuplicate) {
@@ -599,9 +690,10 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
     const newRx = {
       medicine_data: parseInt(medicineId),
-      doses: rxForm.doses,
-      intake_type: rxForm.intake_type || "After Meal",
-      quantity: rxForm.quantity || "2"
+      medicine_name: medName,
+      doses: target.doses,
+      intake_type: target.intake_type || "After Meal",
+      quantity: target.quantity ? String(target.quantity) : "1"
     };
 
     setFormData(prev => ({
@@ -613,7 +705,7 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
       medicine_id: '',
       medicine_name: '',
       doses: '',
-      intake_type: '',
+      intake_type: 'After Meal',
       quantity: ''
     });
     toast.success('Rx added successfully');
@@ -647,8 +739,11 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     deletedItems,
     setDeletedItems,
     opinions,
+    setOpinions,
     diagnoses,
+    setDiagnoses,
     medicines,
+    setMedicines,
     loading,
     ipdLoading,
     handlers: {
@@ -678,11 +773,12 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
       handleRemoveItem,
       nextVisitInput,
       setNextVisitInput,
-      handleAddNextVisit: () => {
-        if (!nextVisitInput.trim()) return;
+      handleAddNextVisit: (val) => {
+        const target = (typeof val === 'string' && val.trim()) ? val.trim() : nextVisitInput.trim();
+        if (!target) return;
         setFormData(prev => ({
           ...prev,
-          next_visit: [...prev.next_visit, nextVisitInput.trim()]
+          next_visit: [...prev.next_visit, target]
         }));
         setNextVisitInput('');
       },

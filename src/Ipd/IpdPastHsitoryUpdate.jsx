@@ -53,28 +53,68 @@ export default function IpdPastHistoryUpdate({id}) {
     { value: "years", label: "Years", singular: "year" }
   ];
 
+  const pastHistoryListRef = useRef(pastHistoryList);
   useEffect(() => {
-    const loadAll = async () => {
-      const masterList = await fetchPastHistory();
-      await fetchIpd(masterList);
-    };
-    loadAll();
-  }, [id]);
+    pastHistoryListRef.current = pastHistoryList;
+  }, [pastHistoryList]);
 
-  // Parse existing duration string to number and unit
+  const getCachedPastHistory = () => {
+    try {
+      const raw = localStorage.getItem("past_history") || localStorage.getItem("past_history_cache");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return [];
+  };
+
   useEffect(() => {
-    if (ipd.past_historys.length > 0) {
-      const parsedHistories = ipd.past_historys.map(item => {
-        const { number, unit } = parseDuration(item.duration);
-        return {
-          ...item,
-          durationNumber: number,
-          durationUnit: unit
-        };
-      });
-      setIpd(prev => ({ ...prev, past_historys: parsedHistories }));
-    }
-  }, [ipd.past_historys.length]);
+    let isMounted = true;
+
+    const loadAll = async () => {
+      // 1. Immediately hydrate master list from local cache
+      const cached = getCachedPastHistory();
+      if (cached.length > 0) {
+        setPastHistoryList(cached);
+        pastHistoryListRef.current = cached;
+      }
+
+      // 2. Fetch master past history & IPD in parallel
+      const [masterList] = await Promise.all([
+        fetchPastHistory(),
+        fetchIpd(cached)
+      ]);
+
+      // 3. Re-resolve past histories once master list is available
+      if (isMounted && Array.isArray(masterList) && masterList.length > 0) {
+        setPastHistoryList(masterList);
+        pastHistoryListRef.current = masterList;
+
+        setIpd((prev) => {
+          if (!prev?.past_historys?.length) return prev;
+          let hasChanges = false;
+          const updated = prev.past_historys.map((item) => {
+            if (!item.past_history_name || item.past_history_name === "-") {
+              const found = masterList.find((p) => String(p.id) === String(item.past_history_id));
+              if (found) {
+                hasChanges = true;
+                return { ...item, past_history_name: found.name };
+              }
+            }
+            return item;
+          });
+          return hasChanges ? { ...prev, past_historys: updated } : prev;
+        });
+      }
+    };
+
+    loadAll();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
 
   // Parse duration string into number and unit
   const parseDuration = (duration) => {
@@ -185,7 +225,7 @@ export default function IpdPastHistoryUpdate({id}) {
   };
 
   // 🔹 FETCH IPD
-  const fetchIpd = async (currentMasterList = pastHistoryList) => {
+  const fetchIpd = async (currentMasterList) => {
     try {
       const res = await getIpdById(id);
       
@@ -194,23 +234,31 @@ export default function IpdPastHistoryUpdate({id}) {
       if (res && res.data) {
         ipdData = Array.isArray(res.data) ? res.data[0] : res.data;
       }
+
+      const activeMasterList = (Array.isArray(currentMasterList) && currentMasterList.length > 0)
+        ? currentMasterList
+        : (pastHistoryListRef.current?.length > 0
+            ? pastHistoryListRef.current
+            : getCachedPastHistory());
       
       // Transform the data
       const transformedPastHistory = (ipdData?.past_historys || []).map((item, index) => {
-        const hId = item.past_history_data?.id || item.past_history_data;
+        const hId = item.past_history_data?.id ?? item.past_history_data ?? item.id;
         // Resolve name if missing
-        let hName = item.past_history_data?.name;
+        let hName = item.past_history_data?.name || item.past_history_name || item.name;
         if (!hName || hName === "-") {
-          const list = Array.isArray(currentMasterList) ? currentMasterList : [];
+          const list = Array.isArray(activeMasterList) ? activeMasterList : [];
           const found = list.find(h => String(h.id) === String(hId));
           hName = found ? found.name : "-";
         }
 
+        const { number, unit } = parseDuration(item.duration);
+
         return {
           index: index, 
           duration: item.duration,
-          durationNumber: "",
-          durationUnit: "",
+          durationNumber: number || "",
+          durationUnit: unit || "",
           optional: item.optional,
           past_history_id: hId,
           past_history_name: hName
@@ -221,6 +269,7 @@ export default function IpdPastHistoryUpdate({id}) {
         ...ipdData,
         past_historys: transformedPastHistory,
       });
+      return transformedPastHistory;
     } catch (error) {
       console.error("Error fetching IPD:", error);
     }
@@ -241,10 +290,15 @@ export default function IpdPastHistoryUpdate({id}) {
       }
 
       setPastHistoryList(data);
+      pastHistoryListRef.current = data;
+      try {
+        localStorage.setItem("past_history", JSON.stringify(data));
+        localStorage.setItem("past_history_cache", JSON.stringify(data));
+      } catch (e) {}
+      return data;
     } catch (error) {
       console.error("Error fetching past history:", error);
-      setPastHistoryList([]);
-      return [];
+      return pastHistoryListRef.current || [];
     }
   };
 
@@ -322,7 +376,7 @@ export default function IpdPastHistoryUpdate({id}) {
   const handleOptionalKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      addButtonRef.current?.focus();
+      handleAdd();
     }
   };
 
@@ -353,8 +407,10 @@ export default function IpdPastHistoryUpdate({id}) {
   };
 
   const handleAdd = async () => {
-    if (!form.duration || !form.past_history_name.trim()) {
+    const durationStr = form.duration || (form.durationNumber ? `${form.durationNumber} ${form.durationUnit || 'days'}` : "");
+    if (!durationStr || !form.past_history_name.trim()) {
       alert("Please fill duration and past history");
+      pastHistoryInputRef.current?.focus();
       return;
     }
 
@@ -366,7 +422,7 @@ export default function IpdPastHistoryUpdate({id}) {
 
       // 2️⃣ build new entry (ID ONLY ✅)
       const newEntry = {
-        duration: form.duration,
+        duration: durationStr,
         optional: form.optional,
         past_history_data: result.id,
       };
@@ -399,7 +455,7 @@ export default function IpdPastHistoryUpdate({id}) {
       
       setTimeout(() => {
         pastHistoryInputRef.current?.focus();
-      }, 100);
+      }, 50);
     } catch (error) {
       console.error("Error adding past history:", error);
       alert("Failed to add past history");
@@ -503,152 +559,129 @@ export default function IpdPastHistoryUpdate({id}) {
   };
 
   return (
-    <div className="w-full">
-      {/* INLINE HEADER + ADD SECTION */}
-      <div className="mb-4">
-        <div className="flex items-start gap-4">
-          {/* Title - inline */}
-          <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-1 min-w-[140px]">Past History</h2>
-
-          {/* Input fields row */}
-          <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-3">
-            {/* Past History Input with Dropdown */}
-            <div className="relative">
-              <input
-                ref={pastHistoryInputRef}
-                placeholder="Past history name"
-                value={form.past_history_name}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                onKeyDown={handleHistoryKeyDown}
-                onFocus={() => form.past_history_name && handleSearchInput(form.past_history_name)}
-                onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                className="border rounded-lg px-4 py-1 w-full text-sm"
-                autoFocus
-              />
-              
-              {/* Dropdown Suggestions */}
-              {showDropdown && searchResults.length > 0 && (
-                <div className="absolute z-20 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
-                  {searchResults.map((ph, index) => (
-                    <div
-                      key={ph.id}
-                      onMouseDown={() => selectPastHistory(ph)}
-                      onMouseEnter={() => setHistoryHighlightIndex(index)}
-                      className={`px-4 py-1 cursor-pointer border-b last:border-b-0 ${historyHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                    >
-                      <div className="font-medium">{ph.name}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Duration Input with Suggestions */}
-            <div className="relative">
-              <input
-                ref={durationInputRef}
-                placeholder="Enter duration"
-                value={form.durationNumber}
-                onChange={(e) => handleDurationInput(e.target.value)}
-                onKeyDown={handleDurationKeyDown}
-                onFocus={() => form.durationNumber && handleDurationInput(form.durationNumber)}
-                onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-                className="border rounded-lg px-4 py-1 w-full text-sm"
-              />
-              
-              {/* Duration Suggestions Dropdown */}
-              {showDurationDropdown && durationSuggestions.length > 0 && (
-                <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
-                  {durationSuggestions.map((suggestion, index) => (
-                    <div
-                      key={index}
-                      onMouseDown={() => selectDuration(suggestion)}
-                      onMouseEnter={() => setDurationHighlightIndex(index)}
-                      className={`px-4 py-1 cursor-pointer border-b last:border-b-0 ${durationHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                    >
-                      <div className="font-medium">{suggestion.display}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              
-              {/* Display selected duration */}
-              {form.duration && (
-                <div className="mt-1 text-sm text-gray-600">
-                  Selected: <span className="font-medium">{form.duration}</span>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <input
-                ref={optionalInputRef}
-                placeholder="Optional details"
-                value={form.optional}
-                onChange={(e) => setForm({...form,optional:e.target.value})}
-                onKeyDown={handleOptionalKeyDown}
-                className="border rounded-lg px-4 py-1 w-full text-sm"
-              />
-            </div>
-
-            {/* Action Buttons */}
-            <div>
-              <button
-              ref={addButtonRef}
-              onClick={handleAdd}
-              disabled={loading.add}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAdd();
-                }
-              }}
-              className="w-full bg-blue-600 text-white rounded-lg px-4 py-1 text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {loading.add ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  Adding...
-                </>
-              ) : (
-                "Add"
-              )}
-              </button>
-            </div>
+    <div className="pb-0.5">
+      {/* Add Past History Form - Inline title + fields */}
+      <div className="flex items-center gap-3 mb-1">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Past History</h3>
+        <div className="flex-1 flex gap-2 items-center">
+          {/* Past History Input with Dropdown */}
+          <div className="relative flex-1">
+            <input
+              ref={pastHistoryInputRef}
+              placeholder="Past history name..."
+              value={form.past_history_name}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              onKeyDown={handleHistoryKeyDown}
+              onFocus={() => form.past_history_name && handleSearchInput(form.past_history_name)}
+              onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
+            />
+            {showDropdown && searchResults.length > 0 && (
+              <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-56 overflow-auto">
+                {searchResults.map((ph, index) => (
+                  <div
+                    key={ph.id || index}
+                    onMouseDown={() => selectPastHistory(ph)}
+                    onMouseEnter={() => setHistoryHighlightIndex(index)}
+                    className={`px-2 py-1 cursor-pointer flex items-center justify-between group text-xs ${historyHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  >
+                    <div className="font-medium text-[11px] truncate flex-1">{ph.name}</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Duration Input with Suggestions */}
+          <div className="relative w-36">
+            <input
+              ref={durationInputRef}
+              placeholder="Duration (e.g. 2)"
+              value={form.durationNumber}
+              onChange={(e) => handleDurationInput(e.target.value)}
+              onKeyDown={handleDurationKeyDown}
+              onFocus={() => form.durationNumber && handleDurationInput(form.durationNumber)}
+              onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
+            />
+            {showDurationDropdown && durationSuggestions.length > 0 && (
+              <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-48 overflow-auto">
+                {durationSuggestions.map((suggestion, index) => (
+                  <div
+                    key={index}
+                    onMouseDown={() => selectDuration(suggestion)}
+                    onMouseEnter={() => setDurationHighlightIndex(index)}
+                    className={`px-2 py-1 cursor-pointer border-b border-gray-50 last:border-b-0 text-[11px] ${durationHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  >
+                    <div className="font-medium">{suggestion.display}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Optional Details Input */}
+          <div className="w-32">
+            <input
+              ref={optionalInputRef}
+              placeholder="Optional details"
+              value={form.optional}
+              onChange={(e) => setForm({...form, optional: e.target.value})}
+              onKeyDown={handleOptionalKeyDown}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
+            />
+          </div>
+
+          {/* Add Button */}
+          <button
+            ref={addButtonRef}
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleAdd()}
+            disabled={loading.add}
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="text-white rounded w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors disabled:opacity-50"
+            title="Add Past History"
+          >
+            {loading.add ? <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white"></div> : <Plus size={16} />}
+          </button>
         </div>
       </div>
 
-      {/* LIST OF PAST HISTORIES - Compact Pills */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {ipd.past_historys.map((item, originalIndex) => (
-          <div
-            key={originalIndex}
-            className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-full px-3 py-1 animate-fadeIn"
-          >
-            <span className="text-sm font-medium text-blue-800">
-              {item.past_history_name} {item.duration && `: ${item.duration}`} {item.optional && `(${item.optional})`}
-            </span>
-            <button
-              onClick={() => handleDelete(originalIndex)}
-              disabled={loading[originalIndex]}
-              className="text-red-400 hover:text-red-600 transition-colors"
-              title="Delete"
-            >
-              <Trash2 size={14} />
-            </button>
+      {/* Added Past History List - OPD style pills */}
+      <div className="mt-1 ml-[142px]">
+        {ipd.past_historys.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {ipd.past_historys.map((item, originalIndex) => (
+              <div
+                key={originalIndex}
+                className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
+              >
+                <span className="font-bold text-blue-950 text-[11px] uppercase">
+                  {item.past_history_name} {item.duration && `: ${item.duration}`} {item.optional && `(${item.optional})`}
+                </span>
+                <button
+                  type="button"
+                  disabled={loading[originalIndex]}
+                  onClick={() => handleDelete(originalIndex)}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 disabled:opacity-50"
+                  title="Delete past history"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
           </div>
-        ))}
-        {ipd.past_historys.length === 0 && (
-""        )}
-        {/* Access Restricted Modal */}
-        <AccessRestrictedModal
-          isOpen={isAccessModalOpen}
-          onClose={() => setIsAccessModalOpen(false)}
-          title="Access Restricted"
-          message="Accountant and Lab roles do not have permission to delete past history records."
-        />
+        )}
       </div>
+
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Accountant and Lab roles do not have permission to delete past history records."
+      />
     </div>
   );
 }

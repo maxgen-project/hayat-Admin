@@ -1,4 +1,5 @@
 import React from 'react';
+import { format12Hour } from './DateTime12Picker';
 
 const PatientInfoSummary = ({ patientData }) => {
   return (
@@ -18,7 +19,7 @@ const PatientInfoSummary = ({ patientData }) => {
         </div>
         <div>
           <p className="text-sm text-gray-500">Admission Date</p>
-          <p className="font-semibold">{patientData.datetime_admission}</p>
+          <p className="font-semibold">{format12Hour(patientData.datetime_admission)}</p>
         </div>
       </div>
     </div>

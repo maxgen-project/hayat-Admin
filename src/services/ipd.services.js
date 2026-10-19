@@ -93,24 +93,66 @@ export const deleteIpd = async (id) => {
   return true;
 };
 
+let pastHistoryCache = null;
+let isFetchingPastHistory = false;
+
 export const pastHistory = async () => {
-  let allResults = [];
-  let page = 1;
-  let hasNext = true;
-
-  while (hasNext) {
-    const response = await api.get(`/past_history/?page=${page}`);
-    const data = response.data;
-
-    if (Array.isArray(data.data)) {
-      allResults = [...allResults, ...data.data];
-    }
-
-    hasNext = data.next !== null; // Django pagination
-    page++;
+  if (pastHistoryCache && pastHistoryCache.length > 0) {
+    return pastHistoryCache;
   }
-  return allResults;
-}
+
+  try {
+    const cached = localStorage.getItem("past_history_cache");
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        pastHistoryCache = parsed;
+        return parsed;
+      }
+    }
+  } catch (e) {}
+
+  if (isFetchingPastHistory) {
+    return new Promise(resolve => {
+      const interval = setInterval(() => {
+        if (pastHistoryCache && pastHistoryCache.length > 0) {
+          clearInterval(interval);
+          resolve(pastHistoryCache);
+        }
+      }, 50);
+      setTimeout(() => { clearInterval(interval); resolve(pastHistoryCache || []); }, 5000);
+    });
+  }
+
+  isFetchingPastHistory = true;
+  let allResults = [];
+
+  try {
+    const initialPages = [1, 2, 3, 4, 5];
+    const responses = await Promise.allSettled(
+      initialPages.map(page => api.get(`/past_history/?page=${page}`))
+    );
+
+    responses.forEach(res => {
+      if (res.status === 'fulfilled' && res.value?.data) {
+        const d = res.value.data;
+        const list = Array.isArray(d.data) ? d.data : Array.isArray(d.results) ? d.results : [];
+        allResults = [...allResults, ...list];
+      }
+    });
+
+    pastHistoryCache = allResults;
+    try {
+      localStorage.setItem("past_history_cache", JSON.stringify(allResults));
+    } catch (e) {}
+    isFetchingPastHistory = false;
+    return allResults;
+  } catch (error) {
+    console.error("Error fetching past history:", error);
+    isFetchingPastHistory = false;
+    return allResults;
+  }
+};
 
 export const createPastHistory = async (payload) => {
   const response = await api.post(`/past_history/`, payload);
@@ -157,24 +199,66 @@ export const deleteDailyExamination = async (ipdId, index) => {
   return response.data;
 }
 
+let personalHoCache = null;
+let isFetchingPersonalHo = false;
+
 export const personalHo = async () => {
-  let allResults = [];
-  let page = 1;
-  let hasNext = true;
-
-  while (hasNext) {
-    const response = await api.get(`/personal_ho/?page=${page}`);
-    const data = response.data;
-
-    if (Array.isArray(data.data)) {
-      allResults = [...allResults, ...data.data];
-    }
-
-    hasNext = data.next !== null; // Django pagination
-    page++;
+  if (personalHoCache && personalHoCache.length > 0) {
+    return personalHoCache;
   }
-  return allResults;
-}
+
+  try {
+    const cached = localStorage.getItem("personal_ho_cache");
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        personalHoCache = parsed;
+        return parsed;
+      }
+    }
+  } catch (e) {}
+
+  if (isFetchingPersonalHo) {
+    return new Promise(resolve => {
+      const interval = setInterval(() => {
+        if (personalHoCache && personalHoCache.length > 0) {
+          clearInterval(interval);
+          resolve(personalHoCache);
+        }
+      }, 50);
+      setTimeout(() => { clearInterval(interval); resolve(personalHoCache || []); }, 5000);
+    });
+  }
+
+  isFetchingPersonalHo = true;
+  let allResults = [];
+
+  try {
+    const initialPages = [1, 2, 3, 4, 5];
+    const responses = await Promise.allSettled(
+      initialPages.map(page => api.get(`/personal_ho/?page=${page}`))
+    );
+
+    responses.forEach(res => {
+      if (res.status === 'fulfilled' && res.value?.data) {
+        const d = res.value.data;
+        const list = Array.isArray(d.data) ? d.data : Array.isArray(d.results) ? d.results : [];
+        allResults = [...allResults, ...list];
+      }
+    });
+
+    personalHoCache = allResults;
+    try {
+      localStorage.setItem("personal_ho_cache", JSON.stringify(allResults));
+    } catch (e) {}
+    isFetchingPersonalHo = false;
+    return allResults;
+  } catch (error) {
+    console.error("Error fetching personal ho:", error);
+    isFetchingPersonalHo = false;
+    return allResults;
+  }
+};
 
 export const createPersonalHo = async (payload) => {
   const response = await api.post(`/personal_ho/`, payload);
@@ -192,34 +276,102 @@ export const deletePersonalHo = async (ipdId, index) => {
 }
 
 let complaintCache = null;
+let isFetchingComplaints = false;
 
 export const complaint = async () => {
   if (complaintCache && complaintCache.length > 0) {
     return complaintCache;
   }
 
+  // Check localStorage for instant response
+  try {
+    const cached = localStorage.getItem("chief_complaints_cache");
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        complaintCache = parsed;
+        return parsed;
+      }
+    }
+  } catch (e) {}
+
+  if (isFetchingComplaints) {
+    return new Promise(resolve => {
+      const interval = setInterval(() => {
+        if (complaintCache && complaintCache.length > 0) {
+          clearInterval(interval);
+          resolve(complaintCache);
+        }
+      }, 50);
+      setTimeout(() => {
+        clearInterval(interval);
+        resolve(complaintCache || []);
+      }, 5000);
+    });
+  }
+
+  isFetchingComplaints = true;
   let allResults = [];
-  let page = 1;
-  let hasNext = true;
 
   try {
-    while (hasNext) {
-      const response = await api.get(`/complaint/?page=${page}`);
-      const data = response.data;
+    // Parallel fetch first 10 pages for lightning fast response
+    const initialPages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const initialResponses = await Promise.allSettled(
+      initialPages.map(page => api.get(`/complaint/?page=${page}`))
+    );
 
-      if (Array.isArray(data.data)) {
-        allResults = [...allResults, ...data.data];
+    let hasMore = false;
+    initialResponses.forEach(res => {
+      if (res.status === 'fulfilled' && res.value?.data) {
+        const data = res.value.data;
+        const list = Array.isArray(data.data)
+          ? data.data
+          : Array.isArray(data.results)
+          ? data.results
+          : Array.isArray(data)
+          ? data
+          : [];
+        allResults = [...allResults, ...list];
+        if (data.next) hasMore = true;
       }
+    });
 
-      hasNext = data.next !== null;
-      page++;
-      if (page > 500) break;
-    }
     complaintCache = allResults;
+    try {
+      localStorage.setItem("chief_complaints_cache", JSON.stringify(allResults));
+    } catch (e) {}
+    isFetchingComplaints = false;
+
+    // Background fetch next pages if any, without blocking UI
+    if (hasMore) {
+      (async () => {
+        try {
+          const nextPages = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+          const nextResponses = await Promise.allSettled(
+            nextPages.map(page => api.get(`/complaint/?page=${page}`))
+          );
+          nextResponses.forEach(res => {
+            if (res.status === 'fulfilled' && res.value?.data) {
+              const data = res.value.data;
+              const list = Array.isArray(data.data)
+                ? data.data
+                : Array.isArray(data.results)
+                ? data.results
+                : [];
+              allResults = [...allResults, ...list];
+            }
+          });
+          complaintCache = allResults;
+          localStorage.setItem("chief_complaints_cache", JSON.stringify(allResults));
+        } catch (e) {}
+      })();
+    }
+
     return allResults;
   } catch (error) {
     console.error("Error fetching complaints:", error);
-    return [];
+    isFetchingComplaints = false;
+    return allResults;
   }
 };
 
@@ -246,24 +398,89 @@ export const updateIpdChiefComplaint = async (ipdId, index, payload) => {
   return response.data;
 };
 
+let medicineCache = null;
+let isFetchingMedicine = false;
+
 export const medicine = async () => {
+  if (medicineCache && medicineCache.length > 0) {
+    return medicineCache;
+  }
+
+  try {
+    const cached = localStorage.getItem("ipd_medicine_cache");
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        medicineCache = parsed;
+        return parsed;
+      }
+    }
+  } catch (e) {}
+
+  if (isFetchingMedicine) {
+    return new Promise(resolve => {
+      const interval = setInterval(() => {
+        if (medicineCache && medicineCache.length > 0) {
+          clearInterval(interval);
+          resolve(medicineCache);
+        }
+      }, 50);
+      setTimeout(() => { clearInterval(interval); resolve(medicineCache || []); }, 5000);
+    });
+  }
+
+  isFetchingMedicine = true;
   let allResults = [];
-  let page = 1;
-  let hasNext = true;
 
-  while (hasNext) {
-    const response = await api.get(`/medicine/?page=${page}`);
-    const data = response.data;
+  try {
+    const initialPages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const responses = await Promise.allSettled(
+      initialPages.map(page => api.get(`/medicine/?page=${page}`))
+    );
 
-    if (Array.isArray(data.data)) {
-      allResults = [...allResults, ...data.data];
+    let hasMore = false;
+    responses.forEach(res => {
+      if (res.status === 'fulfilled' && res.value?.data) {
+        const d = res.value.data;
+        const list = Array.isArray(d.data) ? d.data : Array.isArray(d.results) ? d.results : [];
+        allResults = [...allResults, ...list];
+        if (d.next) hasMore = true;
+      }
+    });
+
+    medicineCache = allResults;
+    try {
+      localStorage.setItem("ipd_medicine_cache", JSON.stringify(allResults));
+    } catch (e) {}
+    isFetchingMedicine = false;
+
+    if (hasMore) {
+      (async () => {
+        try {
+          const nextPages = [11, 12, 13, 14, 15];
+          const nextResponses = await Promise.allSettled(
+            nextPages.map(page => api.get(`/medicine/?page=${page}`))
+          );
+          nextResponses.forEach(res => {
+            if (res.status === 'fulfilled' && res.value?.data) {
+              const d = res.value.data;
+              const list = Array.isArray(d.data) ? d.data : Array.isArray(d.results) ? d.results : [];
+              allResults = [...allResults, ...list];
+            }
+          });
+          medicineCache = allResults;
+          localStorage.setItem("ipd_medicine_cache", JSON.stringify(allResults));
+        } catch (e) {}
+      })();
     }
 
-    hasNext = data.next !== null; // Django pagination
-    page++;
+    return allResults;
+  } catch (error) {
+    console.error("Error fetching medicine:", error);
+    isFetchingMedicine = false;
+    return allResults;
   }
-  return allResults;
-}
+};
 
 export const createMedicine = async (payload) => {
   const response = await api.post(`/medicine/`, payload);
@@ -280,24 +497,66 @@ export const deleteIpddMedicine = async (opdId, index) => {
   return response.data;
 }
 
+let diagnosisCache = null;
+let isFetchingDiagnosis = false;
+
 export const diagnosis = async () => {
-  let allResults = [];
-  let page = 1;
-  let hasNext = true;
-
-  while (hasNext) {
-    const response = await api.get(`/diagnosis/?page=${page}`);
-    const data = response.data;
-
-    if (Array.isArray(data.data)) {
-      allResults = [...allResults, ...data.data];
-    }
-
-    hasNext = data.next !== null; // Django pagination
-    page++;
+  if (diagnosisCache && diagnosisCache.length > 0) {
+    return diagnosisCache;
   }
-  return allResults;
-}
+
+  try {
+    const cached = localStorage.getItem("diagnosis_cache");
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        diagnosisCache = parsed;
+        return parsed;
+      }
+    }
+  } catch (e) {}
+
+  if (isFetchingDiagnosis) {
+    return new Promise(resolve => {
+      const interval = setInterval(() => {
+        if (diagnosisCache && diagnosisCache.length > 0) {
+          clearInterval(interval);
+          resolve(diagnosisCache);
+        }
+      }, 50);
+      setTimeout(() => { clearInterval(interval); resolve(diagnosisCache || []); }, 5000);
+    });
+  }
+
+  isFetchingDiagnosis = true;
+  let allResults = [];
+
+  try {
+    const initialPages = [1, 2, 3, 4, 5];
+    const responses = await Promise.allSettled(
+      initialPages.map(page => api.get(`/diagnosis/?page=${page}`))
+    );
+
+    responses.forEach(res => {
+      if (res.status === 'fulfilled' && res.value?.data) {
+        const d = res.value.data;
+        const list = Array.isArray(d.data) ? d.data : Array.isArray(d.results) ? d.results : [];
+        allResults = [...allResults, ...list];
+      }
+    });
+
+    diagnosisCache = allResults;
+    try {
+      localStorage.setItem("diagnosis_cache", JSON.stringify(allResults));
+    } catch (e) {}
+    isFetchingDiagnosis = false;
+    return allResults;
+  } catch (error) {
+    console.error("Error fetching diagnosis:", error);
+    isFetchingDiagnosis = false;
+    return allResults;
+  }
+};
 
 export const createDiagnosis = async (payload) => {
   const response = await api.post(`/diagnosis/`, payload);

@@ -34,33 +34,27 @@ export default function IpdFooterSummary({ id }) {
   if (!ipd) return null;
 
   return (
-    <div className="space-y-5 mt-6 mb-8 max-w-7xl">
+    <div className="space-y-2 mt-2 mb-4 max-w-5xl">
       {/* Services Card */}
       {ipd.service_id && ipd.service_id.length > 0 && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition-shadow">
-          <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-100">
-            <h4 className="font-black text-sm text-gray-800 uppercase tracking-[0.2em]">
+        <div className="bg-white rounded-lg shadow-2xs border border-gray-200 p-2.5">
+          <div className="flex justify-between items-center mb-2 pb-1 border-b border-gray-100">
+            <h4 className="font-bold text-xs text-gray-700 uppercase tracking-wider">
               Selected Services ({ipd.service_id.length})
             </h4>
           </div>
-          <div className={`grid ${ipd.service_id.length > 4 ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'} gap-3`}>
+          <div className="flex flex-wrap gap-2">
             {ipd.service_id.map((service, index) => (
               <div
                 key={service.id || index}
-                className="flex justify-between items-center bg-gray-50 rounded-xl p-4 border border-gray-100 group hover:border-blue-200 transition-colors"
+                className="flex items-center gap-2 bg-blue-50/60 rounded-md px-2.5 py-1 border border-blue-200"
               >
-                <div className="flex flex-col">
-                  <span className="text-gray-400 text-[10px] font-bold uppercase tracking-widest mb-1">Service</span>
-                  <span className="text-gray-900 font-black text-sm uppercase">
-                    {service.service_name || "Service"}
-                  </span>
-                </div>
-                <div className="flex flex-col items-end">
-                  <span className="text-gray-400 text-[10px] font-bold uppercase tracking-widest mb-1">Price</span>
-                  <span className="font-black text-blue-600 text-lg">
-                    ₹{service.service_price || "0"}
-                  </span>
-                </div>
+                <span className="text-xs font-bold text-blue-950 uppercase">
+                  {service.service_name || "Service"}
+                </span>
+                <span className="text-xs font-black text-blue-700">
+                  ₹{service.service_price || "0"}
+                </span>
               </div>
             ))}
           </div>

@@ -237,290 +237,235 @@ export default function SystemeticExaminationUpdate({ id }) {
   };
 
   return (
-    <div className="max-w-6xl">
+    <div className="pb-0.5">
       {/* INLINE HEADER + ADD SECTION */}
-      <div className="">
-        <div className="flex items-start gap-4 mb-4">
-          {/* Title - inline */}
-          <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-1 min-w-[140px]">Systemic Examination</h2>
+      <div className="flex items-center gap-3 mb-1">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Systemic Examination</h3>
 
-          {/* Form fields */}
-          <div className="flex-1">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-3 items-end">
-                {/* RS Input */}
-                <div>
-                  <label className="text-xs font-medium text-gray-700 mb-1 block">
-                    RS (Respiratory System)
-                  </label>
-                  <input
-                    ref={rsRef}
-                    type="text"
-                    placeholder="e.g. Clear breath sounds, no wheeze"
-                    value={form.RS}
-                    onChange={(e) => handleInputChange('RS', e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(e, cvsRef)}
-                    className="border rounded-lg px-3 py-1 w-full"
-                    autoFocus
-                  />
-                </div>
-
-                {/* CVS Input */}
-                <div>
-                  <label className="text-xs font-medium text-gray-700 mb-1 block">
-                    CVS (Cardiovascular System)
-                  </label>
-                  <input
-                    ref={cvsRef}
-                    type="text"
-                    placeholder="e.g. S1 S2 normal, no murmur"
-                    value={form.CVS}
-                    onChange={(e) => handleInputChange('CVS', e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(e, cnsRef)}
-                    className="border rounded-lg px-3 py-1 w-full"
-                  />
-                </div>
-
-                {/* CNS Input */}
-                <div>
-                  <label className="text-xs font-medium text-gray-700 mb-1 block">
-                    CNS (Central Nervous System)
-                  </label>
-                  <input
-                    ref={cnsRef}
-                    type="text"
-                    placeholder="e.g. Conscious, oriented"
-                    value={form.CNS}
-                    onChange={(e) => handleInputChange('CNS', e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(e, paRef)}
-                    className="border rounded-lg px-3 py-1 w-full"
-                  />
-                </div>
-
-                {/* PA Input */}
-                <div>
-                  <label className="text-xs font-medium text-gray-700 mb-1 block">
-                    PA (Per Abdomen)
-                  </label>
-                  <input
-                    ref={paRef}
-                    type="text"
-                    placeholder="e.g. Soft, non-tender"
-                    value={form.PA}
-                    onChange={(e) => handleInputChange('PA', e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(e, dateRef)}
-                    className="border rounded-lg px-3 py-1 w-full"
-                  />
-                </div>
-
-                {/* Date Time Input */}
-                <div className="lg:col-span-2">
-                  <label className="text-xs font-medium text-gray-700 mb-1 block">
-                    Date & Time
-                  </label>
-                  <input
-                    ref={dateRef}
-                    type="datetime-local"
-                    value={form.date_time}
-                    onChange={(e) => handleInputChange('date_time', e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(e, addButtonRef)}
-                    className="border rounded-lg px-3 py-1 w-full"
-                  />
-                </div>
-
-                {/* Action Button */}
-                <div className="">
-                  <button
-                    ref={addButtonRef}
-                    onClick={handleAdd}
-                    disabled={loading.add}
-                    className="w-full bg-blue-600 text-white h-[34px] rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center font-bold text-sm shadow-sm transition-all active:scale-95"
-                  >
-                    {loading.add ? "..." : "Add"}
-                  </button>
-                </div>
-              </div>
-            </div>
+        {/* Form fields */}
+        <div className="flex-1 flex gap-2 items-end">
+          {/* RS Input */}
+          <div className="flex-1 min-w-[110px]">
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tight mb-0.5 block">
+              RS
+            </label>
+            <input
+              ref={rsRef}
+              type="text"
+              placeholder="e.g. Clear breath sounds"
+              value={form.RS}
+              onChange={(e) => handleInputChange('RS', e.target.value)}
+              onKeyDown={(e) => handleKeyDown(e, cvsRef)}
+              className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors bg-white"
+            />
           </div>
+
+          {/* CVS Input */}
+          <div className="flex-1 min-w-[110px]">
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tight mb-0.5 block">
+              CVS
+            </label>
+            <input
+              ref={cvsRef}
+              type="text"
+              placeholder="e.g. S1 S2 normal"
+              value={form.CVS}
+              onChange={(e) => handleInputChange('CVS', e.target.value)}
+              onKeyDown={(e) => handleKeyDown(e, cnsRef)}
+              className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors bg-white"
+            />
+          </div>
+
+          {/* CNS Input */}
+          <div className="flex-1 min-w-[110px]">
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tight mb-0.5 block">
+              CNS
+            </label>
+            <input
+              ref={cnsRef}
+              type="text"
+              placeholder="e.g. Conscious, oriented"
+              value={form.CNS}
+              onChange={(e) => handleInputChange('CNS', e.target.value)}
+              onKeyDown={(e) => handleKeyDown(e, paRef)}
+              className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors bg-white"
+            />
+          </div>
+
+          {/* PA Input */}
+          <div className="flex-1 min-w-[110px]">
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tight mb-0.5 block">
+              PA
+            </label>
+            <input
+              ref={paRef}
+              type="text"
+              placeholder="e.g. Soft, non-tender"
+              value={form.PA}
+              onChange={(e) => handleInputChange('PA', e.target.value)}
+              onKeyDown={(e) => handleKeyDown(e, dateRef)}
+              className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors bg-white"
+            />
+          </div>
+
+          {/* Date Time Input */}
+          <div className="w-36">
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-tight mb-0.5 block">
+              Date &amp; Time
+            </label>
+            <input
+              ref={dateRef}
+              type="datetime-local"
+              value={form.date_time}
+              onChange={(e) => handleInputChange('date_time', e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAdd();
+                }
+              }}
+              className="w-full px-2 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors bg-white"
+            />
+          </div>
+
+          {/* Action Button */}
+          <button
+            ref={addButtonRef}
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleAdd}
+            disabled={loading.add}
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="text-white rounded w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors disabled:opacity-50"
+            title="Add Examination"
+          >
+            {loading.add ? <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white"></div> : <Plus size={16} />}
+          </button>
         </div>
-
-      {/* LIST OF SYSTEMIC EXAMINATIONS - ALWAYS VISIBLE */}
-      <div>
-            
-        {systemeticExaminations.length === 0 ? (
-          ""
-            ) : (
-              <div className="space-y-4">
-                {systemeticExaminations.map((exam) => (
-                  <div
-                    key={exam.index}
-                    className=""
-                  >
-                    {editMode === exam.index ? (
-                      // EDIT MODE
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                          {/* RS Edit */}
-                          <div>
-                            <label className="text-sm font-medium text-gray-700 mb-1 block">
-                              RS
-                            </label>
-                            <input
-                              type="text"
-                              value={editForm.RS}
-                              onChange={(e) => handleEditInputChange('RS', e.target.value)}
-                              className="border rounded-lg px-3 py-1 w-full"
-                              placeholder="Enter RS"
-                            />
-                          </div>
-
-                          {/* CVS Edit */}
-                          <div>
-                            <label className="text-sm font-medium text-gray-700 mb-1 block">
-                              CVS
-                            </label>
-                            <input
-                              type="text"
-                              value={editForm.CVS}
-                              onChange={(e) => handleEditInputChange('CVS', e.target.value)}
-                              className="border rounded-lg px-3 py-1 w-full"
-                              placeholder="Enter CVS"
-                            />
-                          </div>
-
-                          {/* CNS Edit */}
-                          <div>
-                            <label className="text-sm font-medium text-gray-700 mb-1 block">
-                              CNS
-                            </label>
-                            <input
-                              type="text"
-                              value={editForm.CNS}
-                              onChange={(e) => handleEditInputChange('CNS', e.target.value)}
-                              className="border rounded-lg px-3 py-1 w-full"
-                              placeholder="Enter CNS"
-                            />
-                          </div>
-
-                          {/* PA Edit */}
-                          <div>
-                            <label className="text-sm font-medium text-gray-700 mb-1 block">
-                              PA
-                            </label>
-                            <input
-                              type="text"
-                              value={editForm.PA}
-                              onChange={(e) => handleEditInputChange('PA', e.target.value)}
-                              className="border rounded-lg px-3 py-1 w-full"
-                              placeholder="Enter PA"
-                            />
-                          </div>
-
-                          {/* Date Time Edit */}
-                          <div className="md:col-span-2">
-                            <label className="text-sm font-medium text-gray-700 mb-1 block">
-                              Date & Time
-                            </label>
-                            <input
-                              type="datetime-local"
-                              value={editForm.date_time}
-                              onChange={(e) => handleEditInputChange('date_time', e.target.value)}
-                              className="border rounded-lg px-3 py-1 w-full"
-                            />
-                          </div>
-                        </div>
-                        
-                        <div className="flex gap-2 justify-end">
-                          <button
-                            onClick={() => handleUpdate(exam.index)}
-                            disabled={loading.update}
-                            className="bg-blue-600 text-white px-4 py-1 rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
-                          >
-                            {loading.update ? (
-                              <>
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                                Saving...
-                              </>
-                            ) : (
-                              <>
-                                <Check size={16} />
-                                Save
-                              </>
-                            )}
-                          </button>
-                          <button
-                            onClick={cancelEdit}
-                            className="border border-gray-300 px-4 py-1 rounded-lg hover:bg-gray-50 flex items-center gap-2"
-                          >
-                            <X size={16} />
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      // VIEW MODE
-                      <>
-                        <div className="flex justify-between items-start">
-                          <div className="flex-1">
-                            <div className="mb-2 p-2 bg-blue-50 rounded-lg border border-blue-200">
-                              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                <div className="text-center">
-                                  <div className="text-lg font-bold text-blue-700">RS: {exam.RS}</div>
-                                </div>
-                                <div className="text-center">
-                                  <div className="text-lg font-bold text-blue-700">CVS: {exam.CVS}</div>
-                                </div>
-                                <div className="text-center">
-                                  <div className="text-lg font-bold text-blue-700">CNS: {exam.CNS}</div>
-                                </div>
-                                <div className="text-center">
-                                  <div className="text-lg font-bold text-blue-700">PA: {exam.PA}</div>
-                                </div>
-                              </div>
-                            </div>
-                            
-                            <div className="text-[11px] text-gray-500 flex gap-1 px-1">
-                              <span>Recorded on:</span>
-                              <span className="">{exam.formatted_date}</span>
-                            </div>
-                          </div>
-                          
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => startEdit(exam, exam.index)}
-                              disabled={loading[`edit-${exam.index}`]}
-                              className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-lg transition-colors"
-                              title="Edit"
-                            >
-                              <Edit2 size={18} />
-                            </button>
-                              <button
-                                onClick={() => handleDelete(exam.index)}
-                                disabled={loading[`delete-${exam.index}`]}
-                                className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded-lg transition-colors"
-                                title="Delete"
-                              >
-                                {loading[`delete-${exam.index}`] ? (
-                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-500"></div>
-                                ) : (
-                                  <Trash2 size={18} />
-                                )}
-                              </button>
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-        )}
-        {/* Access Restricted Modal */}
-        <AccessRestrictedModal
-          isOpen={isAccessModalOpen}
-          onClose={() => setIsAccessModalOpen(false)}
-          title="Access Restricted"
-          message="Accountant and Lab roles do not have permission to delete systemic examination records."
-        />
       </div>
+
+      {/* LIST OF SYSTEMIC EXAMINATIONS */}
+      {systemeticExaminations.length > 0 && (
+        <div className="mt-1 ml-[142px] space-y-1">
+          {systemeticExaminations.map((exam) => (
+            <div key={exam.index}>
+              {editMode === exam.index ? (
+                // EDIT MODE
+                <div className="bg-gray-50 border border-gray-200 rounded p-2 text-xs space-y-2">
+                  <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
+                    <div>
+                      <label className="text-[10px] font-bold text-gray-500 uppercase block mb-0.5">RS</label>
+                      <input
+                        type="text"
+                        value={editForm.RS}
+                        onChange={(e) => handleEditInputChange('RS', e.target.value)}
+                        className="w-full px-1.5 py-0.5 border border-gray-300 rounded text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-gray-500 uppercase block mb-0.5">CVS</label>
+                      <input
+                        type="text"
+                        value={editForm.CVS}
+                        onChange={(e) => handleEditInputChange('CVS', e.target.value)}
+                        className="w-full px-1.5 py-0.5 border border-gray-300 rounded text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-gray-500 uppercase block mb-0.5">CNS</label>
+                      <input
+                        type="text"
+                        value={editForm.CNS}
+                        onChange={(e) => handleEditInputChange('CNS', e.target.value)}
+                        className="w-full px-1.5 py-0.5 border border-gray-300 rounded text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-gray-500 uppercase block mb-0.5">PA</label>
+                      <input
+                        type="text"
+                        value={editForm.PA}
+                        onChange={(e) => handleEditInputChange('PA', e.target.value)}
+                        className="w-full px-1.5 py-0.5 border border-gray-300 rounded text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-gray-500 uppercase block mb-0.5">Date &amp; Time</label>
+                      <input
+                        type="datetime-local"
+                        value={editForm.date_time}
+                        onChange={(e) => handleEditInputChange('date_time', e.target.value)}
+                        className="w-full px-1 py-0.5 border border-gray-300 rounded text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleUpdate(exam.index)}
+                      disabled={loading.update}
+                      className="bg-emerald-600 text-white px-3 py-0.5 rounded text-xs font-semibold hover:bg-emerald-700 flex items-center gap-1"
+                    >
+                      <Check size={12} /> Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancelEdit}
+                      className="border border-gray-300 px-3 py-0.5 rounded text-xs hover:bg-gray-100 flex items-center gap-1"
+                    >
+                      <X size={12} /> Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                // VIEW MODE - Compact pill badge
+                <div className="inline-flex items-center justify-between w-full bg-blue-50/70 border border-blue-200 rounded-md px-2.5 py-1 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-blue-950">
+                    {exam.RS && <span>RS: <span className="text-blue-700">{exam.RS}</span></span>}
+                    {exam.CVS && <span>CVS: <span className="text-blue-700">{exam.CVS}</span></span>}
+                    {exam.CNS && <span>CNS: <span className="text-blue-700">{exam.CNS}</span></span>}
+                    {exam.PA && <span>PA: <span className="text-blue-700">{exam.PA}</span></span>}
+                    <span className="text-[10px] text-gray-500 font-normal">({exam.formatted_date})</span>
+                  </div>
+                  <div className="flex gap-1 ml-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(exam, exam.index)}
+                      disabled={loading[`edit-${exam.index}`]}
+                      className="text-blue-600 hover:text-blue-800 p-0.5 hover:bg-blue-100 rounded transition-colors"
+                      title="Edit"
+                    >
+                      <Edit2 size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(exam.index)}
+                      disabled={loading[`delete-${exam.index}`]}
+                      className="text-red-500 hover:text-red-700 p-0.5 hover:bg-red-50 rounded transition-colors"
+                      title="Delete"
+                    >
+                      {loading[`delete-${exam.index}`] ? (
+                        <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-red-500"></div>
+                      ) : (
+                        <Trash2 size={13} />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Accountant and Lab roles do not have permission to delete systemic examination records."
+      />
     </div>
   );
 }

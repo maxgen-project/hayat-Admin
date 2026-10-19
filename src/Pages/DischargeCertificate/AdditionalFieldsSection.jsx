@@ -1,18 +1,58 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { getStaff } from '../../services/staff.services';
-import { Trash2 } from 'lucide-react';
-import { formatDateTime } from '../../utils/dateUtils';
+import { Plus, Trash2 } from 'lucide-react';
+import { parseDate } from '../../utils/dateUtils';
 
-const AdditionalFieldsSection = ({ 
-  formData, 
-  setFormData, 
-  nextVisitInput, 
-  setNextVisitInput, 
-  handleAddNextVisit, 
-  handleRemoveItem 
+const formatNextVisitDate = (datetimeStr) => {
+  if (!datetimeStr) return "";
+  let cleanStr = datetimeStr.trim();
+  if (cleanStr.includes('|')) {
+    cleanStr = cleanStr.split('|')[1].trim();
+  }
+
+  const d = parseDate(cleanStr);
+  if (d && !isNaN(d.getTime())) {
+    const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const dayName = days[d.getDay()];
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+
+    const hasTime = cleanStr.includes(':') || /am|pm/i.test(cleanStr) || /t\d{2}/i.test(cleanStr);
+    if (hasTime) {
+      let hours = d.getHours();
+      const minutes = String(d.getMinutes()).padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12;
+      const hh = String(hours).padStart(2, "0");
+      return `${dd}/${mm}/${yyyy}, ${dayName} (${hh}:${minutes} ${ampm})`;
+    }
+    return `${dd}/${mm}/${yyyy}, ${dayName}`;
+  }
+
+  return cleanStr;
+};
+
+const isSundayVisit = (visitStr) => {
+  if (!visitStr) return false;
+  if (/sunday/i.test(visitStr)) return true;
+  let datePart = visitStr;
+  if (visitStr.includes('|')) datePart = visitStr.split('|')[1].trim();
+  const d = new Date(datePart);
+  if (!isNaN(d.getTime())) return d.getDay() === 0;
+  return false;
+};
+
+const AdditionalFieldsSection = ({
+  formData,
+  setFormData,
+  nextVisitInput,
+  setNextVisitInput,
+  handleAddNextVisit,
+  handleRemoveItem
 }) => {
   const [staff, setStaff] = useState([]);
-  
+
   // Suggestions state
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
@@ -22,35 +62,6 @@ const AdditionalFieldsSection = ({
 
   const timeUnits = ["hours", "days", "weeks", "months", "years"];
 
-  // Reset active index when suggestions change
-  useEffect(() => {
-    setActiveSuggestionIndex(-1);
-  }, [suggestions]);
-
-  // Handle keyboard navigation
-  const handleKeyDown = (e) => {
-    if (!showSuggestions) return;
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setActiveSuggestionIndex(prev => 
-        prev < suggestions.length - 1 ? prev + 1 : prev
-      );
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActiveSuggestionIndex(prev => prev > 0 ? prev - 1 : -1);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (activeSuggestionIndex >= 0 && activeSuggestionIndex < suggestions.length) {
-        selectSuggestion(suggestions[activeSuggestionIndex]);
-      } else {
-        handleAddNextVisit();
-      }
-    } else if (e.key === 'Escape') {
-      setShowSuggestions(false);
-    }
-  };
-
   useEffect(() => {
     fetchStaffList();
   }, []);
@@ -58,7 +69,7 @@ const AdditionalFieldsSection = ({
   const fetchStaffList = async () => {
     try {
       const response = await getStaff();
-      setStaff(response);
+      setStaff(response || []);
     } catch (error) {
       console.error('Error fetching staff list:', error);
     }
@@ -68,14 +79,25 @@ const AdditionalFieldsSection = ({
     const now = new Date();
     const futureDate = new Date(now);
     const num = parseInt(value);
-    
-    switch(unit.toLowerCase()) {
-      case 'hours': futureDate.setHours(now.getHours() + num); break;
-      case 'days': futureDate.setDate(now.getDate() + num); break;
-      case 'weeks': futureDate.setDate(now.getDate() + (num * 7)); break;
-      case 'months': futureDate.setMonth(now.getMonth() + num); break;
-      case 'years': futureDate.setFullYear(now.getFullYear() + num); break;
-      default: break;
+
+    switch (unit.toLowerCase()) {
+      case 'hours':
+        futureDate.setHours(now.getHours() + num);
+        break;
+      case 'days':
+        futureDate.setDate(now.getDate() + num);
+        break;
+      case 'weeks':
+        futureDate.setDate(now.getDate() + num * 7);
+        break;
+      case 'months':
+        futureDate.setMonth(now.getMonth() + num);
+        break;
+      case 'years':
+        futureDate.setFullYear(now.getFullYear() + num);
+        break;
+      default:
+        break;
     }
     return futureDate;
   };
@@ -84,25 +106,12 @@ const AdditionalFieldsSection = ({
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
-    const hours = String(date.getHours()).padStart(2, "0");
+    let hours = date.getHours();
     const minutes = String(date.getMinutes()).padStart(2, "0");
-    return `${year}-${month}-${day} ${hours}:${minutes}`;
-  };
-
-  const formatDateTimeForDisplay = (datetime) => {
-    if (!datetime) return "";
-    try {
-      let date;
-      if (datetime.includes("|")) {
-        date = new Date(datetime.split(' | ')[1]);
-      } else {
-        date = new Date(datetime);
-      }
-
-      return formatDateTime(date);
-    } catch (error) {
-      return datetime;
-    }
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12 || 12;
+    const hh = String(hours).padStart(2, '0');
+    return `${year}-${month}-${day} ${hh}:${minutes} ${ampm}`;
   };
 
   const handleInputChange = (value) => {
@@ -110,30 +119,99 @@ const AdditionalFieldsSection = ({
 
     const numericValue = parseInt(value);
     if (value && !isNaN(numericValue) && numericValue > 0) {
-      const newSuggestions = timeUnits.map(unit => {
+      const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const newSuggestions = timeUnits.map((unit) => {
         const calculatedDate = calculateFutureDate(numericValue, unit);
+        const dayName = daysOfWeek[calculatedDate.getDay()];
+        const dd = String(calculatedDate.getDate()).padStart(2, "0");
+        const mm = String(calculatedDate.getMonth() + 1).padStart(2, "0");
+        const yyyy = calculatedDate.getFullYear();
+        let hours = calculatedDate.getHours();
+        const minutes = String(calculatedDate.getMinutes()).padStart(2, "0");
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        const hh = String(hours).padStart(2, '0');
+        const timeStr = unit.toLowerCase() === 'hours' ? ` (${hh}:${minutes} ${ampm})` : '';
         return {
           text: `${numericValue} ${unit}`,
+          unit,
+          value: numericValue,
+          dayName,
+          dateFormatted: `${dd}/${mm}/${yyyy}${timeStr}`,
           date: formatDateForStorage(calculatedDate)
         };
       });
       setSuggestions(newSuggestions);
       setShowSuggestions(true);
+      setActiveSuggestionIndex(0);
     } else {
+      setShowSuggestions(false);
+      setActiveSuggestionIndex(-1);
+    }
+  };
+
+  // Directly add suggestion to list
+  const selectSuggestion = (suggestion) => {
+    const valueToAdd = `${suggestion.text} | ${suggestion.date}`;
+    handleAddNextVisit(valueToAdd);
+    setNextVisitInput('');
+    setShowSuggestions(false);
+    setActiveSuggestionIndex(-1);
+  };
+
+  // Keyboard navigation
+  const handleKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (showSuggestions && suggestions.length > 0) {
+        setActiveSuggestionIndex(prev => (prev < suggestions.length - 1 ? prev + 1 : 0));
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (showSuggestions && suggestions.length > 0) {
+        setActiveSuggestionIndex(prev => (prev > 0 ? prev - 1 : suggestions.length - 1));
+      }
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (showSuggestions && activeSuggestionIndex >= 0 && activeSuggestionIndex < suggestions.length) {
+        selectSuggestion(suggestions[activeSuggestionIndex]);
+      } else if (showSuggestions && suggestions.length > 0) {
+        selectSuggestion(suggestions[0]);
+      } else if (nextVisitInput && nextVisitInput.trim()) {
+        const num = parseInt(nextVisitInput);
+        if (!isNaN(num) && num > 0) {
+          const fDate = calculateFutureDate(num, 'days');
+          selectSuggestion({
+            text: `${num} days`,
+            date: formatDateForStorage(fDate)
+          });
+        } else {
+          handleAddNextVisit(nextVisitInput.trim());
+          setNextVisitInput('');
+        }
+      }
+      return;
+    }
+
+    if (e.key === 'Escape') {
       setShowSuggestions(false);
     }
   };
 
-  const selectSuggestion = (suggestion) => {
-    // Store in a way that matches OPD logic (text | date)
-    setNextVisitInput(`${suggestion.text} | ${suggestion.date}`);
-    setShowSuggestions(false);
-  };
-
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (suggestionsRef.current && !suggestionsRef.current.contains(e.target) && 
-          inputRef.current && !inputRef.current.contains(e.target)) {
+      if (
+        suggestionsRef.current &&
+        !suggestionsRef.current.contains(e.target) &&
+        inputRef.current &&
+        !inputRef.current.contains(e.target)
+      ) {
         setShowSuggestions(false);
       }
     };
@@ -142,125 +220,175 @@ const AdditionalFieldsSection = ({
   }, []);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-1.5 pb-0.5">
       {/* Row Layout for Next Visit */}
-      <div className="flex items-start gap-4">
-        <label className="text-base font-bold text-gray-900 whitespace-nowrap pt-2 w-[150px] flex-shrink-0">
-          Next Visit
-        </label>
-        
-        <div className="flex-1 flex flex-col md:flex-row gap-3 items-start w-full">
-          <div className="relative w-full md:w-4/5" ref={suggestionsRef}>
-            <input
-              ref={inputRef}
-              type="text"
-              value={nextVisitInput.split(' | ')[0]} // Show only the text part in input
-              onChange={(e) => handleInputChange(e.target.value)}
-              onFocus={() => {
-                const numericValue = parseInt(nextVisitInput);
-                if (nextVisitInput && !isNaN(numericValue) && numericValue > 0) {
-                  handleInputChange(nextVisitInput);
+      <div>
+        <div className="flex items-center gap-3">
+          <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Next Visit</h4>
+
+          <div className="flex-1 flex gap-2 items-center">
+            <div className="relative flex-1" ref={suggestionsRef}>
+              <input
+                ref={inputRef}
+                type="text"
+                value={nextVisitInput.split(' | ')[0]}
+                onChange={(e) => handleInputChange(e.target.value)}
+                onFocus={() => {
+                  const numericValue = parseInt(nextVisitInput);
+                  if (nextVisitInput && !isNaN(numericValue) && numericValue > 0) {
+                    handleInputChange(nextVisitInput);
+                  }
+                }}
+                onKeyDown={handleKeyDown}
+                className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors bg-white"
+                placeholder="Enter number (e.g., 6) or text"
+              />
+
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute z-30 w-full min-w-[280px] left-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
+                  {suggestions.map((suggestion, index) => (
+                    <div
+                      key={index}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        selectSuggestion(suggestion);
+                      }}
+                      onMouseEnter={() => setActiveSuggestionIndex(index)}
+                      className={`px-2.5 py-1.5 cursor-pointer flex items-center justify-start gap-2.5 border-b border-gray-100 last:border-b-0 transition-colors ${
+                        index === activeSuggestionIndex ? 'bg-blue-100' : 'hover:bg-blue-50'
+                      }`}
+                    >
+                      <div className="font-semibold text-gray-800 text-[11px]">{suggestion.text}</div>
+                      <div className="flex items-center gap-1.5 text-[11px]">
+                        <span className="text-gray-500 font-normal">{suggestion.dateFormatted}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            suggestion.dayName === 'Sunday'
+                              ? 'bg-red-100 text-red-700 border border-red-200'
+                              : 'bg-blue-100 text-blue-800 border border-blue-200'
+                          }`}
+                        >
+                          {suggestion.dayName}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (showSuggestions && activeSuggestionIndex >= 0 && activeSuggestionIndex < suggestions.length) {
+                  selectSuggestion(suggestions[activeSuggestionIndex]);
+                } else if (suggestions.length > 0) {
+                  selectSuggestion(suggestions[0]);
+                } else if (nextVisitInput.trim()) {
+                  const num = parseInt(nextVisitInput);
+                  if (!isNaN(num) && num > 0) {
+                    const fDate = calculateFutureDate(num, 'days');
+                    selectSuggestion({
+                      text: `${num} days`,
+                      date: formatDateForStorage(fDate)
+                    });
+                  } else {
+                    handleAddNextVisit(nextVisitInput.trim());
+                    setNextVisitInput('');
+                  }
                 }
               }}
-              onKeyDown={handleKeyDown}
-              className="border rounded-lg px-4 py-2 w-full text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-              placeholder="Enter number (e.g., 5)"
-            />
-            
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute z-50 w-full min-w-[600px] md:min-w-[750px] lg:min-w-[850px] max-w-[95vw] left-0 mt-1 bg-white border rounded-lg shadow-2xl max-h-60 overflow-auto">
-                {suggestions.map((suggestion, index) => (
-                  <div
-                    key={index}
-                    onClick={() => selectSuggestion(suggestion)}
-                    className={`px-4 py-3 hover:bg-blue-50 cursor-pointer border-b last:border-b-0 text-sm font-medium text-gray-700 ${
-                      index === activeSuggestionIndex ? 'bg-blue-100' : ''
-                    }`}
-                  >
-                    {suggestion.text}
-                  </div>
-                ))}
-              </div>
-            )}
+              style={{ backgroundColor: "rgb(1, 65, 162)" }}
+              className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              title="Add Next Visit"
+            >
+              <Plus size={16} />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handleAddNextVisit}
-            className="bg-blue-600 text-white rounded-lg px-6 py-2 text-sm font-bold hover:bg-blue-700 transition-colors w-full md:w-1/5 min-h-[42px]"
-          >
-            Add
-          </button>
         </div>
-      </div>
 
-      {/* List of Visits Below the Input Row */}
-      <div className="pl-[150px] space-y-2">
-        {formData.next_visit?.map((visit, index) => {
-          const parts = visit.split(' | ');
-          const visitText = parts[0];
-          const dateText = parts[1];
+        {/* List of Visits Below the Input Row */}
+        {formData.next_visit && formData.next_visit.length > 0 && (
+          <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
+            {formData.next_visit.map((visit, index) => {
+              const parts = visit.split(' | ');
+              const visitText = parts[0];
+              const dateText = parts[1] || '';
+              const formattedDateWithDay = formatNextVisitDate(dateText || visitText);
+              const isSunday = isSundayVisit(dateText || visitText);
 
-          return (
-            <div key={index} className="flex justify-between items-center bg-gray-50 px-4 py-2 rounded-lg border border-gray-100 group">
-              <div className="flex items-center gap-3">
-                <span className="font-bold text-gray-900 text-sm">{visitText}</span>
-                {dateText && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded uppercase">
-                      Scheduled for:
+              return (
+                <div
+                  key={index}
+                  className={`inline-flex items-center gap-1.5 border rounded-md px-2 py-0.5 shadow-2xs ${
+                    isSunday ? 'bg-red-100 border-red-200' : 'bg-blue-100 border-gray-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 leading-tight">
+                    <span className={`text-[11px] font-bold uppercase ${isSunday ? 'text-red-950' : 'text-blue-950'}`}>
+                      {visitText}
                     </span>
-                    <span className="text-sm text-gray-600">
-                      {formatDateTimeForDisplay(dateText)}
-                    </span>
+                    {dateText && formattedDateWithDay && (
+                      <span className={`text-[10px] font-bold ${isSunday ? 'text-red-800' : 'text-blue-800'}`}>
+                        ({formattedDateWithDay})
+                      </span>
+                    )}
                   </div>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => handleRemoveItem('next_visit', index)}
-                className="text-red-500 hover:text-red-700 p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
-          );
-        })}
+
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveItem('next_visit', index)}
+                    className={`rounded p-0.5 transition-colors ml-1 shrink-0 ${
+                      isSunday
+                        ? 'text-red-700 hover:text-red-900 hover:bg-red-200/80'
+                        : 'text-red-600 hover:text-red-800 hover:bg-red-200/80'
+                    }`}
+                    title="Remove next visit"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* DD Note Row */}
-      <div className="flex items-start gap-4">
-        <label className="text-base font-bold text-gray-900 whitespace-nowrap pt-2 w-[150px] flex-shrink-0">
-          DD Note
-        </label>
-        <textarea
-          value={formData.dd_note || ''}
-          onChange={(e) => setFormData(prev => ({ ...prev, dd_note: e.target.value }))}
-          rows="1"
-          className="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm resize-none"
-          placeholder="Enter DD notes here..."
-        />
+      <div className="flex items-center gap-3">
+        <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">DD Note</h4>
+        <div className="flex-1">
+          <textarea
+            value={formData.dd_note || ''}
+            onChange={(e) => setFormData((prev) => ({ ...prev, dd_note: e.target.value }))}
+            rows="1"
+            className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors resize-none bg-white"
+            placeholder="Enter DD notes here..."
+          />
+        </div>
       </div>
 
       {/* Staff Member Row */}
-      <div className="flex items-center gap-4">
-        <label className="text-base font-bold text-gray-900 whitespace-nowrap w-[150px] flex-shrink-0">
-          Staff Member
-        </label>
-        <select
-          name="staff_data"
-          value={formData.staff_data || ''}
-          onChange={(e) => setFormData(prev => ({ ...prev, staff_data: e.target.value }))}
-          required
-          className="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
-        >
-          <option value="">Select Staff Member</option>
-          {staff.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.staff_name}
-            </option>
-          ))}
-        </select>
+      <div className="flex items-center gap-3">
+        <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Staff Member</h4>
+        <div className="flex-1">
+          <select
+            value={formData.staff_data || ''}
+            onChange={(e) => {
+              const staffId = parseInt(e.target.value);
+              const selected = staff.find((s) => s.id === staffId);
+              setFormData((prev) => ({ ...prev, staff_data: selected?.id || null }));
+            }}
+            className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors bg-white"
+          >
+            <option value="">Select Staff Member</option>
+            {staff.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.staff_name || member.name} {member.department ? `(${member.department})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     </div>
   );

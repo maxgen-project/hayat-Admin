@@ -1,11 +1,48 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trash2, X, ArrowLeft, Calendar, CreditCard, RotateCcw } from "lucide-react";
+import { Trash2, X, ArrowLeft, Calendar, CreditCard, RotateCcw, Clock } from "lucide-react";
 import { getExpenses, createExpenses, deleteExpenses } from "../services/certificates.services";
 import AccessRestrictedModal from "../components/AccessRestrictedModal";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
+
+const formatExpenseDateTime = (item) => {
+  let dateStr = "";
+  let timeStr = "";
+
+  if (item?.date && typeof item.date === "string") {
+    const parts = item.date.trim().split(/\s+/);
+    if (parts.length >= 3) {
+      dateStr = parts[0];
+      timeStr = parts.slice(1).join(" ");
+    } else if (parts.length >= 1 && parts[0]) {
+      dateStr = parts[0];
+    }
+  }
+
+  const fallbackSource = item?.createdAt || item?.created_at || item?.date_time;
+  if (fallbackSource && (!dateStr || !timeStr)) {
+    const d = new Date(fallbackSource);
+    if (!isNaN(d.getTime())) {
+      if (!dateStr) {
+        dateStr = d.toLocaleDateString("en-GB");
+      }
+      if (!timeStr) {
+        timeStr = d.toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        });
+      }
+    }
+  }
+
+  return {
+    date: dateStr || "-",
+    time: timeStr || "",
+  };
+};
 
 const getCurrentMonthRange = () => {
   const now = new Date();
@@ -152,13 +189,16 @@ export default function Expenses() {
   const filteredExpenses = useMemo(() => {
     return expenses.filter((expenseItem) => {
       const searchText = search.toLowerCase();
+      const { date, time } = formatExpenseDateTime(expenseItem);
       return (
         expenseItem?.details?.toLowerCase().includes(searchText) ||
         expenseItem?.byHand?.toLowerCase().includes(searchText) ||
         expenseItem?.category?.toLowerCase().includes(searchText) ||
         expenseItem?.type?.toLowerCase().includes(searchText) ||
         expenseItem?.notes?.toLowerCase().includes(searchText) ||
-        expenseItem?.date?.toLowerCase().includes(searchText)
+        expenseItem?.date?.toLowerCase().includes(searchText) ||
+        date?.toLowerCase().includes(searchText) ||
+        time?.toLowerCase().includes(searchText)
       );
     });
   }, [expenses, search]);
@@ -455,13 +495,13 @@ export default function Expenses() {
             <table className="min-w-full">
               <thead>
                 <tr className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b border-gray-200">
-                  <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Date</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">By Hand</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Details</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Price</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Type</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Category</th>
                   <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Notes</th>
+                  <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Date & Time</th>
                   {isSuperAdmin && (
                     <th className="px-3 py-3 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Action</th>
                   )}
@@ -484,54 +524,65 @@ export default function Expenses() {
                     </td>
                   </tr>
                 ) : (
-                  filteredExpenses.map((expenseItem) => (
-                    <tr key={extractId(expenseItem)} className="hover:bg-purple-50 transition-colors">
-                      <td className="px-3 py-3 text-xs text-gray-700 font-medium whitespace-nowrap">
-                        {expenseItem.date || (expenseItem.createdAt ? new Date(expenseItem.createdAt).toLocaleDateString("en-GB") : "-")}
-                      </td>
-                      <td className="px-3 py-3 text-xs text-gray-800 font-medium">{expenseItem.byHand || "-"}</td>
-                      <td className="px-3 py-3 text-xs text-gray-600">{expenseItem.details || "-"}</td>
-                      <td className="px-3 py-3 text-xs text-gray-600 font-medium">
-                        {expenseItem.type === "CASH_OUT" ? (
-                          <span className="inline-flex items-center gap-1 px-2 text-xs font-medium text-red-800">
-                            -{expenseItem.price?.toLocaleString() || "0"}
-                          </span>
-                        ) : expenseItem.type === "CASH_IN" ? (
-                          <span className="inline-flex items-center gap-1 px-2 text-xs font-medium text-green-800">
-                            +{expenseItem.price?.toLocaleString() || "0"}
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-xs text-gray-600">
-                        {expenseItem.type === "CASH_OUT" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                            CASH OUT
-                          </span>
-                        ) : expenseItem.type === "CASH_IN" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                            CASH IN
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-xs text-gray-600">{expenseItem.category || "-"}</td>
-                      <td className="px-3 py-3 text-xs text-gray-600 max-w-xs truncate">{expenseItem.notes || "-"}</td>
-                      {isSuperAdmin && (
-                        <td className="px-3 py-3">
-                          <button
-                            onClick={() => handleDelete(extractId(expenseItem))}
-                            className="bg-red-600 hover:bg-red-700 text-white p-1.5 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md"
-                            title="Delete"
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                  filteredExpenses.map((expenseItem) => {
+                    const { date, time } = formatExpenseDateTime(expenseItem);
+                    return (
+                      <tr key={extractId(expenseItem)} className="hover:bg-purple-50 transition-colors">
+                        <td className="px-3 py-3 text-xs text-gray-800 font-medium">{expenseItem.byHand || "-"}</td>
+                        <td className="px-3 py-3 text-xs text-gray-600">{expenseItem.details || "-"}</td>
+                        <td className="px-3 py-3 text-xs text-gray-600 font-medium">
+                          {expenseItem.type === "CASH_OUT" ? (
+                            <span className="inline-flex items-center gap-1 px-2 text-xs font-medium text-red-800">
+                              -{expenseItem.price?.toLocaleString() || "0"}
+                            </span>
+                          ) : expenseItem.type === "CASH_IN" ? (
+                            <span className="inline-flex items-center gap-1 px-2 text-xs font-medium text-green-800">
+                              +{expenseItem.price?.toLocaleString() || "0"}
+                            </span>
+                          ) : (
+                            "-"
+                          )}
                         </td>
-                      )}
-                    </tr>
-                  ))
+                        <td className="px-3 py-3 text-xs text-gray-600">
+                          {expenseItem.type === "CASH_OUT" ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                              CASH OUT
+                            </span>
+                          ) : expenseItem.type === "CASH_IN" ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                              CASH IN
+                            </span>
+                          ) : (
+                            "-"
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-gray-600">{expenseItem.category || "-"}</td>
+                        <td className="px-3 py-3 text-xs text-gray-600 max-w-xs truncate">{expenseItem.notes || "-"}</td>
+                        <td className="px-3 py-3 text-xs whitespace-nowrap">
+                          <div className="flex flex-col">
+                            <span className="font-semibold text-gray-800">{date}</span>
+                            {time && (
+                              <span className="text-[11px] text-gray-500 font-medium flex items-center gap-1 mt-0.5">
+                                <Clock size={11} className="text-indigo-500 shrink-0" />
+                                <span>{time}</span>
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        {isSuperAdmin && (
+                          <td className="px-3 py-3">
+                            <button
+                              onClick={() => handleDelete(extractId(expenseItem))}
+                              className="bg-red-600 hover:bg-red-700 text-white p-1.5 rounded-lg shadow-sm transition-all duration-200 hover:shadow-md"
+                              title="Delete"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

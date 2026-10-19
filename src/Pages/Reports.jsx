@@ -515,11 +515,14 @@ const formatNextVisit = (nextVisitStr, dischargeDateStr) => {
 let dischargePDFHtml = (d) => {
   const diagnosisStr = (d.diagnosis || []).map(x => x.diagnosis_name || x.name).join(", ").toUpperCase();
   const clinicalNotesStr = (d.clinical_notes || []).map(x => x.opinion_name || x.name).join(", ").toUpperCase();
-  const treatmentGivenStr = (d.treatment_chart || [])
-    .map(t => t.medicine_data?.medicine_name || t.medicine_name)
-    .filter(Boolean)
-    .join(", ")
-    .toUpperCase();
+  const treatmentGivenStr = [
+    ...new Set(
+      (d.treatment_chart || [])
+        .map(t => (typeof t.medicine_data === 'object' ? t.medicine_data?.medicine_name : null) || t.medicine_name || (typeof t.medicine_data === 'string' ? t.medicine_data : ''))
+        .filter(Boolean)
+        .map(m => String(m).trim().toUpperCase())
+    )
+  ].filter(Boolean).join(", ");
 
   const conditionStr = d.discharge_condition
     ? Object.entries(d.discharge_condition)

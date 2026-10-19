@@ -1,4 +1,5 @@
 // src/utils/dischargePrint.js
+import { parseDate } from './dateUtils';
 
 const PRINT_STYLES = `
   @page { 
@@ -98,18 +99,21 @@ const PRINT_STYLES = `
 
 const onlyDate = (dateStr) => {
   if (!dateStr) return "N/A";
-  const d = new Date(dateStr);
+  const d = parseDate(dateStr);
+  if (!d || isNaN(d.getTime())) return String(dateStr);
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 };
 
 const onlyTime = (dateStr) => {
   if (!dateStr) return "N/A";
-  return new Date(dateStr).toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true
-  });
+  const d = parseDate(dateStr);
+  if (!d || isNaN(d.getTime())) return "N/A";
+  let hours = d.getHours();
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12 || 12;
+  const hh = String(hours).padStart(2, '0');
+  return `${hh}:${minutes} ${ampm}`;
 };
 
 const formatDosage = (dosage) => {
@@ -121,17 +125,23 @@ const formatDosage = (dosage) => {
   return dosage;
 };
 
-const formatNextVisit = (nextVisitStr, dischargeDateStr) => {
-  if (!nextVisitStr) return null;
-  const nvDate = new Date(nextVisitStr);
-  if (isNaN(nvDate.getTime())) return nextVisitStr; // fallback if it's plain text
+const formatSingleNextVisit = (str, dischargeDateStr) => {
+  if (!str) return '';
+  let cleanStr = str.trim();
+  let prefix = '';
+  if (cleanStr.includes('|')) {
+    const parts = cleanStr.split('|');
+    prefix = parts[0].trim();
+    cleanStr = parts[1].trim();
+  }
+  const nvDate = parseDate(cleanStr);
+  if (!nvDate || isNaN(nvDate.getTime())) return str;
   
   const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const dayName = daysOfWeek[nvDate.getDay()];
   const formattedDate = `${String(nvDate.getDate()).padStart(2, '0')}/${String(nvDate.getMonth() + 1).padStart(2, '0')}/${nvDate.getFullYear()}, ${dayName}`;
   
-  const baseDate = dischargeDateStr ? new Date(dischargeDateStr) : new Date();
-  // Strip time for accurate day difference
+  const baseDate = dischargeDateStr ? (parseDate(dischargeDateStr) || new Date()) : new Date();
   baseDate.setHours(0, 0, 0, 0);
   const targetDate = new Date(nvDate);
   targetDate.setHours(0, 0, 0, 0);
@@ -139,18 +149,33 @@ const formatNextVisit = (nextVisitStr, dischargeDateStr) => {
   const diffTime = targetDate.getTime() - baseDate.getTime();
   const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
   
+  let result = formattedDate;
   if (diffDays > 0) {
-    return `${formattedDate} (After ${diffDays} Days)`;
+    result = `${formattedDate} (After ${diffDays} Days)`;
   } else if (diffDays === 0) {
-    return `${formattedDate} (Today)`;
+    result = `${formattedDate} (Today)`;
   }
-  return formattedDate;
+  return prefix ? `${prefix} - ${result}` : result;
+};
+
+const formatNextVisit = (nextVisitStr, dischargeDateStr) => {
+  if (!nextVisitStr) return null;
+  const lines = String(nextVisitStr).split('\n').filter(Boolean);
+  if (lines.length === 0) return null;
+  return lines.map(line => formatSingleNextVisit(line, dischargeDateStr)).join(', ');
 };
 
 const generatePrintContent = (d) => {
   const diagnosisStr = (d.diagnosis || []).map(x => x.diagnosis_name || x.name).join(", ").toUpperCase();
   const clinicalNotesStr = (d.clinical_notes || []).map(x => x.opinion_name || x.name).join(", ").toUpperCase();
-  const treatmentGivenStr = (d.treatment_chart || []).map(t => t.medicine_data?.medicine_name || t.medicine_name).filter(Boolean).join(", ").toUpperCase();
+  const treatmentGivenStr = [
+    ...new Set(
+      (d.treatment_chart || [])
+        .map(t => (typeof t.medicine_data === 'object' ? t.medicine_data?.medicine_name : null) || t.medicine_name || (typeof t.medicine_data === 'string' ? t.medicine_data : ''))
+        .filter(Boolean)
+        .map(m => String(m).trim().toUpperCase())
+    )
+  ].filter(Boolean).join(", ");
   
   const conditionStr = d.discharge_condition 
     ? Object.entries(d.discharge_condition)

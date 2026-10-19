@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { getDischarge, updateDischarge } from "../../services/certificates.services";
 import { handleDischargePrint } from "../../utils/dischargePrint";
 import AccessRestrictedModal from "../../components/AccessRestrictedModal";
+import { format12Hour } from "./DateTime12Picker";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
@@ -133,7 +134,7 @@ export default function DischargeIpd() {
                         )
                        }
                     </td>
-                    <td className="px-4 py-4 text-xs font-medium">{item.datetime_admission}</td>
+                    <td className="px-4 py-4 text-xs font-medium">{format12Hour(item.datetime_admission)}</td>
                     <td className="px-4 py-4 flex gap-2">
                       <button onClick={() => navigate(`/discharge-ipd/view/${extractId(item)}`)} className="bg-blue-600 text-white p-2 rounded-lg flex items-center gap-1">
                         <Eye size={14} />

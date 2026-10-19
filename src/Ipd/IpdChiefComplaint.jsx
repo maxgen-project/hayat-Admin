@@ -53,28 +53,68 @@ export default function IpdComplaintUpdate({id}) {
     { value: "years", label: "Years", singular: "year" }
   ];
 
+  const complaintListRef = useRef(complaintList);
   useEffect(() => {
-    const loadAll = async () => {
-      const masterList = await fetchComplaint();
-      await fetchIpd(masterList);
-    };
-    loadAll();
-  }, [id]);
+    complaintListRef.current = complaintList;
+  }, [complaintList]);
 
-  // Parse existing duration string to number and unit
+  const getCachedComplaints = () => {
+    try {
+      const raw = localStorage.getItem("chief_complaints") || localStorage.getItem("chief_complaints_cache");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return [];
+  };
+
   useEffect(() => {
-    if (ipd.daily_chief_complaints.length > 0) {
-      const parsedComplaints = ipd.daily_chief_complaints.map(item => {
-        const { number, unit } = parseDuration(item.duration);
-        return {
-          ...item,
-          durationNumber: number,
-          durationUnit: unit
-        };
-      });
-      setIpd(prev => ({ ...prev, daily_chief_complaints: parsedComplaints }));
-    }
-  }, [ipd.daily_chief_complaints.length]);
+    let isMounted = true;
+
+    const loadAll = async () => {
+      // 1. Immediately hydrate master list from local cache
+      const cached = getCachedComplaints();
+      if (cached.length > 0) {
+        setComplaintList(cached);
+        complaintListRef.current = cached;
+      }
+
+      // 2. Fetch master complaints & IPD in parallel
+      const [masterList] = await Promise.all([
+        fetchComplaint(),
+        fetchIpd(cached)
+      ]);
+
+      // 3. Re-resolve complaints once master list is available
+      if (isMounted && Array.isArray(masterList) && masterList.length > 0) {
+        setComplaintList(masterList);
+        complaintListRef.current = masterList;
+
+        setIpd((prev) => {
+          if (!prev?.daily_chief_complaints?.length) return prev;
+          let hasChanges = false;
+          const updated = prev.daily_chief_complaints.map((item) => {
+            if (!item.complaint_name || item.complaint_name === "-") {
+              const found = masterList.find((c) => String(c.id) === String(item.complaint_id));
+              if (found) {
+                hasChanges = true;
+                return { ...item, complaint_name: found.name };
+              }
+            }
+            return item;
+          });
+          return hasChanges ? { ...prev, daily_chief_complaints: updated } : prev;
+        });
+      }
+    };
+
+    loadAll();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
 
   // Parse duration string into number and unit
   const parseDuration = (duration) => {
@@ -185,7 +225,7 @@ export default function IpdComplaintUpdate({id}) {
   };
 
   // 🔹 FETCH IPD
-  const fetchIpd = async (currentMasterList = complaintList) => {
+  const fetchIpd = async (currentMasterList) => {
     try {
       const res = await getIpdById(id);
       
@@ -194,24 +234,32 @@ export default function IpdComplaintUpdate({id}) {
       if (res && res.data) {
         ipdData = Array.isArray(res.data) ? res.data[0] : res.data;
       }
+
+      const activeMasterList = (Array.isArray(currentMasterList) && currentMasterList.length > 0)
+        ? currentMasterList
+        : (complaintListRef.current?.length > 0
+            ? complaintListRef.current
+            : getCachedComplaints());
       
       // Transform the data
       const transformedComplaints = (ipdData?.daily_chief_complaints || []).map((item, index) => {
-        const cId = item.complaints_data?.id || item.complaints_data || item.complaint_data;
+        const cId = item.complaints_data?.id ?? item.complaints_data ?? item.complaint_data ?? item.id;
         
         // Resolve name if missing
-        let cName = item.complaints_data?.name || item.complaint_name;
+        let cName = item.complaints_data?.name || item.complaint_name || item.name;
         if (!cName || cName === "-") {
-          const list = Array.isArray(currentMasterList) ? currentMasterList : [];
+          const list = Array.isArray(activeMasterList) ? activeMasterList : [];
           const found = list.find(c => String(c.id) === String(cId));
           cName = found ? found.name : "-";
         }
 
+        const { number, unit } = parseDuration(item.duration);
+
         return {
           index: index, 
           duration: item.duration,
-          durationNumber: "",
-          durationUnit: "",
+          durationNumber: number || "",
+          durationUnit: unit || "",
           complaint_id: cId,
           complaint_name: cName,
           status: item.status
@@ -222,12 +270,13 @@ export default function IpdComplaintUpdate({id}) {
         ...ipdData,
         daily_chief_complaints: transformedComplaints,
       });
+      return transformedComplaints;
     } catch (error) {
       console.error("Error fetching IPD:", error);
     }
   };
 
-  // 🔹 FETCH MASTER PAST HISTORY
+  // 🔹 FETCH MASTER COMPLAINTS
   const fetchComplaint = async () => {
     try {
       const res = await complaint();
@@ -242,11 +291,15 @@ export default function IpdComplaintUpdate({id}) {
       }
 
       setComplaintList(data);
+      complaintListRef.current = data;
+      try {
+        localStorage.setItem("chief_complaints", JSON.stringify(data));
+        localStorage.setItem("chief_complaints_cache", JSON.stringify(data));
+      } catch (e) {}
       return data;
     } catch (error) {
       console.error("Error fetching complaint:", error);
-      setComplaintList([]);
-      return [];
+      return complaintListRef.current || [];
     }
   };
 
@@ -347,7 +400,7 @@ export default function IpdComplaintUpdate({id}) {
   const handleStatusKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      addButtonRef.current?.focus();
+      handleAdd();
     }
   };
 
@@ -379,7 +432,8 @@ export default function IpdComplaintUpdate({id}) {
 
   const handleAdd = async () => {
     if (!form.complaint_name.trim()) {
-      alert("Please fill duration and complaint");
+      alert("Please fill complaint name");
+      complaintInputRef.current?.focus();
       return;
     }
 
@@ -391,9 +445,9 @@ export default function IpdComplaintUpdate({id}) {
 
       // 2️⃣ build new entry (ID ONLY ✅)
       const newEntry = {
-        duration: form.duration,
+        duration: form.duration || (form.durationNumber ? `${form.durationNumber} ${form.durationUnit || 'days'}` : ""),
         complaint_data: result.id,
-        status:form.status
+        status: form.status
       };
 
       // 3️⃣ rebuild full array in backend format
@@ -424,7 +478,7 @@ export default function IpdComplaintUpdate({id}) {
       
       setTimeout(() => {
         complaintInputRef.current?.focus();
-      }, 100);
+      }, 50);
     } catch (error) {
       console.error("Error adding complaint:", error);
       alert("Failed to add complaint");
@@ -528,164 +582,141 @@ export default function IpdComplaintUpdate({id}) {
   };
 
   return (
-    <div className="w-full">
-      {/* INLINE HEADER + ADD SECTION */}
-      <div className="mb-4">
-        <div className="flex items-start gap-4">
-          {/* Title - inline */}
-          <h2 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-1 min-w-[140px]">Chief Complaints</h2>
-
-          {/* Input fields row */}
-          <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-3">
-            {/* Complaint Input with Dropdown */}
-            <div className="relative">
-              <input
-                ref={complaintInputRef}
-                placeholder="Complaint name"
-                value={form.complaint_name}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                onKeyDown={handleComplaintKeyDown}
-                onFocus={() => form.complaint_name && handleSearchInput(form.complaint_name)}
-                onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                className="border rounded-lg px-4 py-1 w-full text-sm"
-                autoFocus
-              />
-              
-              {/* Dropdown Suggestions */}
-              {showDropdown && searchResults.length > 0 && (
-                <div className="absolute z-20 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
-                  {searchResults.map((ph, index) => (
-                    <div
-                      key={ph.id || index}
-                      onMouseDown={() => selectComplaint(ph)}
-                      onMouseEnter={() => setComplaintHighlightIndex(index)}
-                      className={`px-3 py-1.5 cursor-pointer border-b last:border-b-0 flex items-center justify-between group ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+    <div className="pb-0.5">
+      {/* Add Complaint Form - Inline title + fields */}
+      <div className="flex items-center gap-3 mb-1">
+        <h3 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Chief Complaints</h3>
+        <div className="flex-1 flex gap-2 items-center">
+          {/* Complaint Input with Dropdown */}
+          <div className="relative flex-1">
+            <input
+              ref={complaintInputRef}
+              placeholder="Complaint name..."
+              value={form.complaint_name}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              onKeyDown={handleComplaintKeyDown}
+              onFocus={() => form.complaint_name && handleSearchInput(form.complaint_name)}
+              onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
+            />
+            {showDropdown && searchResults.length > 0 && (
+              <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-56 overflow-auto">
+                {searchResults.map((ph, index) => (
+                  <div
+                    key={ph.id || index}
+                    onMouseDown={() => selectComplaint(ph)}
+                    onMouseEnter={() => setComplaintHighlightIndex(index)}
+                    className={`px-2 py-1 cursor-pointer flex items-center justify-between group text-xs ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  >
+                    <div className="font-medium text-[11px] truncate flex-1">{ph.name}</div>
+                    <button
+                      type="button"
+                      title="Delete suggestion"
+                      onMouseDown={(e) => handleDeleteMasterSuggestion(e, ph)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      className="p-0.5 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors ml-2 shrink-0"
                     >
-                      <div className="font-medium truncate flex-1">{ph.name}</div>
-                      <button
-                        type="button"
-                        title="Delete suggestion"
-                        onMouseDown={(e) => handleDeleteMasterSuggestion(e, ph)}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                        }}
-                        className="p-1 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors ml-2 shrink-0"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Duration Input with Suggestions */}
-            <div className="relative">
-              <input
-                ref={durationInputRef}
-                placeholder="Enter duration"
-                value={form.durationNumber}
-                onChange={(e) => handleDurationInput(e.target.value)}
-                onKeyDown={handleDurationKeyDown}
-                onFocus={() => form.durationNumber && handleDurationInput(form.durationNumber)}
-                onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-                className="border rounded-lg px-4 py-1 w-full text-sm"
-              />
-              
-              {/* Duration Suggestions Dropdown */}
-              {showDurationDropdown && durationSuggestions.length > 0 && (
-                <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-60 overflow-auto">
-                  {durationSuggestions.map((suggestion, index) => (
-                    <div
-                      key={index}
-                      onMouseDown={() => selectDuration(suggestion)}
-                      onMouseEnter={() => setDurationHighlightIndex(index)}
-                      className={`px-4 py-1 cursor-pointer border-b last:border-b-0 ${durationHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
-                    >
-                      <div className="font-medium">{suggestion.display}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              
-              {/* Display selected duration */}
-              {form.duration && (
-                <div className="mt-1 text-sm text-gray-600">
-                  Selected: <span className="font-medium">{form.duration}</span>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <input
-                ref={statusInputRef}
-                placeholder="Status (e.g. Better)"
-                value={form.status}
-                onChange={(e) => setForm({...form,status:e.target.value})}
-                onKeyDown={handleStatusKeyDown}
-                className="border rounded-lg px-4 py-1 w-full text-sm"
-              />
-            </div>
-
-            {/* Action Buttons */}
-            <div>
-              <button
-              ref={addButtonRef}
-              onClick={handleAdd}
-              disabled={loading.add}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAdd();
-                }
-              }}
-              className="w-full bg-blue-600 text-white rounded-lg px-4 py-1 text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {loading.add ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  Adding...
-                </>
-              ) : (
-                "Add"
-              )}
-              </button>
-            </div>
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Duration Input with Suggestions */}
+          <div className="relative w-36">
+            <input
+              ref={durationInputRef}
+              placeholder="Duration (e.g. 2)"
+              value={form.durationNumber}
+              onChange={(e) => handleDurationInput(e.target.value)}
+              onKeyDown={handleDurationKeyDown}
+              onFocus={() => form.durationNumber && handleDurationInput(form.durationNumber)}
+              onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
+            />
+            {showDurationDropdown && durationSuggestions.length > 0 && (
+              <div className="absolute z-20 w-full mt-0.5 bg-white border border-gray-200 rounded shadow-lg max-h-48 overflow-auto">
+                {durationSuggestions.map((suggestion, index) => (
+                  <div
+                    key={index}
+                    onMouseDown={() => selectDuration(suggestion)}
+                    onMouseEnter={() => setDurationHighlightIndex(index)}
+                    className={`px-2 py-1 cursor-pointer border-b border-gray-50 last:border-b-0 text-[11px] ${durationHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  >
+                    <div className="font-medium">{suggestion.display}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Status Input */}
+          <div className="w-32">
+            <input
+              ref={statusInputRef}
+              placeholder="Status (e.g. Better)"
+              value={form.status}
+              onChange={(e) => setForm({...form, status: e.target.value})}
+              onKeyDown={handleStatusKeyDown}
+              className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded text-xs transition-colors"
+            />
+          </div>
+
+          {/* Add Button */}
+          <button
+            ref={addButtonRef}
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleAdd()}
+            disabled={loading.add}
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="text-white rounded w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors disabled:opacity-50"
+            title="Add Complaint"
+          >
+            {loading.add ? <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-white"></div> : <Plus size={16} />}
+          </button>
         </div>
       </div>
 
-      {/* LIST OF COMPLAINTS - Compact Pills */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {ipd.daily_chief_complaints.map((item, originalIndex) => (
-          <div
-            key={originalIndex}
-            className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-full px-3 py-1 animate-fadeIn"
-          >
-            <span className="text-sm font-medium text-blue-800">
-              {item.complaint_name} {item.duration && `: ${item.duration}`} {item.status && `(${item.status})`}
-            </span>
-            <button
-              onClick={() => handleDelete(originalIndex)}
-              disabled={loading[originalIndex]}
-              className="text-red-400 hover:text-red-600 transition-colors"
-              title="Delete"
-            >
-              <Trash2 size={14} />
-            </button>
+      {/* Added Complaints List - OPD style pills */}
+      <div className="mt-1 ml-[142px]">
+        {ipd.daily_chief_complaints.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {ipd.daily_chief_complaints.map((item, originalIndex) => (
+              <div
+                key={originalIndex}
+                className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
+              >
+                <span className="font-bold text-blue-950 text-[11px] uppercase">
+                  {item.complaint_name} {item.duration && `: ${item.duration}`} {item.status && `(${item.status})`}
+                </span>
+                <button
+                  type="button"
+                  disabled={loading[originalIndex]}
+                  onClick={() => handleDelete(originalIndex)}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors shrink-0 disabled:opacity-50"
+                  title="Delete complaint"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
           </div>
-        ))}
-        {ipd.daily_chief_complaints.length === 0 && (
-""        )}
-        {/* Access Restricted Modal */}
-        <AccessRestrictedModal
-          isOpen={isAccessModalOpen}
-          onClose={() => setIsAccessModalOpen(false)}
-          title="Access Restricted"
-          message="Accountant and Lab roles do not have permission to delete chief complaints."
-        />
+        )}
       </div>
+
+      {/* Access Restricted Modal */}
+      <AccessRestrictedModal
+        isOpen={isAccessModalOpen}
+        onClose={() => setIsAccessModalOpen(false)}
+        title="Access Restricted"
+        message="Accountant and Lab roles do not have permission to delete chief complaints."
+      />
     </div>
   );
 }

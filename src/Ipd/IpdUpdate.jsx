@@ -29,83 +29,82 @@ console.log("IpdUpdate mounted");
   };
 
   return (
-    <div className="pb-20">
-      {/* Patient Information */}
-      <IpdInfoUpdate id={id} navigate={navigate} />
+    <div className="min-h-screen bg-gray-50/50 pb-16 pt-1 px-2 sm:px-3">
+      {/* Patient Information Sticky / Header */}
+      <div className="max-w-5xl mx-auto mb-2">
+        <IpdInfoUpdate id={id} navigate={navigate} />
+      </div>
 
       {/* Main Examination & History Card */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 space-y-6">
+      <div className="bg-white rounded-lg shadow-sm border border-gray-300 max-w-5xl mx-auto p-2.5 sm:p-3 space-y-2 mb-4">
         {/* Chief Complaints */}
-        <div>
+        <div className="border-b border-gray-100 pb-1.5">
           <IpdChiefComplaintUpdate id={id} />
         </div>
-        <hr className="border-gray-100" />
 
         {/* Past History */}
-        <div>
+        <div className="border-b border-gray-100 pb-1.5">
           <IpdPastHistoryUpdate id={id} />
         </div>
-        <hr className="border-gray-100" />
 
         {/* Personal History */}
-        <div>
+        <div className="border-b border-gray-100 pb-1.5">
           <IpdPersonalHoUpdate id={id} />
         </div>
-        <hr className="border-gray-100" />
 
         {/* General Examination */}
-        <div>
+        <div className="border-b border-gray-100 pb-1.5">
           <GeneralExaminationUpdate id={id} />
         </div>
-        <hr className="border-gray-100" />
 
         {/* Systemic Examination */}
-        <div>
+        <div className="border-b border-gray-100 pb-1.5">
           <SystemeticExaminationUpdate id={id} />
         </div>
-        <hr className="border-gray-100" />
 
         {/* Provisional Diagnosis */}
-        <div>
+        <div className="border-b border-gray-100 pb-1.5">
           <IpdProvisionalDiagnosisUpdate id={id} />
         </div>
-        <hr className="border-gray-100" />
 
-        {/* Treatment */}
+        {/* Treatment / Rx */}
         <div>
           <IpdTreatmentUpdate id={id} />
         </div>
       </div>
 
       {/* Footer Summary (Beds, Doctor, Services, Admission) */}
-      <IpdFooterSummary id={id} />
+      <div className="max-w-5xl mx-auto mb-4">
+        <IpdFooterSummary id={id} />
+      </div>
 
       {/* ── STICKY BOTTOM ACTION BAR (always visible, matches OPD) ── */}
-      <div className="fixed bottom-0 left-0 right-0 z-[9999] py-2 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] md:ml-40">
-        <div className="max-w-7xl mx-auto flex justify-end gap-3 px-4">
+      <div className="fixed bottom-0 left-0 right-0 z-[9999] py-1.5 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-md md:ml-40">
+        <div className="max-w-5xl mx-auto flex justify-end gap-2 px-2">
           {/* Print Prescription — save first, then print */}
           <button
             onClick={handleSaveAndPrint}
             data-print-btn="true"
-            className="px-5 py-2 rounded-xl bg-indigo-400 hover:bg-indigo-500 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 active:scale-[0.98]"
+            className="px-4 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
           >
-            <Printer size={16} /> Save &amp; Print
+            <Printer size={14} /> Save &amp; Print
           </button>
 
           {/* Cancel */}
           <button
             onClick={() => navigate("/ipd")}
-            className="px-6 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 font-bold text-[13px] transition-all flex items-center gap-2"
+            className="px-4 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs transition-all flex items-center gap-1.5"
           >
-            <X size={16} /> Cancel
+            <X size={14} /> Cancel
           </button>
 
           {/* Save Changes */}
           <button
             onClick={handleSave}
-            className="px-8 py-2 rounded-xl bg-blue-400 hover:bg-blue-500 text-white font-bold text-[13px] transition-all flex items-center gap-2 shadow-lg shadow-blue-100 active:scale-[0.98]"
+            style={{ backgroundColor: "rgb(1, 65, 162)" }}
+            className="px-5 py-1.5 rounded-md text-white font-semibold text-xs transition-all flex items-center gap-1.5 shadow-sm hover:opacity-90 active:scale-95"
           >
-            <Check size={16} /> Save Changes
+            <Check size={14} /> Save Changes
           </button>
         </div>
       </div>

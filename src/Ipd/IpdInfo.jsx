@@ -410,20 +410,20 @@ export default function IpdInfoUpdate({ id, navigate }) {
   };
 
   return (
-    <div className="sticky top-0 z-50 bg-white border-b border-gray-200 px-3 py-2 flex flex-col md:flex-row items-center justify-between gap-3 shadow-sm -mx-4">
+    <div className={`sticky top-0 z-50 bg-white border border-gray-200 rounded-lg shadow-xs px-3 py-1.5 ${editMode ? 'block' : 'flex flex-col md:flex-row items-center justify-between gap-2'}`}>
       {!editMode ? (
         /* SLIM STICKY HEADER - Fully Responsive */
         <>
           {/* Left Section: Patient Primary Info */}
-          <div className="flex items-center justify-between w-full md:w-auto gap-4">
+          <div className="flex items-center justify-between w-full md:w-auto gap-3">
             <div className="flex items-center gap-2">
-              <h1 className="text-[17px] font-bold text-gray-900 truncate leading-none">
+              <h1 className="text-sm font-bold text-gray-900 truncate leading-none">
                 {ipd.patient_name || 'Unknown'}
-                <span className="text-gray-500 font-medium ml-1.5 text-sm uppercase">
+                <span className="text-gray-500 font-medium ml-1.5 text-xs">
                   ({ipd.age || 'N/A'} Y, {ipd.gender ? ipd.gender.charAt(0).toUpperCase() : 'N/A'})
                 </span>
               </h1>
-              <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider shadow-sm ${
+              <span className={`px-1.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
                 ipd.is_discharge ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
               }`}>
                 {ipd.is_discharge ? 'DIS' : 'ADM'}
@@ -432,66 +432,67 @@ export default function IpdInfoUpdate({ id, navigate }) {
           </div>
 
           {/* Middle Section: Metadata */}
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1.5 text-[13px] font-medium text-gray-500 w-full md:w-auto border-t md:border-t-0 pt-2 md:pt-0">
-            <div className="flex items-center gap-1 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
-              <span className="text-gray-400 font-bold text-[9px] uppercase tracking-tighter">ID</span>
-              <span className="text-gray-800 font-bold">{id}</span>
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1 text-xs font-medium text-gray-600 w-full md:w-auto">
+            <div className="flex items-center gap-1 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-200">
+              <span className="text-gray-400 font-bold text-[9px] uppercase">ID</span>
+              <span className="text-gray-800 font-bold text-xs">{id}</span>
             </div>
-            <div className="flex items-center gap-1 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-              <span className="text-blue-400 font-bold text-[9px] uppercase tracking-tighter">Bed</span>
-              <span className="text-blue-800 font-bold">
+            <div className="flex items-center gap-1 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+              <span className="text-blue-500 font-bold text-[9px] uppercase">Bed</span>
+              <span className="text-blue-800 font-bold text-xs">
                 {ipd.bed_data?.name || "N/A"} {ipd.bed_data?.bed_number && `#${ipd.bed_data.bed_number}`}
               </span>
             </div>
-            <div className="flex items-center gap-1 border-l pl-4 border-gray-200">
+            <div className="flex items-center gap-1 border-l pl-3 border-gray-200">
               <span className="text-gray-400 font-bold text-[10px] uppercase">Doctor</span>
-              <span className="text-gray-800 font-bold truncate max-w-[120px]" title={ipd.doctor_data?.doctor_name}>
+              <span className="text-gray-800 font-semibold truncate max-w-[120px]" title={ipd.doctor_data?.doctor_name}>
                 {ipd.doctor_data?.doctor_name || 'N/A'}
               </span>
             </div>
-            <div className="flex items-center gap-1 border-l pl-4 border-gray-200">
+            <div className="flex items-center gap-1 border-l pl-3 border-gray-200">
               <span className="text-gray-400 font-bold text-[10px] uppercase">Phone</span>
               <span className="text-gray-800 font-semibold">{ipd.mobile || 'N/A'}</span>
             </div>
           </div>
 
           {/* Right Section: Actions */}
-          <div className="flex items-center justify-end w-full md:w-auto gap-2 border-t md:border-t-0 pt-2 md:pt-0">
+          <div className="flex items-center justify-end w-full md:w-auto gap-1.5">
             <button
               onClick={startEdit}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-1.5 rounded font-bold text-xs transition-all uppercase flex items-center gap-1.5 shadow-sm"
+              style={{ backgroundColor: "rgb(1, 65, 162)" }}
+              className="text-white hover:opacity-90 px-3 py-1 rounded font-semibold text-xs transition-all flex items-center gap-1 shadow-xs"
             >
-              <Edit2 size={13} />
+              <Edit2 size={12} />
               Edit
             </button>
             <button
               onClick={() => navigate && navigate(-1)}
-              className="bg-white hover:bg-gray-50 border border-gray-300 px-5 py-1.5 rounded text-gray-600 font-bold text-xs transition-all uppercase shadow-sm"
+              className="bg-white hover:bg-gray-50 border border-gray-300 px-3 py-1 rounded text-gray-700 font-semibold text-xs transition-all shadow-xs"
             >
               Back
             </button>
           </div>
         </>
       ) : (
-        /* EDIT MODE - PRESERVED LOGIC WITH REFINED UI */
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
-          <div className="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
-            <h2 className="text-xl font-bold text-gray-800">Edit IPD Information</h2>
+        /* EDIT MODE - PRESERVED LOGIC WITH COMPACT REFINED UI */
+        <div className="w-full space-y-2.5">
+          <div className="flex justify-between items-center pb-1.5 border-b border-gray-200">
+            <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">Edit IPD Information</h2>
             <button onClick={cancelEdit} className="text-gray-400 hover:text-gray-600 transition-colors">
-              <X size={24} />
+              <X size={16} />
             </button>
           </div>
 
-          <div className="space-y-6">
-            {/* Bed, Doctor & Services in one line */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+          <div className="space-y-2.5">
+            {/* Bed, Doctor & Services in one compact line */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
               {/* Bed Selection */}
-              <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wide">Bed</label>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 mb-0.5">Bed</label>
                 <select
                   value={editForm.bed_id || ""}
                   onChange={(e) => handleInputChange("bed_id", e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white font-medium"
+                  className="w-full border border-gray-300 rounded px-2 py-1 text-xs focus:border-blue-500 focus:outline-none bg-white font-medium"
                 >
                   <option value="">Select Bed</option>
                   {beds
@@ -506,12 +507,12 @@ export default function IpdInfoUpdate({ id, navigate }) {
               </div>
 
               {/* Doctor Selection */}
-              <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wide">Doctor</label>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 mb-0.5">Doctor</label>
                 <select
                   value={editForm.doctor_id || ""}
                   onChange={(e) => handleInputChange("doctor_id", e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white font-medium"
+                  className="w-full border border-gray-300 rounded px-2 py-1 text-xs focus:border-blue-500 focus:outline-none bg-white font-medium"
                 >
                   <option value="">Select Doctor</option>
                   {doctors.map((doctor) => (
@@ -523,8 +524,8 @@ export default function IpdInfoUpdate({ id, navigate }) {
               </div>
 
               {/* Services Search */}
-              <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 relative">
-                <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wide">
+              <div className="relative">
+                <label className="block text-[11px] font-bold text-gray-600 mb-0.5">
                   Services ({editForm.service_id.length})
                 </label>
                 <div className="relative">
@@ -537,30 +538,30 @@ export default function IpdInfoUpdate({ id, navigate }) {
                     }}
                     onFocus={() => setShowServiceDropdown(true)}
                     placeholder="Search services..."
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 text-sm focus:ring-2 focus:ring-blue-500"
+                    className="w-full border border-gray-300 rounded px-2 py-1 pr-7 text-xs focus:border-blue-500 focus:outline-none"
                   />
-                  <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Search className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 h-3.5 w-3.5" />
                 </div>
 
                 {showServiceDropdown && (
-                  <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
+                  <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-40 overflow-y-auto">
                     {serviceSearch && !allServices.some(s => s.service_name.toLowerCase().includes(serviceSearch.toLowerCase())) && (
                       <button
                         onClick={() => { setShowNewServiceForm(true); setShowServiceDropdown(false); }}
-                        className="w-full px-4 py-2 text-left text-blue-600 hover:bg-blue-50 flex items-center gap-2 text-sm font-bold"
+                        className="w-full px-2.5 py-1 text-left text-blue-600 hover:bg-blue-50 flex items-center gap-1.5 text-xs font-semibold"
                       >
-                        <Plus size={16} /> Add "{serviceSearch}"
+                        <Plus size={13} /> Add "{serviceSearch}"
                       </button>
                     )}
                     {filteredServices.map((service) => (
                       <div
                         key={service.id}
-                        className={`px-4 py-2 hover:bg-gray-50 cursor-pointer border-b last:border-b-0 ${editForm.service_id.includes(service.id) ? 'bg-blue-50' : ''}`}
+                        className={`px-2.5 py-1 hover:bg-gray-50 cursor-pointer border-b last:border-b-0 ${editForm.service_id.includes(service.id) ? 'bg-blue-50' : ''}`}
                         onClick={() => { handleServiceChange(service.id); setServiceSearch(""); setShowServiceDropdown(false); }}
                       >
-                        <div className="flex justify-between items-center text-sm font-bold">
-                          <span>{service.service_name}</span>
-                          <span className="text-blue-600 font-black tracking-tight">₹{service.service_price}</span>
+                        <div className="flex justify-between items-center text-xs font-medium">
+                          <span className="truncate">{service.service_name}</span>
+                          <span className="text-blue-600 font-bold ml-1">₹{service.service_price}</span>
                         </div>
                       </div>
                     ))}
@@ -568,11 +569,11 @@ export default function IpdInfoUpdate({ id, navigate }) {
                 )}
                 
                 {editForm.service_id.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-1.5 flex flex-wrap gap-1">
                     {getSelectedServices().map(service => (
-                      <div key={service.id} className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-[10px] font-bold">
-                        <span>{service.service_name}</span>
-                        <button onClick={() => removeService(service.id)} className="text-blue-600"><X size={12} /></button>
+                      <div key={service.id} className="inline-flex items-center gap-1 bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded text-[10px] font-semibold">
+                        <span className="truncate max-w-[120px]">{service.service_name}</span>
+                        <button onClick={() => removeService(service.id)} className="text-blue-600 hover:text-red-500"><X size={10} /></button>
                       </div>
                     ))}
                   </div>
@@ -581,88 +582,91 @@ export default function IpdInfoUpdate({ id, navigate }) {
             </div>
 
             {/* Patient Details */}
-            <div className="bg-gray-50 rounded-xl p-6 border border-gray-200">
-              <h3 className="text-sm font-black text-gray-800 mb-6 uppercase tracking-[0.2em] border-b border-gray-200 pb-2">Patient Details</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="space-y-2 lg:col-span-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Patient Name</label>
+            <div className="border-t border-gray-100 pt-2">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-bold text-gray-600 mb-0.5">Patient Name</label>
                   <input
-                    type="text" value={editForm.patient_name}
+                    type="text"
+                    value={editForm.patient_name}
                     onChange={(e) => handleInputChange("patient_name", e.target.value)}
-                    className="w-full border-2 border-gray-200 rounded-xl px-4 py-2 focus:border-blue-500 outline-none transition-all font-medium"
+                    className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs focus:border-blue-500 focus:outline-none"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Age</label>
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-600 mb-0.5">Age</label>
                   <input
-                    type="number" value={editForm.age}
+                    type="number"
+                    value={editForm.age}
                     onChange={(e) => handleInputChange("age", e.target.value)}
-                    className="w-full border-2 border-gray-200 rounded-xl px-4 py-2 focus:border-blue-500 outline-none transition-all font-medium"
+                    className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs focus:border-blue-500 focus:outline-none"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Gender</label>
+                <div>
+                  <label className="block text-[11px] font-bold text-gray-600 mb-0.5">Gender</label>
                   <select
                     value={editForm.gender}
                     onChange={(e) => handleInputChange("gender", e.target.value)}
-                    className="w-full border-2 border-gray-200 rounded-xl px-4 py-2 focus:border-blue-500 outline-none transition-all bg-white font-medium"
+                    className="w-full border border-gray-300 rounded px-2 py-1 text-xs focus:border-blue-500 focus:outline-none bg-white font-medium"
                   >
                     <option value="">Select</option>
                     {genderOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 </div>
-                <div className="space-y-2 lg:col-span-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Mobile Number</label>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-bold text-gray-600 mb-0.5">Mobile Number</label>
                   <input
                     type="tel"
                     maxLength="10"
                     value={editForm.mobile}
                     onChange={(e) => handleInputChange("mobile", e.target.value)}
                     placeholder="10-digit mobile number"
-                    className={`w-full border-2 rounded-xl px-4 py-2 focus:border-blue-500 outline-none transition-all font-medium ${
+                    className={`w-full border rounded px-2.5 py-1 text-xs focus:outline-none ${
                       editForm.mobile && editForm.mobile.length !== 10
-                        ? "border-red-400"
-                        : "border-gray-200"
+                        ? "border-red-400 focus:border-red-500"
+                        : "border-gray-300 focus:border-blue-500"
                     }`}
                   />
                   {editForm.mobile && editForm.mobile.length !== 10 && (
-                    <p className="text-xs text-red-500 mt-0.5">Mobile number must be 10 digits</p>
+                    <p className="text-[10px] text-red-500 mt-0.5">Mobile number must be 10 digits</p>
                   )}
                 </div>
-                <div className="space-y-2 lg:col-span-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Referred By</label>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-bold text-gray-600 mb-0.5">Referred By</label>
                   <input
-                    type="text" value={editForm.referred_by}
+                    type="text"
+                    value={editForm.referred_by}
                     onChange={(e) => handleInputChange("referred_by", e.target.value)}
-                    className="w-full border-2 border-gray-200 rounded-xl px-4 py-2 focus:border-blue-500 outline-none transition-all font-medium"
+                    className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs focus:border-blue-500 focus:outline-none"
                   />
                 </div>
-                <div className="space-y-2 lg:col-span-4">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Address</label>
+                <div className="md:col-span-4">
+                  <label className="block text-[11px] font-bold text-gray-600 mb-0.5">Address</label>
                   <textarea
                     value={editForm.address}
                     onChange={(e) => handleInputChange("address", e.target.value)}
-                    rows="2"
-                    className="w-full border-2 border-gray-200 rounded-xl px-4 py-2 focus:border-blue-500 outline-none transition-all font-medium"
+                    rows="1"
+                    className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs focus:border-blue-500 focus:outline-none resize-none"
                   />
                 </div>
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-4 justify-end pt-4">
+            <div className="flex gap-2 justify-end pt-2 border-t border-gray-100">
               <button
                 onClick={cancelEdit}
-                className="px-8 py-3 rounded-2xl font-bold text-gray-500 bg-gray-100 hover:bg-gray-200 transition-all uppercase tracking-widest text-xs"
+                className="px-3 py-1 rounded border border-gray-300 text-gray-600 hover:bg-gray-50 text-xs font-semibold"
               >
                 Cancel
               </button>
               <button
                 onClick={handleUpdate}
                 disabled={loading}
-                className="px-8 py-3 rounded-2xl font-bold bg-blue-600 text-white shadow-lg shadow-blue-200 hover:bg-blue-700 disabled:opacity-50 transition-all uppercase tracking-widest text-xs flex items-center gap-2"
+                style={{ backgroundColor: "rgb(1, 65, 162)" }}
+                className="px-3.5 py-1 rounded text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50 flex items-center gap-1.5 shadow-xs"
               >
-                {loading ? <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full" /> : <Check size={18} />}
+                {loading ? <div className="w-3 h-3 border-2 border-white border-t-transparent animate-spin rounded-full" /> : <Check size={14} />}
                 Save Changes
               </button>
             </div>
@@ -672,39 +676,43 @@ export default function IpdInfoUpdate({ id, navigate }) {
 
       {/* New Service Form Modal - Preserved */}
       {showNewServiceForm && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl scale-in-center">
-            <h3 className="font-black text-2xl text-gray-900 mb-6">Add New Service</h3>
-            <div className="space-y-5">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-lg p-4 max-w-sm w-full shadow-xl">
+            <h3 className="font-bold text-sm text-gray-800 mb-3">Add New Service</h3>
+            <div className="space-y-2.5">
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-widest">Service Name</label>
+                <label className="block text-[11px] font-bold text-gray-600 mb-1">Service Name</label>
                 <input
-                  type="text" value={newServiceForm.service_name}
+                  type="text"
+                  value={newServiceForm.service_name}
                   onChange={(e) => setNewServiceForm(prev => ({ ...prev, service_name: e.target.value }))}
-                  className="w-full border-2 border-gray-100 rounded-2xl px-5 py-3 focus:border-blue-500 outline-none text-gray-900 font-bold"
-                  placeholder="EX: Blood Test" autoFocus
+                  className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs focus:border-blue-500 outline-none text-gray-800 font-medium"
+                  placeholder="e.g. Blood Test"
+                  autoFocus
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-widest">Price (₹)</label>
+                <label className="block text-[11px] font-bold text-gray-600 mb-1">Price (₹)</label>
                 <input
-                  type="number" value={newServiceForm.service_price}
+                  type="number"
+                  value={newServiceForm.service_price}
                   onChange={(e) => setNewServiceForm(prev => ({ ...prev, service_price: e.target.value }))}
-                  className="w-full border-2 border-gray-100 rounded-2xl px-5 py-3 focus:border-blue-500 outline-none text-gray-900 font-bold"
+                  className="w-full border border-gray-300 rounded px-2.5 py-1 text-xs focus:border-blue-500 outline-none text-gray-800 font-medium"
                   placeholder="0.00"
                 />
               </div>
             </div>
-            <div className="flex gap-4 mt-8">
+            <div className="flex gap-2 mt-4">
               <button
                 onClick={createNewService}
-                className="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-black shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95"
+                style={{ backgroundColor: "rgb(1, 65, 162)" }}
+                className="flex-1 text-white py-1.5 rounded font-semibold text-xs hover:opacity-90 transition-all shadow-xs"
               >
                 Add Service
               </button>
               <button
                 onClick={() => { setShowNewServiceForm(false); setServiceSearch(""); }}
-                className="flex-1 bg-gray-50 text-gray-500 py-4 rounded-2xl font-bold hover:bg-gray-100 transition-all active:scale-95 border border-gray-100"
+                className="flex-1 bg-gray-100 text-gray-600 py-1.5 rounded font-semibold text-xs hover:bg-gray-200 transition-all border border-gray-200"
               >
                 Cancel
               </button>
