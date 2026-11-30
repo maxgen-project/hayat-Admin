@@ -3,7 +3,63 @@ import { useNavigate, useParams } from "react-router-dom";
 import { getDoctors, getDoctorById, getOpdByDoctor } from "../services/doctor.services";
 import { Calendar, DollarSign, CreditCard, Smartphone, Users, ArrowLeft, Eye, ChevronLeft, ChevronRight, Download, Printer } from "lucide-react";
 import { getOpdById, deleteOpd } from "../services/opd.services";
-import { formatDate } from "../utils/dateUtils";
+import { formatDate, parseDate } from "../utils/dateUtils";
+
+const extractOpdDateTime = (opd) => {
+  let dateStr = "";
+  let timeStr = "";
+
+  if (opd?.time) {
+    const rawTime = String(opd.time).trim();
+    const ampmMatch = rawTime.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+    if (ampmMatch) {
+      const [, h, m, p] = ampmMatch;
+      timeStr = `${String(parseInt(h, 10)).padStart(2, "0")}:${m} ${p.toUpperCase()}`;
+    } else {
+      const match24 = rawTime.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+      if (match24) {
+        let [, h, m] = match24;
+        let hour = parseInt(h, 10);
+        const period = hour >= 12 ? "PM" : "AM";
+        hour = hour % 12 || 12;
+        timeStr = `${String(hour).padStart(2, "0")}:${m} ${period}`;
+      } else {
+        timeStr = rawTime;
+      }
+    }
+  }
+
+  const candidates = [opd?.date, opd?.datetime, opd?.created_at].filter(Boolean);
+  for (const candidate of candidates) {
+    const parsed = parseDate(candidate);
+    if (parsed && !isNaN(parsed.getTime())) {
+      if (!dateStr) {
+        const dd = String(parsed.getDate()).padStart(2, "0");
+        const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+        const yyyy = parsed.getFullYear();
+        dateStr = `${dd}/${mm}/${yyyy}`;
+      }
+      if (!timeStr) {
+        const rawStr = String(candidate).trim();
+        const hasTime = /(?:\s|T)\d{1,2}:\d{2}/.test(rawStr) || /\d{1,2}:\d{2}\s*(AM|PM)/i.test(rawStr);
+        if (hasTime) {
+          let hours = parsed.getHours();
+          const minutes = String(parsed.getMinutes()).padStart(2, "0");
+          const period = hours >= 12 ? "PM" : "AM";
+          hours = hours % 12 || 12;
+          timeStr = `${String(hours).padStart(2, "0")}:${minutes} ${period}`;
+        }
+      }
+    }
+  }
+
+  if (!dateStr && opd?.date) {
+    dateStr = formatDate(opd.date);
+  }
+
+  return { date: dateStr, time: timeStr };
+};
+
 export default function DoctorOpdSummary() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -102,6 +158,7 @@ export default function DoctorOpdSummary() {
     try {
       const res = await getOpdById(opdId);
       let opd = res.data;
+      const opdDateTime = extractOpdDateTime(opd);
       
       // Your existing print logic here (keeping it as is)
       const amountInWords = (num) => {
@@ -231,7 +288,7 @@ export default function DoctorOpdSummary() {
                   <div><span class="label">UHID:</span> <span class="value">P${opd.opd_data || opd.id}</span></div>
                 </div>
                 <div class="col-right">
-                  <div><span class="label">Date:</span> <span class="value">${formatDate(opd.date || opd.datetime)}</span></div>
+                  <div><span class="label">Date:</span> <span class="value">${opdDateTime.date}${opdDateTime.time ? ` ${opdDateTime.time}` : ""}</span></div>
                   <div><span class="label">Bill No:</span> <span class="value">${opd.opd_data || opd.id}</span></div>
                   <div><span class="label">Dr:</span> <span class="value">Dr. ${opd.doctor_data?.doctor_name}</span></div>
                 </div>

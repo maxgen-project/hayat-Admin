@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Code2
 } from "lucide-react";
-import { clearAuth } from "../services/auth.services";
+import { clearAuth, getAuth } from "../services/auth.services";
 
 /* =========================
    ALL MENU DEFINITIONS
@@ -50,14 +50,24 @@ export default function Sidebar({ open = false, onClose }) {
   /* =========================
      GET USER ROLE
   ========================= */
-  const role = localStorage.getItem("role") // lab | accountant | subadmin | superadmin
+  const auth = getAuth();
+  const rawRole = (localStorage.getItem("role") || auth?.type || "superadmin").toLowerCase().trim();
+  const role = (rawRole === "admin" || rawRole === "super admin" || rawRole === "super_admin")
+    ? "superadmin"
+    : (rawRole || "superadmin");
+
+  // Keep localStorage synced if role was not explicitly stored
+  if (role && !localStorage.getItem("role")) {
+    localStorage.setItem("role", role);
+  }
 
   /* =========================
      FILTER MENU BY ROLE
   ========================= */
-  const menuItems = ALL_MENUS.filter(item =>
-    item.roles.includes(role)
-  );
+  const menuItems = ALL_MENUS.filter(item => {
+    if (!role || role === "superadmin") return true;
+    return item.roles.some(r => r.toLowerCase().trim() === role);
+  });
 
   return (
     <>

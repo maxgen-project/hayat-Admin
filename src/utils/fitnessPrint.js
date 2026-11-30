@@ -23,13 +23,16 @@ export const PRINT_STYLES = `
 
   .page-container {
     width: 150mm;
-    margin: 0 auto;
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: calc(30mm + 30px);
+    margin-right: auto;
     padding: 0;
     box-sizing: border-box;
   }
   .top-spacer { 
-    height: 160pt !important; 
-    min-height: 160pt !important; 
+    height: calc(160pt + 30px) !important; 
+    min-height: calc(160pt + 30px) !important; 
     display: block !important; 
   }
   .table-certificate { 

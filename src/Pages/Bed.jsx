@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trash2, ChevronLeft, ChevronRight, X, Pencil, ArrowLeft } from "lucide-react";
-import { getBeds,createBed,updateBed,deleteBed } from "../services/bed.services";
+import { Trash2, ChevronLeft, ChevronRight, X, Pencil, ArrowLeft, RefreshCw } from "lucide-react";
+import { getBeds, createBed, updateBed, deleteBed } from "../services/bed.services";
+import { getIpds } from "../services/ipd.services";
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
 
 export default function Bed() {
   /* ------------------ State ------------------ */
   const [bed, setBed] = useState([]);
+  const [activeBedsMap, setActiveBedsMap] = useState({});
+  const [syncing, setSyncing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState(null);
@@ -49,14 +52,68 @@ export default function Bed() {
   const fetchBed = async () => {
     try {
       setLoading(true);
-      const data = await getBeds();
-      let bedData = Array.isArray(data.data) ? data.data : data
+      const [data, ipds] = await Promise.all([
+        getBeds(),
+        getIpds().catch(() => [])
+      ]);
+      let bedData = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
       setBed(bedData);
+
+      const map = {};
+      if (Array.isArray(ipds)) {
+        ipds
+          .filter((x) => !x.is_discharge && !x.is_delete)
+          .forEach((p) => {
+            const bId = p.bed_data?.id || (typeof p.bed_data === "number" ? p.bed_data : null);
+            if (bId) map[bId] = p;
+          });
+      }
+      setActiveBedsMap(map);
       setError("");
     } catch (err) {
-      setError(err?.response?.data?.detail || "Failed to fetch fc");
+      setError(err?.response?.data?.detail || "Failed to fetch beds");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSyncBeds = async () => {
+    if (!window.confirm("Sync all bed statuses with currently active IPD patients?\n\nThis will mark active patients' beds as occupied and free all beds of discharged patients.")) return;
+    try {
+      setSyncing(true);
+      const allIpds = await getIpds();
+      const activeIpds = (allIpds || []).filter(
+        (x) => !x.is_discharge && !x.is_delete
+      );
+      const activeBedIds = new Set(
+        activeIpds
+          .map((x) => x.bed_data?.id || (typeof x.bed_data === "number" ? x.bed_data : null))
+          .filter(Boolean)
+      );
+
+      const allBeds = await getBeds();
+      let updatedCount = 0;
+
+      for (const b of allBeds) {
+        const isActuallyOccupied = activeBedIds.has(b.id);
+        const currentStatus = String(b.status || "").toLowerCase().trim();
+
+        if (isActuallyOccupied && currentStatus !== "occupied") {
+          await updateBed(b.id, { status: "occupied" });
+          updatedCount++;
+        } else if (!isActuallyOccupied && currentStatus === "occupied") {
+          await updateBed(b.id, { status: "vacant" });
+          updatedCount++;
+        }
+      }
+
+      await fetchBed();
+      alert(`Sync completed! ${updatedCount} bed(s) updated to match active IPDs.`);
+    } catch (err) {
+      console.error("Failed to sync beds:", err);
+      alert("Failed to sync beds. Please try again.");
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -123,7 +180,8 @@ export default function Bed() {
         bedItem?.status?.toLowerCase().includes(searchText);
 
       const matchesStatus =
-        statusFilter === "all" || bedItem?.status === statusFilter;
+        statusFilter === "all" ||
+        String(bedItem?.status || "").toLowerCase().trim() === String(statusFilter).toLowerCase().trim();
 
       return matchesSearch && matchesStatus;
     });
@@ -172,17 +230,19 @@ export default function Bed() {
         {/* Header */}
        
         <div className="flex justify-between items-center">
-          <h1 className="text-4xl font-bold text-gray-800">Bed Management</h1>
-          {/* <button
-            onClick={() => {
-              resetForm();
-              setEditingId(null);
-              setIsModalOpen(true);
-            }}
-            className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-xl font-medium hover:from-purple-700 hover:to-indigo-700 transition-all shadow-lg"
+          <div>
+            <h1 className="text-4xl font-bold text-gray-800">Bed Management</h1>
+            <p className="text-xs text-gray-500 mt-1">Manage hospital beds and real-time IPD occupancy</p>
+          </div>
+          <button
+            onClick={handleSyncBeds}
+            disabled={syncing || loading}
+            className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-5 py-2.5 rounded-xl font-medium hover:from-indigo-700 hover:to-purple-700 transition-all shadow-md disabled:opacity-50 text-sm"
+            title="Automatically align bed occupied/vacant status with active IPD admissions"
           >
-            + Add Bed
-          </button> */}
+            <RefreshCw size={16} className={syncing ? "animate-spin" : ""} />
+            {syncing ? "Syncing Beds..." : "Sync with IPD"}
+          </button>
         </div>
 
         {/* Add/Edit Modal */}
@@ -325,14 +385,23 @@ export default function Bed() {
                     <tr
                       key={extractId(fcItem)}
                       className={`transition-colors ${
-                        fcItem.status === "occupied"
+                        String(fcItem.status || "").toLowerCase().trim() === "occupied"
                           ? "bg-red-50 hover:bg-red-100"
                           : "bg-green-50 hover:bg-green-100"
                       }`}
                     >
-                      <td className="px-3 py-1  text-sm text-gray-800 font-medium">{fcItem.name || "-"}</td>
-                      <td className="px-3 py-1  text-sm text-gray-600">{fcItem.bed_number || "-"}</td>
-                      <td className={`px-3 py-1  text-sm font-bold ${fcItem.status === "occupied" ? "text-red-600" : "text-green-600"}`}>{fcItem.status || "-"}</td>
+                      <td className="px-3 py-1.5 text-sm text-gray-800 font-medium">{fcItem.name || "-"}</td>
+                      <td className="px-3 py-1.5 text-sm text-gray-600">{fcItem.bed_number || "-"}</td>
+                      <td className={`px-3 py-1.5 text-sm font-bold ${String(fcItem.status || "").toLowerCase().trim() === "occupied" ? "text-red-600" : "text-green-600"}`}>
+                        <div className="flex flex-col">
+                          <span className="capitalize">{fcItem.status || "-"}</span>
+                          {activeBedsMap[fcItem.id] && (
+                            <span className="text-[11px] font-normal text-gray-500">
+                              Patient: {activeBedsMap[fcItem.id].patient_name}
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-3 py-1 ">
                         <div className="flex gap-1">
                           {actionButtons(fcItem).map((btn, i) => {

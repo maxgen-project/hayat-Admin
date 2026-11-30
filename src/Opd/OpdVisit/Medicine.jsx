@@ -135,10 +135,13 @@ const MedicationsForm = ({ control, watch, setValue }) => {
     }));
     setShowMedicineDropdown(false);
 
-    // Auto shift focus to quantity field
+    // Auto shift focus to quantity field and select its value
     setTimeout(() => {
-      quantityInputRef.current?.focus();
-    }, 0);
+      if (quantityInputRef.current) {
+        quantityInputRef.current.focus();
+        quantityInputRef.current.select?.();
+      }
+    }, 50);
   };
 
   // Create new medicine if doesn't exist
@@ -388,6 +391,7 @@ const MedicationsForm = ({ control, watch, setValue }) => {
                   ...prev,
                   quantity: e.target.value
                 }))}
+                onFocus={(e) => e.target.select?.()}
                 onKeyDown={handleKeyPress}
                 className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors"
               />

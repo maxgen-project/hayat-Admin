@@ -109,9 +109,12 @@ const RoleRoute = ({ allow, children }) => {
   const auth = getAuth();
   if (!auth) return <Navigate to="/login" replace />;
 
-  const role = auth?.type || localStorage.getItem("role");
+  const rawRole = (auth?.type || localStorage.getItem("role") || "").toLowerCase().trim();
+  const role = (rawRole === "admin" || rawRole === "super admin" || rawRole === "super_admin") ? "superadmin" : rawRole;
 
-  if (!allow.includes(role)) {
+  if (role === "superadmin") return children;
+
+  if (!allow.map(r => r.toLowerCase().trim()).includes(role)) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -239,10 +242,11 @@ const ProtectedRoute = ({ children, path }) => {
   const auth = getAuth();
   if (!auth) return <Navigate to="/login" replace />;
 
-  const role = auth?.type || localStorage.getItem("role");
+  const rawRole = (auth?.type || localStorage.getItem("role") || "").toLowerCase().trim();
+  const role = (rawRole === "admin" || rawRole === "super admin" || rawRole === "super_admin") ? "superadmin" : rawRole;
 
   // Superadmin has access to everything
-  if (role === 'superadmin') return children;
+  if (!role || role === 'superadmin') return children;
 
   // Check if role exists in roleAccess
   if (!roleAccess[role]) {

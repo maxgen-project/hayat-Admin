@@ -9,7 +9,7 @@ const PRINT_STYLES = `
     .top-space-div{
     height:70pt;
     }
-  body { 
+  html, body { 
     font-family: Arial, Helvetica, sans-serif; 
     font-size: 11pt; 
     color: #000; 
@@ -17,12 +17,22 @@ const PRINT_STYLES = `
     margin: 0; 
     padding: 0; 
     line-height: 1.4;
+    width: 210mm;
+    max-width: 210mm;
+    box-sizing: border-box;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
   .page-container {
     padding: 15mm;
-    width: 100%;
+    width: 210mm;
+    max-width: 210mm;
     box-sizing: border-box;
     margin: 0 auto;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
   .first-page {
     padding-top: 35mm !important;
@@ -56,6 +66,19 @@ const PRINT_STYLES = `
   .text-bold { font-weight: 700; }
   .text-uppercase { text-transform: uppercase; }
   .font-large { font-size: 13pt; }
+
+  .advice-content,
+  .diet-content,
+  .note-content,
+  .section-content {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+    white-space: pre-wrap !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    display: block;
+  }
   
   .label-cell {
     font-weight: 400;
@@ -184,9 +207,59 @@ const generatePrintContent = (d) => {
         .join(" ")
     : "N/A";
 
-  const advicedStr = (d.adviced || []).map(a => (a.opinion_details_data?.opinion_name || a.opinion_name || "").toUpperCase()).filter(Boolean).join(", ");
-  const noteStr = (d.Note || []).map(n => (n.opinion_details_data?.opinion_name || n.opinion_name || "").toUpperCase()).filter(Boolean).join(", ");
-  const nextVisitFormatted = formatNextVisit(d.next_visit, d.datetime_discharge);
+  const getOpinionItemName = (item) => {
+    if (!item) return "";
+    if (typeof item === "string") return item;
+    return (
+      item.opinion_details_data?.opinion_name ||
+      item.opinion_details_data?.name ||
+      item.opinion_name ||
+      item.name ||
+      (typeof item.opinion_details_data === "string" ? item.opinion_details_data : "")
+    );
+  };
+
+  const rawAdviced = Array.isArray(d.adviced) && d.adviced.length > 0
+    ? d.adviced
+    : (Array.isArray(d.advice) && d.advice.length > 0
+        ? d.advice
+        : (d.adviced ? [d.adviced] : (d.advice ? [d.advice] : [])));
+
+  const advicedStr = rawAdviced
+    .map(getOpinionItemName)
+    .filter(Boolean)
+    .map(s => String(s).toUpperCase())
+    .join(", ");
+
+  const rawNotes = Array.isArray(d.Note) && d.Note.length > 0
+    ? d.Note
+    : (Array.isArray(d.note) && d.note.length > 0
+        ? d.note
+        : (Array.isArray(d.notes) && d.notes.length > 0
+            ? d.notes
+            : (d.Note ? [d.Note] : (d.note ? [d.note] : []))));
+
+  const noteStr = rawNotes
+    .map(getOpinionItemName)
+    .filter(Boolean)
+    .map(s => String(s).toUpperCase())
+    .join(", ");
+
+  const dietRaw = Array.isArray(d.diet) && d.diet.length > 0
+    ? d.diet.map(x => x.name || x.diet_name || x)
+    : (d.dd_note ? String(d.dd_note).split(/[\n,]+/).map(s => s.trim()).filter(Boolean) : []);
+  const dietStr = [...new Set(dietRaw)].map(s => String(s).toUpperCase()).join(", ");
+  
+  const pickDischargeDate = (...candidates) => {
+    const list = candidates.filter(Boolean);
+    const withTime = list.find(c => {
+      const s = String(c).trim();
+      return s.includes(':') || /am|pm/i.test(s);
+    });
+    return withTime || list[0] || null;
+  };
+  const dischargeDateTime = pickDischargeDate(d.date, d.datetime_discharge, d.discharge_date);
+  const nextVisitFormatted = formatNextVisit(d.next_visit, dischargeDateTime);
 
   return `
     <!DOCTYPE html>
@@ -222,7 +295,7 @@ const generatePrintContent = (d) => {
                 <!-- DOA/DOD/Bed (WHITE) -->
                 <tr class="font-bold">
                     <td class="font-bold label-cell">DOA: <span class="text-bold">${onlyDate(d.datetime_admission)}</span><br/>TOA: <span class="text-bold">${onlyTime(d.datetime_admission)}</span></td>
-                    <td class="font-bold label-cell">DOD: <span class="text-bold">${onlyDate(d.datetime_discharge)}</span><br/>TOD: <span class="text-bold">${onlyTime(d.datetime_discharge)}</span></td>
+                    <td class="font-bold label-cell">DOD: <span class="text-bold">${onlyDate(dischargeDateTime)}</span><br/>TOD: <span class="text-bold">${onlyTime(dischargeDateTime)}</span></td>
                     <td class="font-bold label-cell">BED NO: <span class="text-bold">${d.bed_data?.name?.toUpperCase() || ""} ${d.bed_data?.bed_number || ""}</span></td>
                 </tr>
                 <!-- Type of Discharge (GRAY) -->
@@ -266,7 +339,7 @@ const generatePrintContent = (d) => {
               ${d.address?.toUpperCase()} / ${d.mobile}
             </div>
             <div style="text-align: right">
-              ${onlyDate(d.datetime_discharge)} ${onlyTime(d.datetime_discharge)}<br/>
+              ${onlyDate(dischargeDateTime)} ${onlyTime(dischargeDateTime)}<br/>
               UHID : ${d.uhid?.toUpperCase() || "P" + (d.id || "")}
             </div>
           </div>
@@ -299,7 +372,12 @@ const generatePrintContent = (d) => {
 
           ${advicedStr ? `
           <div class="section-title">ADVICE:</div>
-          <div class="text-uppercase" style="padding-left: 5px">${advicedStr}</div>
+          <div class="text-uppercase advice-content" style="padding-left: 5px; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; white-space: pre-wrap; max-width: 100%; box-sizing: border-box;">${advicedStr}</div>
+          ` : ""}
+
+          ${dietStr ? `
+          <div class="section-title">SUGGESTED DIET:</div>
+          <div class="text-uppercase diet-content" style="padding-left: 5px; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; white-space: pre-wrap; max-width: 100%; box-sizing: border-box;">${dietStr}</div>
           ` : ""}
           
           ${nextVisitFormatted ? `
@@ -308,7 +386,7 @@ const generatePrintContent = (d) => {
           
           ${noteStr ? `
           <div class="section-title">NOTE:</div>
-          <div class="text-uppercase" style="padding-left: 5px">${noteStr}</div>
+          <div class="text-uppercase note-content" style="padding-left: 5px; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; white-space: pre-wrap; max-width: 100%; box-sizing: border-box;">${noteStr}</div>
           ` : ""}
         </div>
       </body>
@@ -321,12 +399,15 @@ export const handleDischargePrint = (data, setIsPrinting) => {
   if (setIsPrinting) setIsPrinting(true);
   
   const iframe = document.createElement('iframe');
-  iframe.style.position = 'absolute';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '210mm';
+  iframe.style.height = '297mm';
   iframe.style.border = 'none';
-  iframe.style.top = '-9999px';
-  iframe.style.left = '-9999px';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
+  iframe.style.zIndex = '-9999';
   document.body.appendChild(iframe);
   
   const iframeDoc = iframe.contentWindow.document;

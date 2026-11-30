@@ -1,7 +1,10 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { getStaff } from '../../services/staff.services';
+import { diet, createDiet, deleteMasterDiet } from '../../services/opd.services';
+import AutocompleteInput from '../AutocompleteInput';
 import { Plus, Trash2 } from 'lucide-react';
 import { parseDate } from '../../utils/dateUtils';
+import { toast } from 'react-toastify';
 
 const formatNextVisitDate = (datetimeStr) => {
   if (!datetimeStr) return "";
@@ -52,6 +55,8 @@ const AdditionalFieldsSection = ({
   handleRemoveItem
 }) => {
   const [staff, setStaff] = useState([]);
+  const [dietSuggestions, setDietSuggestions] = useState([]);
+  const [dietInput, setDietInput] = useState('');
 
   // Suggestions state
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -64,6 +69,7 @@ const AdditionalFieldsSection = ({
 
   useEffect(() => {
     fetchStaffList();
+    fetchDietList();
   }, []);
 
   const fetchStaffList = async () => {
@@ -72,6 +78,89 @@ const AdditionalFieldsSection = ({
       setStaff(response || []);
     } catch (error) {
       console.error('Error fetching staff list:', error);
+    }
+  };
+
+  const fetchDietList = async () => {
+    try {
+      const res = await diet();
+      const list = Array.isArray(res) ? res : (res?.data || res?.results || []);
+      setDietSuggestions(list.map(d => ({
+        id: d.id,
+        name: d.name || d.diet_name || '',
+        label: d.name || d.diet_name || ''
+      })));
+    } catch (error) {
+      console.error('Error fetching diet list:', error);
+    }
+  };
+
+  const currentDiets = Array.isArray(formData.diet)
+    ? formData.diet
+    : (formData.dd_note
+        ? String(formData.dd_note).split(/[\n,]+/).map(s => s.trim()).filter(Boolean)
+        : []);
+
+  const handleAddDiet = async (customVal = null) => {
+    const raw = (customVal !== null && customVal !== undefined) ? customVal : dietInput;
+    const name = (typeof raw === 'object' ? (raw.name || raw.label) : String(raw || '')).trim();
+    if (!name) return;
+
+    if (currentDiets.some(d => d.toLowerCase() === name.toLowerCase())) {
+      toast.warning(`Diet "${name}" is already added`);
+      setDietInput('');
+      return;
+    }
+
+    const existing = dietSuggestions.find(d => (d.name || d.label || '').toLowerCase().trim() === name.toLowerCase());
+    if (!existing) {
+      try {
+        const created = await createDiet({ name });
+        const item = created?.data || created;
+        const newEntry = {
+          id: item?.id,
+          name: item?.name || name,
+          label: item?.name || name
+        };
+        setDietSuggestions(prev => [...prev, newEntry]);
+        toast.success(`New diet "${name}" created and added to suggestions!`);
+      } catch (err) {
+        console.error('Error creating diet:', err);
+      }
+    }
+
+    const updated = [...currentDiets, name];
+    setFormData(prev => ({
+      ...prev,
+      diet: updated,
+      dd_note: updated.join(', ')
+    }));
+    setDietInput('');
+  };
+
+  const handleRemoveDiet = (index) => {
+    const updated = currentDiets.filter((_, i) => i !== index);
+    setFormData(prev => ({
+      ...prev,
+      diet: updated,
+      dd_note: updated.join(', ')
+    }));
+  };
+
+  const handleDeleteMasterDietSuggestion = async (item) => {
+    const name = item.name || item.label;
+    if (!window.confirm(`Are you sure you want to delete "${name}" from suggestions?`)) {
+      return;
+    }
+    try {
+      if (item.id) {
+        await deleteMasterDiet(item.id);
+      }
+      setDietSuggestions(prev => prev.filter(d => d.id !== item.id && (d.name || d.label) !== name));
+      toast.success(`Diet "${name}" deleted from suggestions!`);
+    } catch (err) {
+      console.error('Error deleting diet suggestion:', err);
+      toast.error('Failed to delete diet suggestion');
     }
   };
 
@@ -354,18 +443,63 @@ const AdditionalFieldsSection = ({
         )}
       </div>
 
-      {/* DD Note Row */}
-      <div className="flex items-center gap-3">
-        <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">DD Note</h4>
-        <div className="flex-1">
-          <textarea
-            value={formData.dd_note || ''}
-            onChange={(e) => setFormData((prev) => ({ ...prev, dd_note: e.target.value }))}
-            rows="1"
-            className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors resize-none bg-white"
-            placeholder="Enter DD notes here..."
-          />
+      {/* Suggested Diet Row (Formerly DD Note) */}
+      <div className="pb-0.5">
+        <div className="flex items-center gap-3">
+          <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Suggested Diet</h4>
+          <div className="flex-1 flex gap-2 items-center">
+            <div className="flex-1">
+              <AutocompleteInput
+                value={dietInput}
+                onChange={(value) => {
+                  if (value && typeof value === 'object') {
+                    setDietInput(value.name || value.label || '');
+                  } else {
+                    setDietInput(value || '');
+                  }
+                }}
+                onEnter={() => handleAddDiet()}
+                onCreateNew={async (newVal) => {
+                  await handleAddDiet(newVal);
+                }}
+                onDeleteSuggestion={handleDeleteMasterDietSuggestion}
+                suggestions={dietSuggestions}
+                label=""
+                placeholder="Type diet name or select from list"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => handleAddDiet()}
+              style={{ backgroundColor: "rgb(1, 65, 162)" }}
+              className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
+              title="Add Diet"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
         </div>
+
+        {currentDiets.length > 0 && (
+          <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
+            {currentDiets.map((dName, index) => (
+              <div
+                key={index}
+                className="inline-flex items-center gap-1.5 bg-blue-100 border border-gray-200 rounded-md px-2 py-0.5 shadow-2xs"
+              >
+                <span className="font-bold text-blue-950 text-[11px]">{dName}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveDiet(index)}
+                  className="text-red-600 hover:text-red-800 hover:bg-red-200/80 rounded p-0.5 transition-colors ml-1 shrink-0"
+                  title="Remove diet"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Staff Member Row */}

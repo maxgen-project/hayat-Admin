@@ -8,7 +8,14 @@ const AUTH_STORAGE_KEY = "hayatplus_auth";
 export const getAuth = () => {
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const auth = raw ? JSON.parse(raw) : null;
+    if (auth?.type && !localStorage.getItem("role")) {
+      localStorage.setItem("role", String(auth.type).toLowerCase().trim());
+    }
+    if (auth?.email && !localStorage.getItem("admin_email")) {
+      localStorage.setItem("admin_email", auth.email);
+    }
+    return auth;
   } catch {
     return null;
   }
@@ -16,14 +23,15 @@ export const getAuth = () => {
 
 export const setAuth = (auth) => {
   localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
-  localStorage.setItem("role", auth?.type || ""); // Store role separately for easy access
+  localStorage.setItem("role", String(auth?.type || "").toLowerCase().trim()); // Store role separately for easy access
   localStorage.setItem("admin_email", auth?.email || ""); // Store admin email separately for easy access
-  
 };
 
 export const clearAuth = () => {
   localStorage.removeItem(AUTH_STORAGE_KEY);
   localStorage.removeItem("token");
+  localStorage.removeItem("role");
+  localStorage.removeItem("admin_email");
 };
 
 export const isAuthenticated = () => {

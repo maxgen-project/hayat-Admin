@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getRefer } from "../services/certificates.services";
+import { getReferById, getRefer } from "../services/certificates.services";
+import { getDoctors } from "../services/doctor.services";
 import { Printer, ArrowLeft } from "lucide-react";
 
 export default function ReferCertificateView() {
@@ -12,16 +13,60 @@ export default function ReferCertificateView() {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const res = await getRefer();
-        const record = res.find((ii) => ii.id == id);
-        setData(record);
+        setLoading(true);
+        let record = null;
+        try {
+          const res = await getReferById(id);
+          record = res?.data || res;
+        } catch (err) {
+          console.warn("getReferById error, falling back to list:", err);
+        }
+
+        if (!record || !record.id) {
+          const listRes = await getRefer(1, "");
+          const list = Array.isArray(listRes)
+            ? listRes
+            : Array.isArray(listRes?.data)
+            ? listRes.data
+            : [];
+          record = list.find((ii) => (ii.id || ii._id) == id) || null;
+        }
+
+        if (record) {
+          if (
+            record.doctor_data &&
+            (typeof record.doctor_data !== "object" || !record.doctor_data.doctor_name)
+          ) {
+            try {
+              const docRes = await getDoctors();
+              const docList = Array.isArray(docRes?.data)
+                ? docRes.data
+                : Array.isArray(docRes)
+                ? docRes
+                : [];
+              const doc = docList.find(
+                (d) => (d.id || d._id) == (record.doctor_data?.id || record.doctor_data)
+              );
+              if (doc) {
+                record = { ...record, doctor_data: doc };
+              }
+            } catch (docErr) {
+              console.error("Error fetching doctor details:", docErr);
+            }
+          }
+        }
+
+        setData(record || null);
       } catch (err) {
         console.error("Error fetching refer record:", err);
       } finally {
         setLoading(false);
       }
     };
-    fetch();
+
+    if (id) {
+      fetch();
+    }
   }, [id]);
 
   if (loading) return <div className="h-screen flex items-center justify-center font-bold">Loading Certificate...</div>;

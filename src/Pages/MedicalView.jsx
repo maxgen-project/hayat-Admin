@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getMedical } from "../services/certificates.services";
+import { getMedicalById, getMedical } from "../services/certificates.services";
 import { Printer, ArrowLeft } from "lucide-react";
 
 export default function MedicalCertificateView() {
@@ -12,16 +12,36 @@ export default function MedicalCertificateView() {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const res = await getMedical();
-        const record = res.find((ii) => ii.id == id);
-        setData(record);
+        setLoading(true);
+        let record = null;
+        try {
+          const res = await getMedicalById(id);
+          record = res?.data || res;
+        } catch (err) {
+          console.warn("getMedicalById error, falling back to list:", err);
+        }
+
+        if (!record || !record.id) {
+          const listRes = await getMedical();
+          const list = Array.isArray(listRes)
+            ? listRes
+            : Array.isArray(listRes?.data)
+            ? listRes.data
+            : [];
+          record = list.find((ii) => (ii.id || ii._id) == id) || null;
+        }
+
+        setData(record || null);
       } catch (err) {
         console.error("Error fetching medical record:", err);
       } finally {
         setLoading(false);
       }
     };
-    fetch();
+
+    if (id) {
+      fetch();
+    }
   }, [id]);
 
   if (loading) return <div className="h-screen flex items-center justify-center font-bold">Loading Certificate...</div>;

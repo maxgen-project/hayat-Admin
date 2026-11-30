@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { Eye, Pencil, Trash2, ChevronLeft, ChevronRight, FileText, Activity, Bed, Stethoscope, Receipt, CreditCard, TrendingUp, FileCheck } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getIpdss, getIpdById, checkDischargeExists, updateIpd } from "../services/ipd.services";
+import { updateBed } from "../services/bed.services";
 import AccessRestrictedModal from "../components/AccessRestrictedModal";
 
 /* ------------------ Helpers ------------------ */
@@ -163,6 +164,7 @@ const handleTabChange = (tab) => {
   useEffect(() => {
     setCurrentPage(1);
     fetchIpds(1);
+   
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, searchType, fromDate, toDate, activeTab]);
 
@@ -187,6 +189,14 @@ const handleTabChange = (tab) => {
 
     try {
       await updateIpd(id, { is_delete: true });
+      const bedId = ipd.bed_data?.id || (typeof ipd.bed_data === 'number' ? ipd.bed_data : null);
+      if (bedId && !ipd.is_discharge) {
+        try {
+          await updateBed(bedId, { status: "vacant" });
+        } catch (bedErr) {
+          console.error("Failed to release bed on delete:", bedErr);
+        }
+      }
       // Refresh current page only — not the whole dataset
       fetchIpds(currentPage);
     } catch (err) {
@@ -197,20 +207,21 @@ const handleTabChange = (tab) => {
 
   const handleDischargeCheck = async (ipd) => {
     const ipdId = extractId(ipd);
+     
     if (!ipdId) return;
 
     try {
-      const alreadyDischarged = await checkDischargeExists(ipdId);
+      const dischargeRecord = await checkDischargeExists(ipdId, ipd.patient_name);
 
-      if (alreadyDischarged) {
-        navigate(`/discharge-ipd/view/${ipdId}`);
+      if (dischargeRecord && dischargeRecord.id) {
+        navigate(`/discharge-ipd/view/${dischargeRecord.id}`);
         return;
       }
 
       navigate(`/discharge/ipd/${ipdId}`);
     } catch (error) {
       console.error("Discharge check failed:", error);
-      alert("Unable to verify discharge status. Please try again.");
+      navigate(`/discharge/ipd/${ipdId}`);
     }
   };
 
@@ -270,7 +281,7 @@ const handleTabChange = (tab) => {
         label: "D Certificate",
         icon: FileCheck,
         color: "bg-rose-600 hover:bg-rose-700",
-        onClick: () => activeTab === "active" ? handleDischargeCheck(ipd) : navigate(`/discharge-ipd/view/${extractId(ipd)}`)
+        onClick: () => handleDischargeCheck(ipd)
       },
       {
         label: activeTab === "active" ? "Discharge" : "Undischarge",
@@ -285,6 +296,14 @@ const handleTabChange = (tab) => {
             if (window.confirm("Are you sure you want to undischarge this patient?")) {
               try {
                 await updateIpd(targetIpdId, { is_discharge: 0 });
+                const bedId = ipd.bed_data?.id || (typeof ipd.bed_data === 'number' ? ipd.bed_data : null);
+                if (bedId) {
+                  try {
+                    await updateBed(bedId, { status: "occupied" });
+                  } catch (bedErr) {
+                    console.error("Error setting bed to occupied on undischarge:", bedErr);
+                  }
+                }
                 setActiveTab("active");
               } catch (error) {
                 console.error("Error undischarging patient:", error);

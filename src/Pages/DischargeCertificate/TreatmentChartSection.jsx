@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { format12Hour } from './DateTime12Picker';
+import { medicine, deleteMasterMedicine } from '../../services/ipd.services';
 
 const dosageOptions = [
   { value: '1-0-0', label: '1-0-0' },
@@ -25,11 +26,14 @@ const TreatmentChartSection = ({
   treatmentForm,
   handleTreatmentChange,
   medicines = [],
+  setMedicines,
   formData,
   handleAddTreatment,
   handleRemoveItem,
-  handleCreateNewMedicine
+  handleCreateNewMedicine,
+  handleDeleteMedicineSuggestion
 }) => {
+  const [internalMedicines, setInternalMedicines] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
   const [showMedicineDropdown, setShowMedicineDropdown] = useState(false);
   const [showDosageDropdown, setShowDosageDropdown] = useState(false);
@@ -39,6 +43,40 @@ const TreatmentChartSection = ({
   const medicineInputRef = useRef(null);
   const dosageInputRef = useRef(null);
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (Array.isArray(medicines) && medicines.length > 0) {
+      setInternalMedicines(medicines);
+    } else {
+      loadMedicines();
+    }
+  }, [medicines]);
+
+  const loadMedicines = async () => {
+    try {
+      const res = await medicine("All");
+      const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : (Array.isArray(res?.results) ? res.results : []));
+      if (Array.isArray(list) && list.length > 0) {
+        const mapped = list.map(item => ({
+          id: item.id,
+          name: item.medicine_name || item.name,
+          medicine_name: item.medicine_name || item.name,
+          label: item.medicine_name || item.name,
+          dosage: item.dosage,
+          meal_time: item.meal_time,
+          quantity: item.quantity
+        }));
+        setInternalMedicines(mapped);
+        if (typeof setMedicines === 'function') {
+          setMedicines(mapped);
+        }
+      }
+    } catch (err) {
+      console.error("Error loading medicines in TreatmentChartSection:", err);
+    }
+  };
+
+  const activeMedicines = (medicines && medicines.length > 0) ? medicines : internalMedicines;
 
   useEffect(() => {
     if (showMedicineDropdown && medicineHighlightIndex >= 0 && dropdownRef.current) {
@@ -64,16 +102,16 @@ const TreatmentChartSection = ({
     handleTreatmentChange('medicine_id', '');
     setMedicineHighlightIndex(-1);
 
-    if (value.trim()) {
-      const searchTerm = value.toLowerCase();
-      const filtered = medicines
-        .filter(m => (m?.medicine_name || m?.name || '').toLowerCase().includes(searchTerm))
-        .slice(0, 50);
+    if (value && value.trim()) {
+      const searchTerm = value.toLowerCase().trim();
+      const filtered = activeMedicines.filter(m =>
+        (m?.medicine_name || m?.name || '').toLowerCase().includes(searchTerm)
+      );
       setSearchResults(filtered);
       setShowMedicineDropdown(true);
     } else {
-      setSearchResults([]);
-      setShowMedicineDropdown(false);
+      setSearchResults(activeMedicines);
+      setShowMedicineDropdown(true);
     }
   };
 
@@ -84,11 +122,39 @@ const TreatmentChartSection = ({
     if (medicineItem.dosage) {
       handleTreatmentChange('dosage', medicineItem.dosage);
     }
+    if (medicineItem.quantity && !treatmentForm.quantity) {
+      handleTreatmentChange('quantity', medicineItem.quantity);
+    }
     setShowMedicineDropdown(false);
+    setMedicineHighlightIndex(-1);
 
     setTimeout(() => {
       dosageInputRef.current?.focus();
-    }, 0);
+    }, 50);
+  };
+
+  const handleDeleteMasterSuggestion = async (e, med) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    const name = med.medicine_name || med.name;
+    if (!window.confirm(`Are you sure you want to delete "${name}" from suggestions?`)) {
+      return;
+    }
+
+    try {
+      if (med.id) {
+        await deleteMasterMedicine(med.id);
+      }
+      setSearchResults(prev => prev.filter(m => m.id !== med.id && (m.medicine_name || m.name) !== name));
+      setInternalMedicines(prev => prev.filter(m => m.id !== med.id && (m.medicine_name || m.name) !== name));
+      if (typeof handleDeleteMedicineSuggestion === 'function') {
+        handleDeleteMedicineSuggestion(med);
+      }
+    } catch (error) {
+      console.error("Error deleting medicine suggestion:", error);
+      alert("Failed to delete medicine suggestion.");
+    }
   };
 
   const addTreatment = async () => {
@@ -115,20 +181,30 @@ const TreatmentChartSection = ({
   const handleMedicineKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setMedicineHighlightIndex(prev => (prev < searchResults.length ? prev + 1 : prev));
+      if (!showMedicineDropdown && searchResults.length > 0) {
+        setShowMedicineDropdown(true);
+      }
+      setMedicineHighlightIndex(prev => (prev < searchResults.length - 1 ? prev + 1 : prev));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setMedicineHighlightIndex(prev => (prev > 0 ? prev - 1 : 0));
+    } else if (e.key === 'Escape') {
+      setShowMedicineDropdown(false);
+      setMedicineHighlightIndex(-1);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (showMedicineDropdown && medicineHighlightIndex >= 0 && medicineHighlightIndex < searchResults.length) {
         selectMedicine(searchResults[medicineHighlightIndex]);
-      } else if (showMedicineDropdown && medicineHighlightIndex === -1 && searchResults.length > 0) {
+      } else if (showMedicineDropdown && searchResults.length > 0) {
         selectMedicine(searchResults[0]);
-      } else if (showMedicineDropdown && medicineHighlightIndex === searchResults.length) {
+      } else if (treatmentForm.medicine_name?.trim()) {
         setShowMedicineDropdown(false);
+        setMedicineHighlightIndex(-1);
+        setTimeout(() => {
+          dosageInputRef.current?.focus();
+        }, 50);
       } else {
-        addTreatment();
+        dosageInputRef.current?.focus();
       }
     }
   };
@@ -173,14 +249,16 @@ const TreatmentChartSection = ({
                 value={treatmentForm.medicine_name || ''}
                 onChange={(e) => handleMedicineSearch(e.target.value)}
                 onFocus={() => {
-                  if (treatmentForm.medicine_name && treatmentForm.medicine_name.trim()) {
-                    const searchTerm = treatmentForm.medicine_name.toLowerCase();
-                    const filtered = medicines
-                      .filter(m => (m?.medicine_name || m?.name || '').toLowerCase().includes(searchTerm))
-                      .slice(0, 50);
+                  const term = (treatmentForm.medicine_name || '').toLowerCase().trim();
+                  if (term) {
+                    const filtered = activeMedicines.filter(m =>
+                      (m?.medicine_name || m?.name || '').toLowerCase().includes(term)
+                    );
                     setSearchResults(filtered);
-                    setShowMedicineDropdown(true);
+                  } else {
+                    setSearchResults(activeMedicines);
                   }
+                  setShowMedicineDropdown(true);
                 }}
                 onBlur={() => setTimeout(() => setShowMedicineDropdown(false), 200)}
                 onKeyDown={handleMedicineKeyDown}
@@ -190,27 +268,61 @@ const TreatmentChartSection = ({
               {showMedicineDropdown && searchResults.length > 0 && (
                 <div
                   ref={dropdownRef}
-                  className="absolute z-30 w-full md:w-[calc(300%+1.5rem)] min-w-[280px] left-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto"
+                  className="absolute z-30 w-full md:w-[calc(300%+1.5rem)] min-w-[320px] left-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto"
                 >
                   {searchResults.map((m, index) => (
                     <div
                       key={m.id || index}
                       onMouseDown={() => selectMedicine(m)}
                       onMouseEnter={() => setMedicineHighlightIndex(index)}
-                      className={`px-2.5 py-1 cursor-pointer transition-colors ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                      className={`px-2.5 py-1.5 cursor-pointer flex items-center justify-between group transition-colors ${
+                        medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'
+                      }`}
                     >
-                      <div className="font-medium text-[11px] text-gray-800">{m.medicine_name || m.name}</div>
+                      <div className="flex-1 min-w-0 pr-2">
+                        <div className="font-medium text-[11px] text-gray-800 truncate">
+                          {m.medicine_name || m.name}
+                        </div>
+                        {m.dosage && (
+                          <div className="text-[10px] text-gray-400 truncate">
+                            Dose: {m.dosage} {m.meal_time ? `• ${m.meal_time}` : ''}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        title="Delete suggestion"
+                        onMouseDown={(e) => handleDeleteMasterSuggestion(e, m)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                        }}
+                        className="p-1 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors shrink-0"
+                      >
+                        <Trash2 size={12} />
+                      </button>
                     </div>
                   ))}
-                  <div
-                    onMouseDown={() => setShowMedicineDropdown(false)}
-                    onMouseEnter={() => setMedicineHighlightIndex(searchResults.length)}
-                    className={`px-2.5 py-1 cursor-pointer border-t border-gray-100 ${medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
-                  >
-                    <div className="font-medium text-[11px] text-emerald-600">
-                      Or create new: "{treatmentForm.medicine_name}"
-                    </div>
-                  </div>
+                  {treatmentForm.medicine_name?.trim() &&
+                    !searchResults.some(
+                      m => (m.medicine_name || m.name || '').toLowerCase() === treatmentForm.medicine_name.trim().toLowerCase()
+                    ) && (
+                      <div
+                        onMouseDown={() => {
+                          setShowMedicineDropdown(false);
+                          dosageInputRef.current?.focus();
+                        }}
+                        onMouseEnter={() => setMedicineHighlightIndex(searchResults.length)}
+                        className={`px-2.5 py-1.5 cursor-pointer border-t border-gray-100 ${
+                          medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'
+                        }`}
+                      >
+                        <div className="font-medium text-[11px] text-emerald-600">
+                          Or create new: "{treatmentForm.medicine_name}"
+                        </div>
+                      </div>
+                    )}
                 </div>
               )}
             </div>

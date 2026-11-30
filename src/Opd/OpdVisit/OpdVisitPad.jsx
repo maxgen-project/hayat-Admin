@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   opdVisitById,
   deleteOpdVisit,
+  getOpdById,
+  updateOpd,
 } from "../../services/opd.services";
 import { formatDateTime } from "../../utils/dateUtils";
 import AccessRestrictedModal from "../../components/AccessRestrictedModal";
@@ -175,7 +177,23 @@ const VisitPad = ({ opdId }) => {
     }
     if (!window.confirm("Are you sure you want to delete this visit?")) return;
     try {
+      const visitToDelete = allVisits?.find((v) => v.id === visitId);
+      const visitAmount = parseFloat(visitToDelete?.amount_paid || 0);
+
       await deleteOpdVisit(visitId);
+
+      if (opdId && visitAmount > 0) {
+        try {
+          const opdRes = await getOpdById(opdId);
+          const parentOpd = Array.isArray(opdRes.data) ? opdRes.data[0] : (opdRes.data || opdRes);
+          const updatedTotal = Math.max(0, parseFloat(parentOpd?.total_amount || 0) - visitAmount);
+          await updateOpd(opdId, { total_amount: updatedTotal });
+          window.dispatchEvent(new Event("opd_info_updated"));
+        } catch (syncErr) {
+          console.error("Failed to sync parent OPD on visit delete:", syncErr);
+        }
+      }
+
       refetchVisits();
       setSelectedIndex(0);
     } catch (err) {
@@ -555,6 +573,30 @@ const VisitPad = ({ opdId }) => {
                           )}
                         </span>
                       ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Services */}
+                {visit.service_id?.length > 0 && (
+                  <div className="border-t border-gray-100 pt-1.5 mt-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5 flex items-center gap-1">
+                      <Stethoscope className="w-3 h-3 text-blue-600" /> Services
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      {visit.service_id.map((s, i) => (
+                        <span key={i} className="inline-flex items-center bg-gray-100 px-2 py-0.5 rounded text-gray-800 font-medium">
+                          {s.service_name || s.name || `Service #${s.id || s}`}
+                          {(s.service_price != null || s.price != null) && (
+                            <span className="text-gray-500 ml-1">(₹{s.service_price || s.price})</span>
+                          )}
+                        </span>
+                      ))}
+                      {visit.amount_paid != null && (
+                        <span className="font-bold text-gray-700 ml-auto">
+                          Total: ₹{Number(visit.amount_paid).toFixed(2)}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}

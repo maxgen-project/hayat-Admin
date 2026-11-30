@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import OpdVisitForm from './AddUpdateForm';
-import { opdVisitByVisitId, updateOpdVisit, deleteOpdVisit } from '../../services/opd.services';
+import { opdVisitByVisitId, updateOpdVisit, deleteOpdVisit, getOpdById, updateOpd } from '../../services/opd.services';
 
 const EditOpdVisit = () => {
   const { id } = useParams();
@@ -45,6 +45,43 @@ const EditOpdVisit = () => {
       console.log('Update response:', response);
       
       const opdId = initialData?.opd_data;
+
+      // Adjust parent OPD if amount or services changed
+      const oldAmount = parseFloat(initialData?.amount_paid || 0);
+      const newAmount = parseFloat(formData?.amount_paid || 0);
+      const diff = newAmount - oldAmount;
+      const visitServiceIds = (formData.service_id || []).map((id) => Number(id)).filter(Boolean);
+
+      if (opdId && (diff !== 0 || visitServiceIds.length > 0)) {
+        try {
+          const opdRes = await getOpdById(opdId);
+          const parentOpd = Array.isArray(opdRes.data) ? opdRes.data[0] : (opdRes.data || opdRes);
+
+          const existingServiceIds = (parentOpd?.service_id || [])
+            .map((s) => (typeof s === "object" && s !== null ? s.id : s))
+            .filter(Boolean);
+
+          const mergedServiceIds = Array.from(new Set([...existingServiceIds, ...visitServiceIds]));
+          const currentTotal = parseFloat(parentOpd?.total_amount || 0);
+          const updatedTotal = Math.max(0, currentTotal + diff);
+
+          await updateOpd(opdId, {
+            total_amount: updatedTotal,
+            service_id: mergedServiceIds,
+            payment_mode: formData.payment_mode || parentOpd?.payment_mode || "Cash",
+            is_received: 1,
+          });
+
+          queryClient.invalidateQueries({ queryKey: ["opd", opdId] });
+          queryClient.invalidateQueries({ queryKey: ["opd", String(opdId)] });
+          queryClient.invalidateQueries({ queryKey: ["opd", Number(opdId)] });
+          queryClient.invalidateQueries({ queryKey: ["opds"] });
+          window.dispatchEvent(new Event("opd_info_updated"));
+        } catch (syncErr) {
+          console.error("Failed to sync parent OPD on visit edit:", syncErr);
+        }
+      }
+
       if (opdId) {
         queryClient.invalidateQueries({ queryKey: ["opdVisitsList", opdId] });
         queryClient.invalidateQueries({ queryKey: ["opdVisitsList", String(opdId)] });
@@ -65,8 +102,26 @@ const EditOpdVisit = () => {
   const handleDelete = async (visitId) => {
     try {
       setDeleteLoading(true);
-      const response = await deleteOpdVisit(visitId);
       const opdId = initialData?.opd_data;
+      const visitAmount = parseFloat(initialData?.amount_paid || 0);
+
+      const response = await deleteOpdVisit(visitId);
+
+      if (opdId && visitAmount > 0) {
+        try {
+          const opdRes = await getOpdById(opdId);
+          const parentOpd = Array.isArray(opdRes.data) ? opdRes.data[0] : (opdRes.data || opdRes);
+          const updatedTotal = Math.max(0, parseFloat(parentOpd?.total_amount || 0) - visitAmount);
+          await updateOpd(opdId, { total_amount: updatedTotal });
+
+          queryClient.invalidateQueries({ queryKey: ["opd", opdId] });
+          queryClient.invalidateQueries({ queryKey: ["opds"] });
+          window.dispatchEvent(new Event("opd_info_updated"));
+        } catch (syncErr) {
+          console.error("Failed to sync parent OPD on visit delete:", syncErr);
+        }
+      }
+
       if (opdId) {
         queryClient.invalidateQueries({ queryKey: ["opdVisitsList", opdId] });
         queryClient.invalidateQueries({ queryKey: ["opdVisitsList", String(opdId)] });

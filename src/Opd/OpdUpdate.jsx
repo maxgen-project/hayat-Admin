@@ -97,16 +97,10 @@ export default function OpdUpdate() {
               onUpdate={(val) => handleLocalUpdate({ given_medicine: val })}
             />
 
-            <OpdNextVisitUpdate
+            <OpdAdviceUpdate
               id={id}
-              data={opd.nextVisit}
-              onUpdate={(val) => handleLocalUpdate({ nextVisit: val })}
-            />
-
-            <OpdNoteUpdate
-              id={id}
-              data={opd.Note}
-              onUpdate={(val) => handleLocalUpdate({ Note: val })}
+              data={opd.adviced}
+              onUpdate={(val) => handleLocalUpdate({ adviced: val })}
             />
 
             <OpdDietUpdate
@@ -115,11 +109,17 @@ export default function OpdUpdate() {
               onUpdate={(val) => handleLocalUpdate({ suggested_diet: val })}
             />
 
-            <OpdAdviceUpdate
+            <OpdNextVisitUpdate
               id={id}
-              data={opd.adviced}
-              onUpdate={(val) => handleLocalUpdate({ adviced: val })}
+              data={opd.nextVisit}
+              onUpdate={(val) => handleLocalUpdate({ nextVisit: val })}
             />
+
+            {/* <OpdNoteUpdate
+              id={id}
+              data={opd.Note}
+              onUpdate={(val) => handleLocalUpdate({ Note: val })}
+            /> */}
 
             {/* Billing Information inside Advice's parent */}
             <OpdFooterSummary id={id} localOpd={opd} />

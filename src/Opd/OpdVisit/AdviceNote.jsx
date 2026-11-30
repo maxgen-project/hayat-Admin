@@ -604,7 +604,7 @@ const AdviceForm = React.forwardRef(({ control, watch, setValue }, ref) => {
       </div>
 
       {/* Notes Section */}
-      <div className="pb-0.5">
+      {/* <div className="pb-0.5">
         <div className="flex items-center gap-3">
           <h4 className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[130px]">Notes</h4>
           <div className="flex-1 flex gap-2">
@@ -664,7 +664,7 @@ const AdviceForm = React.forwardRef(({ control, watch, setValue }, ref) => {
           </div>
         </div>
 
-        {/* Notes List */}
+
         {notes.length > 0 && (
           <div className="ml-[142px] mt-1 flex flex-wrap gap-2">
             {notes.map((item, index) => {
@@ -715,7 +715,7 @@ const AdviceForm = React.forwardRef(({ control, watch, setValue }, ref) => {
             })}
           </div>
         )}
-      </div>
+      </div> */}
     </div>
   );
 });

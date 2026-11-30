@@ -317,8 +317,9 @@ export default function IpdInfoUpdate({ id, navigate }) {
       setLoading(true);
 
       // Store old bed ID before update
-      const oldBedId = ipd.bed_data?.id;
-      const newBedId = editForm.bed_id;
+      const oldBedId = ipd.bed_data?.id || (typeof ipd.bed_data === 'number' ? ipd.bed_data : null);
+      const newBedId = editForm.bed_id ? Number(editForm.bed_id) : null;
+      const oldIdNum = oldBedId ? Number(oldBedId) : null;
 
       if (editForm.mobile && editForm.mobile.length !== 10) {
         alert("Mobile number must be exactly 10 digits");
@@ -327,7 +328,7 @@ export default function IpdInfoUpdate({ id, navigate }) {
 
       // Prepare payload
       const payload = {
-        bed_data: editForm.bed_id,
+        bed_data: newBedId,
         service_id: editForm.service_id,
         doctor_data: editForm.doctor_id,
         sr_no: editForm.sr_no,
@@ -342,8 +343,8 @@ export default function IpdInfoUpdate({ id, navigate }) {
       console.log("Update payload:", payload);
 
       // Update bed statuses if bed changed
-      if (oldBedId !== newBedId) {
-        await updateBedStatuses(oldBedId, newBedId);
+      if (oldIdNum !== newBedId) {
+        await updateBedStatuses(oldIdNum, newBedId);
       }
 
       // Update IPD
@@ -496,7 +497,7 @@ export default function IpdInfoUpdate({ id, navigate }) {
                 >
                   <option value="">Select Bed</option>
                   {beds
-                    .filter((b) => b.status !== "occupied" || b.id === ipd.bed_data?.id)
+                    .filter((b) => String(b.status || "").toLowerCase().trim() !== "occupied" || b.id === (ipd.bed_data?.id || (typeof ipd.bed_data === 'number' ? ipd.bed_data : null)))
                     .map((bed) => (
                       <option key={bed.id} value={bed.id}>
                         {bed.name}

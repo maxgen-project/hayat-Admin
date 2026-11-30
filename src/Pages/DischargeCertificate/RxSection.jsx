@@ -30,12 +30,16 @@ const dosageOptions = [
   { value: 'TID', label: 'TID' },
 ];
 
+import { deleteMasterMedicine } from '../../services/ipd.services';
+
 const RxSection = ({
   medicines = [],
+  setMedicines,
   formData,
   handleAddRx,
   handleRemoveItem,
-  handleCreateNewMedicine
+  handleCreateNewMedicine,
+  handleDeleteMedicineSuggestion
 }) => {
   const [addForm, setAddForm] = useState({
     medicine_name: '',
@@ -86,16 +90,39 @@ const RxSection = ({
     }));
     setMedicineHighlightIndex(-1);
 
-    if (value.trim()) {
-      const searchTerm = value.toLowerCase();
-      const filtered = medicines
-        .filter(m => (m?.medicine_name || m?.name || '').toLowerCase().includes(searchTerm))
-        .slice(0, 50);
+    if (value && value.trim()) {
+      const searchTerm = value.toLowerCase().trim();
+      const filtered = medicines.filter(m =>
+        (m?.medicine_name || m?.name || '').toLowerCase().includes(searchTerm)
+      );
       setSearchResults(filtered);
       setShowMedicineDropdown(true);
     } else {
       setSearchResults([]);
       setShowMedicineDropdown(false);
+    }
+  };
+
+  const handleDeleteMasterSuggestion = async (e, med) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    const name = med.medicine_name || med.name;
+    if (!window.confirm(`Are you sure you want to delete "${name}" from suggestions?`)) {
+      return;
+    }
+
+    try {
+      if (med.id) {
+        await deleteMasterMedicine(med.id);
+      }
+      setSearchResults(prev => prev.filter(m => m.id !== med.id && (m.medicine_name || m.name) !== name));
+      if (typeof handleDeleteMedicineSuggestion === 'function') {
+        handleDeleteMedicineSuggestion(med);
+      }
+    } catch (error) {
+      console.error("Error deleting medicine suggestion:", error);
+      alert("Failed to delete medicine suggestion.");
     }
   };
 
@@ -112,10 +139,13 @@ const RxSection = ({
     }));
     setShowMedicineDropdown(false);
 
-    // Auto shift focus to quantity field
+    // Auto shift focus to quantity field and select its value
     setTimeout(() => {
-      quantityInputRef.current?.focus();
-    }, 0);
+      if (quantityInputRef.current) {
+        quantityInputRef.current.focus();
+        quantityInputRef.current.select?.();
+      }
+    }, 50);
   };
 
   // Add medicine to list
@@ -176,9 +206,11 @@ const RxSection = ({
   // Handle Keyboard Navigation for Medicine Input
   const handleMedicineKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
+      if (!showMedicineDropdown) return;
       e.preventDefault();
       setMedicineHighlightIndex(prev => (prev < searchResults.length ? prev + 1 : prev));
     } else if (e.key === 'ArrowUp') {
+      if (!showMedicineDropdown) return;
       e.preventDefault();
       setMedicineHighlightIndex(prev => (prev > 0 ? prev - 1 : 0));
     } else if (e.key === 'Enter') {
@@ -189,6 +221,20 @@ const RxSection = ({
         selectMedicine(searchResults[0]);
       } else if (showMedicineDropdown && medicineHighlightIndex === searchResults.length) {
         setShowMedicineDropdown(false);
+        setTimeout(() => {
+          if (quantityInputRef.current) {
+            quantityInputRef.current.focus();
+            quantityInputRef.current.select?.();
+          }
+        }, 50);
+      } else if (addForm.medicine_name.trim()) {
+        setShowMedicineDropdown(false);
+        setTimeout(() => {
+          if (quantityInputRef.current) {
+            quantityInputRef.current.focus();
+            quantityInputRef.current.select?.();
+          }
+        }, 50);
       } else {
         addMedication();
       }
@@ -239,13 +285,16 @@ const RxSection = ({
                 onChange={(e) => handleMedicineSearch(e.target.value)}
                 onFocus={() => {
                   if (isAddingRef.current) return;
-                  if (addForm.medicine_name && addForm.medicine_name.trim()) {
-                    const searchTerm = addForm.medicine_name.toLowerCase();
-                    const filtered = medicines
-                      .filter(m => (m?.medicine_name || m?.name || '').toLowerCase().includes(searchTerm))
-                      .slice(0, 50);
+                  const term = (addForm.medicine_name || '').toLowerCase().trim();
+                  if (term) {
+                    const filtered = medicines.filter(m =>
+                      (m?.medicine_name || m?.name || '').toLowerCase().includes(term)
+                    );
                     setSearchResults(filtered);
                     setShowMedicineDropdown(true);
+                  } else {
+                    setSearchResults([]);
+                    setShowMedicineDropdown(false);
                   }
                 }}
                 onBlur={() => setTimeout(() => setShowMedicineDropdown(false), 200)}
@@ -253,7 +302,7 @@ const RxSection = ({
                 className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors bg-white"
               />
 
-              {showMedicineDropdown && searchResults.length > 0 && (
+              {showMedicineDropdown && (searchResults.length > 0 || (addForm.medicine_name?.trim() && !searchResults.some(m => (m.medicine_name || m.name || '').toLowerCase() === addForm.medicine_name.trim().toLowerCase()))) && (
                 <div
                   ref={dropdownRef}
                   className="absolute z-30 w-full md:w-[calc(400%+2.25rem)] min-w-[300px] left-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto"
@@ -263,20 +312,49 @@ const RxSection = ({
                       key={m.id || index}
                       onMouseDown={() => selectMedicine(m)}
                       onMouseEnter={() => setMedicineHighlightIndex(index)}
-                      className={`px-2.5 py-1 cursor-pointer transition-colors ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                      className={`px-2.5 py-1.5 cursor-pointer flex items-center justify-between group transition-colors ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'
+                        }`}
                     >
-                      <div className="font-medium text-[11px] text-gray-800">{m.medicine_name || m.name}</div>
+                      <div className="flex-1 min-w-0 pr-2">
+                        <div className="font-medium text-[11px] text-gray-800 truncate">
+                          {m.medicine_name || m.name}
+                        </div>
+                        {m.dosage && (
+                          <div className="text-[10px] text-gray-400 truncate">
+                            Dose: {m.dosage} {m.meal_time ? `• ${m.meal_time}` : ''}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        title="Delete suggestion"
+                        onMouseDown={(e) => handleDeleteMasterSuggestion(e, m)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                        }}
+                        className="p-1 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors shrink-0"
+                      >
+                        <Trash2 size={12} />
+                      </button>
                     </div>
                   ))}
-                  <div
-                    onMouseDown={() => setShowMedicineDropdown(false)}
-                    onMouseEnter={() => setMedicineHighlightIndex(searchResults.length)}
-                    className={`px-2.5 py-1 cursor-pointer border-t border-gray-100 ${medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
-                  >
-                    <div className="font-medium text-[11px] text-emerald-600">
-                      Or create new: "{addForm.medicine_name}"
-                    </div>
-                  </div>
+                  {addForm.medicine_name?.trim() &&
+                    !searchResults.some(
+                      m => (m.medicine_name || m.name || '').toLowerCase() === addForm.medicine_name.trim().toLowerCase()
+                    ) && (
+                      <div
+                        onMouseDown={() => setShowMedicineDropdown(false)}
+                        onMouseEnter={() => setMedicineHighlightIndex(searchResults.length)}
+                        className={`px-2.5 py-1.5 cursor-pointer border-t border-gray-100 ${medicineHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'
+                          }`}
+                      >
+                        <div className="font-medium text-[11px] text-emerald-600">
+                          Or create new: "{addForm.medicine_name}"
+                        </div>
+                      </div>
+                    )}
                 </div>
               )}
             </div>
@@ -289,6 +367,7 @@ const RxSection = ({
                 placeholder="Quantity"
                 value={addForm.quantity}
                 onChange={(e) => setAddForm(prev => ({ ...prev, quantity: e.target.value }))}
+                onFocus={(e) => e.target.select?.()}
                 onKeyDown={handleKeyPress}
                 className="w-full px-2.5 py-1 border border-gray-300 focus:border-gray-400 focus:outline-none rounded-md text-xs transition-colors bg-white"
               />
@@ -305,9 +384,10 @@ const RxSection = ({
                   setAddForm(prev => ({ ...prev, doses: e.target.value }));
                   setShowDosageDropdown(true);
                 }}
-                onFocus={() => {
+                onFocus={(e) => {
                   setShowDosageDropdown(true);
                   setDosageHighlightIndex(-1);
+                  e.target.select?.();
                 }}
                 onBlur={() => setTimeout(() => setShowDosageDropdown(false), 200)}
                 onKeyDown={handleDosageKeyDown}

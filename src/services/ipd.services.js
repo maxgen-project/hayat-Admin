@@ -399,87 +399,63 @@ export const updateIpdChiefComplaint = async (ipdId, index, payload) => {
 };
 
 let medicineCache = null;
-let isFetchingMedicine = false;
+let isFetchingMedicine = null;
 
-export const medicine = async () => {
-  if (medicineCache && medicineCache.length > 0) {
+export const medicine = async (type = "All") => {
+  if (medicineCache && Array.isArray(medicineCache) && medicineCache.length > 500) {
     return medicineCache;
   }
 
-  try {
-    const cached = localStorage.getItem("ipd_medicine_cache");
-    if (cached) {
-      const parsed = JSON.parse(cached);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        medicineCache = parsed;
-        return parsed;
-      }
-    }
-  } catch (e) {}
-
   if (isFetchingMedicine) {
-    return new Promise(resolve => {
-      const interval = setInterval(() => {
-        if (medicineCache && medicineCache.length > 0) {
-          clearInterval(interval);
-          resolve(medicineCache);
-        }
-      }, 50);
-      setTimeout(() => { clearInterval(interval); resolve(medicineCache || []); }, 5000);
-    });
+    return isFetchingMedicine;
   }
 
-  isFetchingMedicine = true;
-  let allResults = [];
-
-  try {
-    const initialPages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-    const responses = await Promise.allSettled(
-      initialPages.map(page => api.get(`/medicine/?page=${page}`))
-    );
-
-    let hasMore = false;
-    responses.forEach(res => {
-      if (res.status === 'fulfilled' && res.value?.data) {
-        const d = res.value.data;
-        const list = Array.isArray(d.data) ? d.data : Array.isArray(d.results) ? d.results : [];
-        allResults = [...allResults, ...list];
-        if (d.next) hasMore = true;
-      }
-    });
-
-    medicineCache = allResults;
+  isFetchingMedicine = (async () => {
     try {
-      localStorage.setItem("ipd_medicine_cache", JSON.stringify(allResults));
-    } catch (e) {}
-    isFetchingMedicine = false;
+      // Call unpaginated endpoint returning all 800+ medicines
+      const response = await api.get(`/medicine/`);
+      const data = response?.data;
+      const list = Array.isArray(data)
+        ? data
+        : (Array.isArray(data?.data) ? data.data : (Array.isArray(data?.results) ? data.results : []));
 
-    if (hasMore) {
-      (async () => {
+      if (Array.isArray(list) && list.length > 0) {
+        medicineCache = list;
         try {
-          const nextPages = [11, 12, 13, 14, 15];
-          const nextResponses = await Promise.allSettled(
-            nextPages.map(page => api.get(`/medicine/?page=${page}`))
-          );
-          nextResponses.forEach(res => {
-            if (res.status === 'fulfilled' && res.value?.data) {
-              const d = res.value.data;
-              const list = Array.isArray(d.data) ? d.data : Array.isArray(d.results) ? d.results : [];
-              allResults = [...allResults, ...list];
-            }
-          });
-          medicineCache = allResults;
-          localStorage.setItem("ipd_medicine_cache", JSON.stringify(allResults));
+          localStorage.setItem("ipd_medicine_cache", JSON.stringify(list));
         } catch (e) {}
-      })();
+        return list;
+      }
+    } catch (error) {
+      console.error("Error fetching all medicines:", error);
+    } finally {
+      isFetchingMedicine = null;
     }
 
-    return allResults;
-  } catch (error) {
-    console.error("Error fetching medicine:", error);
-    isFetchingMedicine = false;
-    return allResults;
-  }
+    if (medicineCache && Array.isArray(medicineCache) && medicineCache.length > 0) {
+      return medicineCache;
+    }
+
+    try {
+      const cached = localStorage.getItem("ipd_medicine_cache");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          medicineCache = parsed;
+          return parsed;
+        }
+      }
+    } catch (e) {}
+
+    return [];
+  })();
+
+  return isFetchingMedicine;
+};
+
+export const deleteMasterMedicine = async (id) => {
+  const response = await api.delete(`/medicine/${id}/`);
+  return response.data;
 };
 
 export const createMedicine = async (payload) => {
@@ -560,8 +536,44 @@ export const diagnosis = async () => {
 
 export const createDiagnosis = async (payload) => {
   const response = await api.post(`/diagnosis/`, payload);
+  const created = response.data?.data || response.data || response;
+  if (created && (created.id || created.diagnosis_name)) {
+    if (diagnosisCache && Array.isArray(diagnosisCache)) {
+      diagnosisCache.push(created);
+    }
+    try {
+      const cached = localStorage.getItem("diagnosis_cache");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) {
+          parsed.push(created);
+          localStorage.setItem("diagnosis_cache", JSON.stringify(parsed));
+          diagnosisCache = parsed;
+        }
+      }
+    } catch (e) {}
+  }
   return response.data;
-}
+};
+
+export const deleteMasterDiagnosis = async (id) => {
+  const response = await api.delete(`/diagnosis/${id}/`);
+  if (diagnosisCache && Array.isArray(diagnosisCache)) {
+    diagnosisCache = diagnosisCache.filter(d => Number(d.id) !== Number(id));
+  }
+  try {
+    const cached = localStorage.getItem("diagnosis_cache");
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed)) {
+        const updated = parsed.filter(d => Number(d.id) !== Number(id));
+        localStorage.setItem("diagnosis_cache", JSON.stringify(updated));
+        diagnosisCache = updated;
+      }
+    }
+  } catch (e) {}
+  return response.data;
+};
 
 export const updateIpdDiagnosis = async (ipdId, index, payload) => {
   const response = await api.patch(`/ipd_update/${ipdId}/provisional_diagnosis/${index}/`, payload);
@@ -770,8 +782,14 @@ export const updateDischargeIpd = async (id, payload) => {
 };
 
 // Delete a specific treatment_chart item from a discharge record by item index
-export const deleteDischargeIpdTreatment = async (dischargeId, itemIndex) => {
-  const response = await api.delete(`discharge_ipd/${dischargeId}/treatment_chart/${itemIndex}/`);
+export const deleteDischargeIpdTreatment = async (dischargeId, index) => {
+  const response = await api.delete(`/discharge_ipd_update/${dischargeId}/treatment_chart/${index}/`);
+  return response.data;
+};
+
+// Delete a specific Rx item from a discharge record by item index
+export const deleteDischargeIpdRx = async (dischargeId, index) => {
+  const response = await api.delete(`/discharge_ipd_update/${dischargeId}/Rx/${index}/`);
   return response.data;
 };
 
@@ -780,22 +798,45 @@ export const getDischargeByIpdId = async (ipdId) => {
   return response.data;
 };
 
-export const checkDischargeExists = async (ipdId) => {
+export const getDischargeByIpdRecordId = async (ipdId, patientName = "") => {
+  if (!ipdId) return null;
   try {
-    const response = await api.get(`/discharge_ipd/`, {
-      params: {
-        ipd_data: ipdId
+    if (patientName && String(patientName).trim()) {
+      try {
+        const searchRes = await api.get(`/discharge_ipd/`, {
+          params: { search: String(patientName).trim() }
+        });
+        const list = Array.isArray(searchRes.data)
+          ? searchRes.data
+          : (searchRes.data?.data || searchRes.data?.results || []);
+        const matched = list.find(r => {
+          const rIpd = typeof r.ipd_data === "object" ? r.ipd_data?.id : r.ipd_data;
+          return Number(rIpd) === Number(ipdId);
+        });
+        if (matched) return matched;
+      } catch (e) {
+        // Fallback to full list lookup if search fails
       }
-    });
+    }
 
-    // Assuming API returns array of results
-    const dischargeRecords = response.data.data;
-    // Check if any record matches the IPD ID
-    return dischargeRecords.some(record =>
-      parseInt(record.ipd_data) === parseInt(ipdId)
-    );
+    const response = await api.get(`/discharge_ipd/`, {
+      params: { page_size: "all" }
+    });
+    const records = Array.isArray(response.data)
+      ? response.data
+      : (response.data?.data || response.data?.results || []);
+
+    const record = records.find(r => {
+      const rIpd = typeof r.ipd_data === "object" ? r.ipd_data?.id : r.ipd_data;
+      return Number(rIpd) === Number(ipdId);
+    });
+    return record || null;
   } catch (error) {
-    console.error('Error checking discharge:', error);
-    throw error;
+    console.error('Error finding discharge record by IPD ID:', error);
+    return null;
   }
+};
+
+export const checkDischargeExists = async (ipdId, patientName = "") => {
+  return await getDischargeByIpdRecordId(ipdId, patientName);
 };

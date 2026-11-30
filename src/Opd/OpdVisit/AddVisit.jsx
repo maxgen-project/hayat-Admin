@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import OpdVisitForm from './AddUpdateForm';
-import { createOpdVisit, getOpdById, opdVisitById } from '../../services/opd.services';
+import { createOpdVisit, getOpdById, updateOpd, opdVisitById } from '../../services/opd.services';
 
 const AddOpdVisit = ({ opdId: opdIdProp, patientName: patientNameProp, prefillData: prefillDataProp }) => {
   const location = useLocation();
@@ -54,6 +54,7 @@ const AddOpdVisit = ({ opdId: opdIdProp, patientName: patientNameProp, prefillDa
         // Prefill ONLY past history, diagnosis, and rx (given_medicine) from latest visit; keep rest blank for new visit
         setPrefillData({
           opd_data: parseInt(opdId),
+          payment_mode: opdData?.payment_mode || "Cash",
           chief_complaints: [],
           vitals: {},
           examination: {},
@@ -69,6 +70,7 @@ const AddOpdVisit = ({ opdId: opdIdProp, patientName: patientNameProp, prefillDa
         // Prefill ONLY past history, diagnosis, and rx (given_medicine) from baseline OPD data or empty; keep rest blank for new visit
         setPrefillData({
           opd_data: parseInt(opdId),
+          payment_mode: opdData?.payment_mode || "Cash",
           chief_complaints: [],
           vitals: {},
           examination: {},
@@ -109,6 +111,48 @@ const AddOpdVisit = ({ opdId: opdIdProp, patientName: patientNameProp, prefillDa
       
       const createdObj = res?.data || res;
       const visitId = createdObj?.id || createdObj?.visit_id || res?.id || '';
+
+      // If services were added in this visit, sync parent OPD record (total_amount, service_id, payment_mode, is_received, date)
+      const visitServiceIds = (formData.service_id || []).map((id) => Number(id)).filter(Boolean);
+      const visitAmount = parseFloat(formData.amount_paid || 0);
+
+      if (opdId && (visitServiceIds.length > 0 || visitAmount > 0)) {
+        try {
+          const opdRes = await getOpdById(opdId);
+          const parentOpd = Array.isArray(opdRes.data) ? opdRes.data[0] : (opdRes.data || opdRes);
+
+          const existingServiceIds = (parentOpd?.service_id || [])
+            .map((s) => (typeof s === "object" && s !== null ? s.id : s))
+            .filter(Boolean);
+
+          const mergedServiceIds = Array.from(new Set([...existingServiceIds, ...visitServiceIds]));
+          const currentTotal = parseFloat(parentOpd?.total_amount || 0);
+          const updatedTotal = currentTotal + visitAmount;
+
+          const now = new Date();
+          const pad = (n) => String(n).padStart(2, "0");
+          const currentDateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+          const opdUpdatePayload = {
+            total_amount: updatedTotal,
+            service_id: mergedServiceIds,
+            payment_mode: formData.payment_mode || parentOpd?.payment_mode || "Cash",
+            is_received: 1,
+            date: currentDateStr,
+          };
+
+          console.log("Syncing parent OPD with visit service data:", opdUpdatePayload);
+          await updateOpd(opdId, opdUpdatePayload);
+
+          queryClient.invalidateQueries({ queryKey: ["opd", opdId] });
+          queryClient.invalidateQueries({ queryKey: ["opd", String(opdId)] });
+          queryClient.invalidateQueries({ queryKey: ["opd", Number(opdId)] });
+          queryClient.invalidateQueries({ queryKey: ["opds"] });
+          window.dispatchEvent(new Event("opd_info_updated"));
+        } catch (syncErr) {
+          console.error("Failed to sync parent OPD data:", syncErr);
+        }
+      }
 
       // Invalidate React Query cache so VisitPad immediately shows new visit
       queryClient.invalidateQueries({ queryKey: ["opdVisitsList", opdId] });

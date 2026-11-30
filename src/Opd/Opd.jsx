@@ -14,7 +14,7 @@ import {
   opdPaymentDetails,
 } from "../services/opd.services";
 import AccessRestrictedModal from "../components/AccessRestrictedModal";
-import { formatDate } from "../utils/dateUtils";
+import { formatDate, parseDate } from "../utils/dateUtils";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
@@ -23,6 +23,61 @@ const formatDateSlash = (rawDate) => {
   if (!rawDate) return "";
   const formatted = formatDate(rawDate);
   return formatted ? formatted.replace(/-/g, "/") : rawDate;
+};
+
+const extractOpdDateTime = (opd) => {
+  let dateStr = "";
+  let timeStr = "";
+
+  if (opd?.time) {
+    const rawTime = String(opd.time).trim();
+    const ampmMatch = rawTime.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+    if (ampmMatch) {
+      const [, h, m, p] = ampmMatch;
+      timeStr = `${String(parseInt(h, 10)).padStart(2, "0")}:${m} ${p.toUpperCase()}`;
+    } else {
+      const match24 = rawTime.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+      if (match24) {
+        let [, h, m] = match24;
+        let hour = parseInt(h, 10);
+        const period = hour >= 12 ? "PM" : "AM";
+        hour = hour % 12 || 12;
+        timeStr = `${String(hour).padStart(2, "0")}:${m} ${period}`;
+      } else {
+        timeStr = rawTime;
+      }
+    }
+  }
+
+  const candidates = [opd?.date, opd?.datetime, opd?.created_at].filter(Boolean);
+  for (const candidate of candidates) {
+    const parsed = parseDate(candidate);
+    if (parsed && !isNaN(parsed.getTime())) {
+      if (!dateStr) {
+        const dd = String(parsed.getDate()).padStart(2, "0");
+        const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+        const yyyy = parsed.getFullYear();
+        dateStr = `${dd}/${mm}/${yyyy}`;
+      }
+      if (!timeStr) {
+        const rawStr = String(candidate).trim();
+        const hasTime = /(?:\s|T)\d{1,2}:\d{2}/.test(rawStr) || /\d{1,2}:\d{2}\s*(AM|PM)/i.test(rawStr);
+        if (hasTime) {
+          let hours = parsed.getHours();
+          const minutes = String(parsed.getMinutes()).padStart(2, "0");
+          const period = hours >= 12 ? "PM" : "AM";
+          hours = hours % 12 || 12;
+          timeStr = `${String(hours).padStart(2, "0")}:${minutes} ${period}`;
+        }
+      }
+    }
+  }
+
+  if (!dateStr && opd?.date) {
+    dateStr = formatDateSlash(opd.date);
+  }
+
+  return { date: dateStr, time: timeStr };
 };
 
 const getTodayDateString = () => {
@@ -149,7 +204,7 @@ export default function Opd() {
                     try {
                       const fallbackRes = await getOpds({ page, page_size: itemsPerPage, search: cleanUhid }, { signal });
                       if ((fallbackRes?.data?.data || []).length > 0) return { type: "uhid", res: fallbackRes };
-                    } catch {}
+                    } catch { }
                   }
                   return { type: "uhid", res };
                 })
@@ -172,7 +227,7 @@ export default function Opd() {
                     try {
                       const fallbackRes = await getOpds({ page, page_size: itemsPerPage, search: digitsOnly }, { signal });
                       if ((fallbackRes?.data?.data || []).length > 0) return { type: "uhid", res: fallbackRes };
-                    } catch {}
+                    } catch { }
                   }
                   return { type: "uhid", res };
                 })
@@ -370,6 +425,7 @@ export default function Opd() {
     try {
       const res = await getOpdById(opdId);
       let opd = res.data;
+      const opdDateTime = extractOpdDateTime(opd);
 
       const amountInWords = (num) => {
         const a = [
@@ -523,7 +579,7 @@ export default function Opd() {
                 <div>${opd.mobile_no}</div>
               </div>
               <div class="header-right">
-                <div>DATE: ${formatDateSlash(opd.date || opd.datetime)}${opd.datetime?.split(" ").slice(1).join(" ") ? " " + opd.datetime.split(" ").slice(1).join(" ") : ""}</div>
+                <div>DATE: ${opdDateTime.date}${opdDateTime.time ? ` ${opdDateTime.time}` : ""}</div>
                 <div>${opd.address || "-"}</div>
               </div>
             </div>

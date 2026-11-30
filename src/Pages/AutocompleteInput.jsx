@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Trash2 } from 'lucide-react';
 
 const AutocompleteInput = ({
   label,
@@ -8,7 +9,8 @@ const AutocompleteInput = ({
   onCreateNew,
   onEnter,
   placeholder = "Type to search or add new",
-  loading = false
+  loading = false,
+  onDeleteSuggestion
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -140,12 +142,14 @@ const AutocompleteInput = ({
     setShowSuggestions(false);
   };
 
-  const handleCreateNew = () => {
+  const handleCreateNew = async () => {
     const trimmedValue = String(inputValue || '').trim();
     if (trimmedValue && onCreateNew) {
-      onCreateNew(trimmedValue);
-      setInputValue('');
       setShowSuggestions(false);
+      const res = await onCreateNew(trimmedValue);
+      if (res && typeof res === 'object') {
+        handleSelectSuggestion(res);
+      }
     }
   };
 
@@ -159,7 +163,7 @@ const AutocompleteInput = ({
     if (!trimmedValue || !onCreateNew) return false;
 
     return !filteredSuggestions.some(item => {
-      const itemName = String(item.name || item.medicine_name || item.label || '').toLowerCase();
+      const itemName = String(item.name || item.medicine_name || item.label || item.diagnosis_name || '').toLowerCase();
       return itemName === trimmedValue.toLowerCase();
     });
   };
@@ -215,17 +219,38 @@ const AutocompleteInput = ({
                     handleSelectSuggestion(item);
                   }}
                   onMouseEnter={() => setActiveSuggestionIndex(index)}
-                  className={`px-2.5 py-1.5 cursor-pointer border-b border-gray-100 last:border-b-0 transition-colors ${
+                  className={`px-2.5 py-1 cursor-pointer border-b border-gray-100 last:border-b-0 transition-colors flex items-center justify-between gap-2 group ${
                     index === activeSuggestionIndex ? 'bg-blue-100' : 'hover:bg-blue-50'
                   }`}
                 >
-                  <div className="font-medium text-[11px] text-gray-800">
-                    {item.name || item.medicine_name || item.label}
-                  </div>
-                  {item.description && (
-                    <div className="text-[10px] text-gray-500 truncate">
-                      {item.description}
+                  <div className="flex-1 min-w-0 pr-1">
+                    <div className="font-medium text-[11px] text-gray-800 whitespace-normal break-words leading-tight">
+                      {item.name || item.medicine_name || item.label || item.diagnosis_name || item.opinion_name}
                     </div>
+                    {item.description && (
+                      <div className="text-[10px] text-gray-500 whitespace-normal break-words leading-tight mt-0.5">
+                        {item.description}
+                      </div>
+                    )}
+                  </div>
+                  {onDeleteSuggestion && (
+                    <button
+                      type="button"
+                      title="Delete suggestion"
+                      tabIndex={-1}
+                      onMouseDown={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        onDeleteSuggestion(item);
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      className="p-1 text-gray-400 hover:text-red-600 rounded hover:bg-red-100/80 transition-colors shrink-0"
+                    >
+                      <Trash2 size={12} />
+                    </button>
                   )}
                 </div>
               ))}

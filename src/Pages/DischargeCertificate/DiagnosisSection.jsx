@@ -8,7 +8,9 @@ const DiagnosisSection = ({
   diagnoses,
   formData,
   handleAddDiagnosis,
-  handleRemoveItem
+  handleRemoveItem,
+  handleCreateNewDiagnosis,
+  handleDeleteDiagnosisSuggestion
 }) => {
   return (
     <div className="pb-0.5">
@@ -17,7 +19,7 @@ const DiagnosisSection = ({
         <div className="flex-1 flex gap-2 items-center">
           <div className="flex-1">
             <AutocompleteInput
-              value={diagnosisInput.name}
+              value={diagnosisInput?.name || diagnosisInput?.diagnosis_name || ''}
               onChange={(value) => {
                 if (value && typeof value === 'object') {
                   setDiagnosisInput(value);
@@ -25,11 +27,25 @@ const DiagnosisSection = ({
                   setDiagnosisInput({ id: '', name: value || '' });
                 }
               }}
-              onEnter={handleAddDiagnosis}
-              onCreateNew={(newVal) => {
-                setDiagnosisInput({ id: '', name: newVal });
-                handleAddDiagnosis();
+              onEnter={() => handleAddDiagnosis()}
+              onCreateNew={async (newVal) => {
+                if (handleCreateNewDiagnosis) {
+                  try {
+                    const created = await handleCreateNewDiagnosis(newVal);
+                    const item = (typeof created === 'object' && created !== null)
+                      ? created
+                      : { id: created, name: newVal, diagnosis_name: newVal, label: newVal };
+                    setDiagnosisInput(item);
+                    return item;
+                  } catch (e) {
+                    console.error("Failed to create diagnosis:", e);
+                  }
+                } else {
+                  setDiagnosisInput({ id: '', name: newVal });
+                  handleAddDiagnosis(newVal);
+                }
               }}
+              onDeleteSuggestion={handleDeleteDiagnosisSuggestion}
               suggestions={diagnoses}
               label=""
               placeholder="Type diagnosis or select from list"
@@ -37,7 +53,7 @@ const DiagnosisSection = ({
           </div>
           <button
             type="button"
-            onClick={handleAddDiagnosis}
+            onClick={() => handleAddDiagnosis()}
             style={{ backgroundColor: "rgb(1, 65, 162)" }}
             className="text-white rounded-md w-7 h-7 hover:opacity-90 font-medium flex items-center justify-center flex-shrink-0 transition-colors"
             title="Add Diagnosis"

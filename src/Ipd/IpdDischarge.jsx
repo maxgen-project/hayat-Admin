@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getIpdById, updateIpd } from '../services/ipd.services';
+import { updateBed } from '../services/bed.services';
 import { formatDateTime } from '../utils/dateUtils';
 
 const DischargePatient = () => {
@@ -205,6 +206,17 @@ const DischargePatient = () => {
       }
 
       await updateIpd(id, dischargeData);
+
+      // Release bed to make it available (vacant)
+      const bedId = patientData?.bed_data?.id || (typeof patientData?.bed_data === 'number' ? patientData?.bed_data : null);
+      if (bedId) {
+        try {
+          await updateBed(bedId, { status: "vacant" });
+          console.log(`Bed ${bedId} updated to vacant on discharge`);
+        } catch (bedErr) {
+          console.error("Error setting bed to vacant on discharge:", bedErr);
+        }
+      }
 
       // Update local state
       setPatientData(prev => ({

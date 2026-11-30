@@ -177,35 +177,63 @@ export default function MedicalManagement() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <table className="w-full text-left">
-            <thead className="bg-slate-50 border-b">
-              <tr>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Sr No.</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Patient Name</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Diagnosis</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Rest Period</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {records
-                .filter((i) => (i.name || "").toLowerCase().includes(search.toLowerCase()))
-                .map((item) => (
-                <tr key={extractId(item)} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-6 py-4 text-sm font-medium">{item.sr_no}</td>
-                  <td className="px-6 py-4 text-sm font-bold">{item.name}</td>
-                  <td className="px-6 py-4 text-sm">{item.diagnosis}</td>
-                  <td className="px-6 py-4 text-sm text-indigo-600 font-bold">{item.rest_for}</td>
-                  <td className="px-6 py-4 flex gap-2">
-                    <button onClick={() => navigate(`/medical-view/${extractId(item)}`)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"><Eye size={20}/></button>
-                    <button onClick={() => handleMedicalPrint(item)} className="p-2 text-[#008080] hover:bg-teal-50 rounded-lg" title="Print"><Printer size={20}/></button>
-                    <button onClick={() => handleEditClick(item)} className="p-2 text-green-600 hover:bg-green-50 rounded-lg"><Edit size={20}/></button>
-                    <button onClick={() => handleDelete(item)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={20}/></button>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left">
+              <thead className="bg-slate-50 border-b">
+                <tr>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Sr No.</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Patient Name</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Diagnosis</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Rest Period</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-center">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y">
+                {records
+                  .filter((i) => (i.name || "").toLowerCase().includes(search.toLowerCase()))
+                  .map((item) => (
+                  <tr key={extractId(item)} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 text-sm font-medium">{item.sr_no}</td>
+                    <td className="px-6 py-4 text-sm font-bold">{item.name}</td>
+                    <td className="px-6 py-4 text-sm">{item.diagnosis}</td>
+                    <td className="px-6 py-4 text-sm text-indigo-600 font-bold">{item.rest_for}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-2">
+                        <button 
+                          onClick={() => navigate(`/medical-view/${extractId(item)}`)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="View"
+                        >
+                          <Eye size={20} strokeWidth={2.2} />
+                        </button>
+                        <button 
+                          onClick={() => handleMedicalPrint(item)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-[#008080] hover:bg-teal-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="Print"
+                        >
+                          <Printer size={20} strokeWidth={2.2} />
+                        </button>
+                        <button 
+                          onClick={() => handleEditClick(item)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-green-600 hover:bg-green-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="Edit"
+                        >
+                          <Edit size={20} strokeWidth={2.2} />
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(item)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-red-600 hover:bg-red-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="Delete"
+                        >
+                          <Trash2 size={20} strokeWidth={2.2} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         {isModalOpen && (

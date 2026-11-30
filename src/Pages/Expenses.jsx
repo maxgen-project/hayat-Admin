@@ -81,6 +81,7 @@ export default function Expenses() {
   const [summary, setSummary] = useState({
     cash_in_total: 0,
     cash_out_total: 0,
+    balance: 0
   });
 
   // search & filter
@@ -119,9 +120,10 @@ export default function Expenses() {
           : [];
       setExpenses(expensesData);
       setSummary(
-        data?.summary || {
-          cash_in_total: 0,
-          cash_out_total: 0,
+        {
+          cash_in_total: data?.total_cash_in,
+          cash_out_total: data?.total_cash_out,
+          balance: data?.balance
         }
       );
       setError("");
@@ -287,7 +289,7 @@ export default function Expenses() {
               <CreditCard size={18} className="text-gray-400" />
             </div>
             <div className="text-2xl font-bold text-orange-600 mb-1">
-              ₹{((summary.cash_in_total || 0) - (summary.cash_out_total || 0))?.toLocaleString() ?? 0}
+              ₹{summary.balance?.toLocaleString() ?? 0}
             </div>
             <div className="text-xs text-gray-500">
               Balance ({isCurrentMonthActive ? "Current Month" : "Selected Period"})

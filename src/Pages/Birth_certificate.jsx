@@ -240,11 +240,37 @@ export default function BirthManagement() {
                     </td>
                     <td className="px-4 py-4 text-sm font-bold">{item.weight} kg</td>
                     <td className="px-4 py-4 text-sm">{item.doctor_data?.doctor_name}</td>
-                    <td className="px-4 py-4 flex gap-2">
-                      <button onClick={() => navigate(`/birth-view/${extractId(item)}`)} className="bg-blue-600 text-white p-2 rounded-lg" title="View"><Eye size={18}/></button>
-                      <button onClick={() => handleBirthPrint(item)} className="bg-[#008080] text-white p-2 rounded-lg" title="Print"><Printer size={18}/></button>
-                      <button onClick={() => handleEditClick(item)} className="bg-green-600 text-white p-2 rounded-lg" title="Edit"><Edit size={18}/></button>
-                      <button onClick={() => handleDelete(item)} className="bg-red-600 text-white p-2 rounded-lg" title="Delete"><Trash2 size={18}/></button>
+                    <td className="px-4 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <button 
+                          onClick={() => navigate(`/birth-view/${extractId(item)}`)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="View"
+                        >
+                          <Eye size={20} strokeWidth={2.2} />
+                        </button>
+                        <button 
+                          onClick={() => handleBirthPrint(item)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-[#008080] hover:bg-teal-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="Print"
+                        >
+                          <Printer size={20} strokeWidth={2.2} />
+                        </button>
+                        <button 
+                          onClick={() => handleEditClick(item)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-green-600 hover:bg-green-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="Edit"
+                        >
+                          <Edit size={20} strokeWidth={2.2} />
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(item)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-red-600 hover:bg-red-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="Delete"
+                        >
+                          <Trash2 size={20} strokeWidth={2.2} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

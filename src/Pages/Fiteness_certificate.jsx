@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Trash2, ChevronLeft, ChevronRight, X, Pencil, ArrowLeft, Printer, Eye } from "lucide-react";
 import AccessRestrictedModal from "../components/AccessRestrictedModal";
 import { getFC, updateFC, createFC, getFCById, getFCComplaints, getFCPastHistory, getFCPersonalHO } from "../services/certificates.services";
+import { opinion, createOpinion, deleteMasterOpinion } from "../services/opd.services";
 import { useNavigate } from "react-router-dom";
 import { handleFitnessPrint } from "../utils/fitnessPrint";
 import { toast } from "react-toastify";
+import AutocompleteInput from "./AutocompleteInput";
 
 /* ------------------ Helpers ------------------ */
 const extractId = (item) => item?.id || item?._id;
@@ -14,6 +16,7 @@ export default function Staff() {
   const [fc, setFc] = useState([]);
   const [personalHOList, setPersonalHOList] = useState([]);
   const [fcComplaints, setFcComplaints] = useState([]); // New state for FC complaints
+  const [opinions, setOpinions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState(null);
@@ -171,6 +174,7 @@ export default function Staff() {
     fetchFCPersonalHO();
     fetchFCPastHistory();
     fetchFCComplaints(); // Fetch FC complaints
+    fetchOpinions();
   }, []);
 
   // Debounce search input (wait 400ms after typing stops)
@@ -235,6 +239,60 @@ export default function Staff() {
       setPersonalHOList(data);
     } catch (error) {
       console.error("Failed to fetch FC complaints:", error);
+    }
+  };
+
+  const fetchOpinions = async () => {
+    try {
+      const data = await opinion();
+      const list = Array.isArray(data) ? data : (data?.data || []);
+      const formatted = list.map(item => ({
+        id: item.id,
+        name: item.opinion_name || item.name,
+        label: item.opinion_name || item.name,
+        opinion_name: item.opinion_name || item.name
+      }));
+      setOpinions(formatted);
+    } catch (e) {
+      console.error("Failed to fetch opinions:", e);
+    }
+  };
+
+  const handleCreateNewOpinion = async (name) => {
+    const trimmed = String(name || "").trim();
+    if (!trimmed) return;
+    try {
+      const res = await createOpinion({ opinion_name: trimmed });
+      const created = res.data || res;
+      const newOp = {
+        id: created.id,
+        name: created.opinion_name || trimmed,
+        label: created.opinion_name || trimmed,
+        opinion_name: created.opinion_name || trimmed
+      };
+      setOpinions(prev => {
+        const exists = prev.some(o => (o.name || "").toLowerCase() === trimmed.toLowerCase());
+        return exists ? prev : [newOp, ...prev];
+      });
+      setFormData(prev => ({ ...prev, Opinion: newOp.name }));
+      return newOp;
+    } catch (err) {
+      console.error("Error creating opinion:", err);
+      setFormData(prev => ({ ...prev, Opinion: trimmed }));
+    }
+  };
+
+  const handleDeleteOpinion = async (item) => {
+    if (!item?.id) return;
+    if (window.confirm(`Delete "${item.name}" from suggestions?`)) {
+      try {
+        await deleteMasterOpinion(item.id);
+        setOpinions(prev => prev.filter(o => o.id !== item.id));
+        toast.success("Opinion deleted from suggestions");
+      } catch (err) {
+        console.error("Failed to delete opinion:", err);
+        toast.error("Failed to delete opinion");
+      }
     }
   };
 
@@ -937,13 +995,16 @@ export default function Staff() {
                   {/* Opinion Section */}
                   <div className="md:col-span-2 space-y-1.5">
                     <label className="block text-xs font-medium text-gray-700">Opinion</label>
-                    <input
-                      type="text"
-                      name="Opinion"
+                    <AutocompleteInput
                       value={formData.Opinion}
-                      onChange={handleInputChange}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      placeholder="e.g., Admit under observation"
+                      onChange={(val) => {
+                        const text = typeof val === 'object' && val !== null ? (val.name || val.label || val.opinion_name || '') : String(val || '');
+                        setFormData(prev => ({ ...prev, Opinion: text }));
+                      }}
+                      onCreateNew={handleCreateNewOpinion}
+                      onDeleteSuggestion={handleDeleteOpinion}
+                      suggestions={opinions}
+                      placeholder="Type to search or enter opinion (e.g. CARDIO RESPIRATORY STATUS...)"
                     />
                   </div>
                 </div>

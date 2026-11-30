@@ -147,26 +147,24 @@ const generatePrintContent = (data) => {
             <div class="gap-20"></div>
 
             <!-- Patient Details - stacked, no heading -->
-            <div>
-              <p class="label">NAME</p>
-              <div class="gap-3"></div>
+            <div style='display:flex;justify-content:space-between;'>
+              
+             
               <p class="value">${data.name || ""}</p>
 
-              <div class="gap-10"></div>
+           
 
-              <p class="label">AGE/GENDER</p>
+            
               <div class="gap-3"></div>
               <p class="value">${data.age || ""}/${data.gender || ""}</p>
             </div>
 
             <div class="gap-22"></div>
 
-            <p class="section-heading">Clinical Details</p>
+            <p class="section-heading">Medical Details</p>
             <div class="gap-10b"></div>
 
-            <p class="body-text">
-              This is to certify that the above-named patient is under our care at this hospital.
-            </p>
+           
             <div class="gap-8"></div>
 
             <p class="body-text">
@@ -179,9 +177,9 @@ const generatePrintContent = (data) => {
             </p>
             <div class="gap-8"></div>
 
-            <p class="body-text">
-              A detailed case summary and relevant investigation reports are being handed over to the patient/relatives.
-            </p>
+          
+
+
             <div class="gap-8"></div>
 
             <p class="body-bold">Hence referred.</p>

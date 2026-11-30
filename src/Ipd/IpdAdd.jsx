@@ -330,7 +330,7 @@ export default function AddIpd() {
                   >
                     <option value="">Select Bed *</option>
                     {beds
-                      .filter((b) => b.status !== "occupied")
+                      .filter((b) => String(b.status || "").toLowerCase().trim() !== "occupied")
                       .map((bed) => (
                         <option key={bed.id} value={bed.id}>
                           {bed.name} - Bed {bed.bed_number}

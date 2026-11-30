@@ -109,8 +109,8 @@ const FitnessView = () => {
           }
 
           .top-spacer {
-            height: 150pt !important;
-            min-height: 150pt !important;
+            height: calc(150pt + 30px) !important;
+            min-height: calc(150pt + 30px) !important;
             display: block !important;
           }
 
@@ -127,7 +127,10 @@ const FitnessView = () => {
           .certificate-container {
             width: 150mm !important;
             min-height: auto !important;
-            margin: 0 auto !important;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            margin-left: calc(30mm + 30px) !important;
+            margin-right: auto !important;
             padding: 0 !important;
             box-shadow: none !important;
             border: none !important;
@@ -203,7 +206,7 @@ const FitnessView = () => {
 
 
       <div className="certificate-container w-full max-w-[850px] bg-white shadow-lg overflow-hidden p-4 md:p-8 scrollbar-hide">
-        <div className="top-spacer" style={{ height: "150pt", minHeight: "150pt" }} />
+        <div className="top-spacer" style={{ height: "calc(150pt + 30px)", minHeight: "calc(150pt + 30px)" }} />
         <table className="table-certificate">
           <colgroup>
             <col className="col-label" />

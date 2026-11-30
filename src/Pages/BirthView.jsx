@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getBirth } from "../services/certificates.services";
+import { getBirthById, getBirth } from "../services/certificates.services";
 import { Printer, ArrowLeft } from "lucide-react";
 
 export default function BirthView() {
@@ -12,16 +12,36 @@ export default function BirthView() {
   useEffect(() => {
     const fetchDetail = async () => {
       try {
-        const res = await getBirth();
-        const record = res.find((ii) => ii.id == id);
-        setData(record);
+        setLoading(true);
+        let record = null;
+        try {
+          const res = await getBirthById(id);
+          record = res?.data || res;
+        } catch (err) {
+          console.warn("getBirthById error, falling back to list:", err);
+        }
+
+        if (!record || !record.id) {
+          const listRes = await getBirth(1, "");
+          const list = Array.isArray(listRes)
+            ? listRes
+            : Array.isArray(listRes?.data)
+            ? listRes.data
+            : [];
+          record = list.find((ii) => (ii.id || ii._id) == id) || null;
+        }
+
+        setData(record || null);
       } catch (err) {
         console.error("Error fetching detail:", err);
       } finally {
         setLoading(false);
       }
     };
-    fetchDetail();
+
+    if (id) {
+      fetchDetail();
+    }
   }, [id]);
 
   if (loading) return <div className="h-screen flex items-center justify-center font-bold">Loading Certificate...</div>;

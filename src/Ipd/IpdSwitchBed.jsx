@@ -41,9 +41,9 @@ const BedSwitchSection = () => {
       const allBeds = await getBeds();
       setBeds(allBeds);
       
-      // Filter vacant beds (case-insensitive check)
+      // Filter vacant/available beds (exclude occupied beds)
       const vacant = allBeds.filter(bed => 
-        bed.status && bed.status.toLowerCase() === 'vacant'
+        String(bed.status || '').toLowerCase().trim() !== 'occupied'
       );
       
       // Update current bed with complete data if we only have ID
@@ -148,7 +148,7 @@ const BedSwitchSection = () => {
       
       // Update vacant beds list for dropdown
       const newVacantBeds = updatedBeds.filter(bed => 
-        bed.status && bed.status.toLowerCase() === 'vacant'
+        String(bed.status || '').toLowerCase().trim() !== 'occupied'
       );
       
       // Remove the newly occupied bed from vacant list

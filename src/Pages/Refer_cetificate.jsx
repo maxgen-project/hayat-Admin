@@ -174,37 +174,65 @@ export default function ReferralManagement() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <table className="w-full text-left">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Sr No.</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Patient Name</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Refer To</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Doctor</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr><td colSpan="5" className="py-12 text-center text-sm text-slate-500">Loading...</td></tr>
-              ) : records.length === 0 ? (
-                <tr><td colSpan="5" className="py-12 text-center text-sm text-slate-500">No records found</td></tr>
-              ) : records.map((item) => (
-                <tr key={extractId(item)} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-6 py-4 text-sm font-medium text-slate-600">{item.sr_no}</td>
-                  <td className="px-6 py-4 text-sm font-bold text-slate-900">{item.name}</td>
-                  <td className="px-6 py-4 text-sm font-bold text-indigo-600">{item.refer_to}</td>
-                  <td className="px-6 py-4 text-sm text-slate-600 font-medium">{item.doctor_data?.doctor_name}</td>
-                  <td className="px-6 py-4 flex gap-2">
-                    <button onClick={() => navigate(`/refer-view/${extractId(item)}`)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="View"><Eye size={20}/></button>
-                    <button onClick={() => handleReferPrint(item)} className="p-2 text-[#008080] hover:bg-teal-50 rounded-lg transition-colors" title="Print"><Printer size={20}/></button>
-                    <button onClick={() => handleEditClick(item)} className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors" title="Edit"><Edit size={20}/></button>
-                    <button onClick={() => handleDelete(item)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Delete"><Trash2 size={20}/></button>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left">
+              <thead className="bg-slate-50 border-b border-slate-200">
+                <tr>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Sr No.</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Patient Name</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Refer To</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Doctor</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-center">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loading ? (
+                  <tr><td colSpan="5" className="py-12 text-center text-sm text-slate-500">Loading...</td></tr>
+                ) : records.length === 0 ? (
+                  <tr><td colSpan="5" className="py-12 text-center text-sm text-slate-500">No records found</td></tr>
+                ) : records.map((item) => (
+                  <tr key={extractId(item)} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4 text-sm font-medium text-slate-600">{item.sr_no}</td>
+                    <td className="px-6 py-4 text-sm font-bold text-slate-900">{item.name}</td>
+                    <td className="px-6 py-4 text-sm font-bold text-indigo-600">{item.refer_to}</td>
+                    <td className="px-6 py-4 text-sm text-slate-600 font-medium">{item.doctor_data?.doctor_name}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-2">
+                        <button 
+                          onClick={() => navigate(`/refer-view/${extractId(item)}`)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="View"
+                        >
+                          <Eye size={20} strokeWidth={2.2} />
+                        </button>
+                        <button 
+                          onClick={() => handleReferPrint(item)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-[#008080] hover:bg-teal-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="Print"
+                        >
+                          <Printer size={20} strokeWidth={2.2} />
+                        </button>
+                        <button 
+                          onClick={() => handleEditClick(item)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-green-600 hover:bg-green-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="Edit"
+                        >
+                          <Edit size={20} strokeWidth={2.2} />
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(item)} 
+                          className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center bg-red-600 hover:bg-red-700 active:scale-95 text-white rounded-lg transition-all shadow-sm shrink-0" 
+                          title="Delete"
+                        >
+                          <Trash2 size={20} strokeWidth={2.2} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         {totalPages > 1 && (

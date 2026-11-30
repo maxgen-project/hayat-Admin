@@ -1,7 +1,8 @@
 // useDischargeForm.jsx
 import { useState, useEffect } from 'react';
-import { diagnosis, medicine, createDiagnosis, createMedicine, getIpdById, deleteDischargeIpdTreatment } from '../../services/ipd.services';
+import { diagnosis, medicine, createDiagnosis, createMedicine, getIpdById, deleteDischargeIpdTreatment, deleteDischargeIpdRx, deleteMasterDiagnosis } from '../../services/ipd.services';
 import { opinion, createOpinion } from '../../services/opd.services';
+import { parseDate } from '../../utils/dateUtils';
 import { toast } from 'react-toastify';
 
 export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
@@ -27,6 +28,7 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     investigations: [],
     investigation: '',
     dd_note: '',
+    diet: [],
     staff_data: null,
     bed_data: null,
     doctor_data: null,
@@ -97,6 +99,7 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     try {
       setIpdLoading(true);
       const response = await getIpdById(id);
+      const ipdData = response?.data?.data || response?.data || response;
       // Format admission date preserving 12-hour time
       const formatAdmissionDate = (dateTime) => {
         if (!dateTime) return "";
@@ -110,6 +113,9 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
         return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
       };
 
+      const dischargeDateTime = ipdData.date || ipdData.datetime_discharge || ipdData.discharge_date;
+      const formattedDischarge = dischargeDateTime ? formatAdmissionDate(dischargeDateTime) : null;
+
       setFormData(prev => ({
         ...prev,
         patient_name: ipdData.patient_name || '',
@@ -121,6 +127,8 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
         doctor_data: ipdData.doctor_data?.id || null,
         sr_no: ipdData.sr_no || '',
         datetime_admission: formatAdmissionDate(ipdData.datetime_admission),
+        date: formattedDischarge || prev.date,
+        datetime_discharge: formattedDischarge || prev.datetime_discharge,
         investigations: ipdData.investigation ? ipdData.investigation.split('\n').filter(Boolean).map(i => i.trim()) : [],
         next_visit: ipdData.next_visit ? ipdData.next_visit.split('\n').filter(Boolean).map(i => i.trim()) : []
       }));
@@ -140,7 +148,7 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
       const [opinionsData, diagnosesData, medicinesData] = await Promise.all([
         opinion(),
         diagnosis(),
-        medicine()
+        medicine("All")
       ]);
 
       // Transform API data to match your structure
@@ -162,16 +170,19 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
         }))
         : [];
 
-      const transformedMedicines = Array.isArray(medicinesData)
-        ? medicinesData.map(item => ({
-          id: item.id,
-          name: item.medicine_name || item.name,
-          medicine_name: item.medicine_name || item.name,
-          label: item.medicine_name || item.name,
-          dosage: item.dosage,
-          meal_time: item.meal_time,
-        }))
-        : [];
+      const rawMedicines = Array.isArray(medicinesData)
+        ? medicinesData
+        : (Array.isArray(medicinesData?.data) ? medicinesData.data : (Array.isArray(medicinesData?.results) ? medicinesData.results : []));
+
+      const transformedMedicines = rawMedicines.map(item => ({
+        id: item.id,
+        name: item.medicine_name || item.name,
+        medicine_name: item.medicine_name || item.name,
+        label: item.medicine_name || item.name,
+        dosage: item.dosage,
+        meal_time: item.meal_time,
+        quantity: item.quantity,
+      }));
 
       setOpinions(transformedOpinions);
       setDiagnoses(transformedDiagnoses);
@@ -251,25 +262,38 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     }
   };
 
+  const handleDeleteMedicineSuggestion = (med) => {
+    const medId = med?.id;
+    const medName = (med?.medicine_name || med?.name || '').toLowerCase().trim();
+    setMedicines(prev => prev.filter(m => {
+      if (medId && Number(m.id) === Number(medId)) return false;
+      if (medName && (m.medicine_name || m.name || '').toLowerCase().trim() === medName) return false;
+      return true;
+    }));
+  };
+
   const handleCreateNewDiagnosis = async (name) => {
+    const trimmed = String(name || '').trim();
+    if (!trimmed) throw new Error('Diagnosis name is required');
     try {
-      const response = await createDiagnosis({ diagnosis_name: name });
+      const response = await createDiagnosis({ diagnosis_name: trimmed });
       const created = response?.data || response;
-      const createdId = created?.id || created?.data?.id;
+      const createdId = created?.id || created?.data?.id || created?.diagnosis_id || response?.id;
       if (!createdId) {
         throw new Error('Created diagnosis did not return an id');
       }
       const transformedDiagnosis = {
         id: createdId,
-        name: created?.diagnosis_name || created?.name || name,
-        label: created?.diagnosis_name || created?.name || name
+        name: created?.diagnosis_name || created?.name || trimmed,
+        diagnosis_name: created?.diagnosis_name || created?.name || trimmed,
+        label: created?.diagnosis_name || created?.name || trimmed
       };
       toast.success('New diagnosis created successfully!');
       setDiagnoses(prev => {
         const exists = prev.some(d => Number(d.id) === Number(createdId));
         return exists ? prev : [...prev, transformedDiagnosis];
       });
-      return createdId;
+      return transformedDiagnosis;
     } catch (error) {
       console.error('Error creating diagnosis:', error);
       toast.error('Failed to create new diagnosis');
@@ -277,19 +301,40 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
     }
   };
 
+  const handleDeleteDiagnosisSuggestion = async (diag) => {
+    const diagId = diag?.id;
+    const diagName = (diag?.diagnosis_name || diag?.name || diag?.label || '').trim();
+    if (!window.confirm(`Are you sure you want to delete "${diagName || 'this diagnosis'}" from suggestions?`)) {
+      return;
+    }
+    try {
+      if (diagId) {
+        await deleteMasterDiagnosis(diagId);
+      }
+      setDiagnoses(prev => prev.filter(d => {
+        if (diagId && Number(d.id) === Number(diagId)) return false;
+        if (diagName && (d.diagnosis_name || d.name || d.label || '').toLowerCase().trim() === diagName.toLowerCase()) return false;
+        return true;
+      }));
+      toast.success('Diagnosis suggestion deleted successfully');
+    } catch (error) {
+      console.error('Error deleting diagnosis suggestion:', error);
+      toast.error('Failed to delete diagnosis suggestion');
+    }
+  };
+
   // Diagnosis handlers
-  const handleAddDiagnosis = async () => {
-    const diagName = (typeof diagnosisInput === 'string' ? diagnosisInput : (diagnosisInput?.name || diagnosisInput?.diagnosis_name || '')).trim();
+  const handleAddDiagnosis = async (customVal = null) => {
+    const target = (customVal !== null && customVal !== undefined) ? customVal : diagnosisInput;
+    const diagName = (typeof target === 'string' ? target : (target?.name || target?.diagnosis_name || target?.label || '')).trim();
     if (!diagName) {
       toast.warning('Please enter a diagnosis');
       return;
     }
 
-    let diagnosisId = '';
+    let diagnosisId = (typeof target === 'object' && target?.id) ? target.id : '';
 
-    if (typeof diagnosisInput === 'object' && diagnosisInput?.id) {
-      diagnosisId = diagnosisInput.id;
-    } else {
+    if (!diagnosisId) {
       const existingDiagnosis = diagnoses.find(d =>
         (d.name && d.name.toLowerCase().trim() === diagName.toLowerCase()) ||
         (d.diagnosis_name && d.diagnosis_name.toLowerCase().trim() === diagName.toLowerCase()) ||
@@ -300,8 +345,8 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
         diagnosisId = existingDiagnosis.id;
       } else {
         try {
-          const newDiagnosisId = await handleCreateNewDiagnosis(diagName);
-          diagnosisId = newDiagnosisId;
+          const created = await handleCreateNewDiagnosis(diagName);
+          diagnosisId = typeof created === 'object' ? created.id : created;
         } catch (error) {
           return;
         }
@@ -323,6 +368,7 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
     if (isDuplicate) {
       toast.warning('This diagnosis has already been added');
+      setDiagnosisInput({ id: '', name: '' });
       return;
     }
 
@@ -713,15 +759,21 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
 
   // Remove handlers
   const handleRemoveItem = async (arrayName, index) => {
-    const itemToRemove = formData[arrayName]?.[index];
+    const activeDischargeId = dischargeId || formData?.id;
 
-    // If this is a saved treatment_chart item with a backend id, delete it directly from backend
-    if (arrayName === 'treatment_chart' && itemToRemove?.id && dischargeId) {
-      try {
-        await deleteDischargeIpdTreatment(dischargeId, itemToRemove.id);
-      } catch (err) {
-        // If backend delete fails, still remove from UI
-        console.warn('Backend delete failed for treatment_chart item:', err);
+    if (activeDischargeId) {
+      if (arrayName === 'treatment_chart') {
+        try {
+          await deleteDischargeIpdTreatment(activeDischargeId, index);
+        } catch (err) {
+          console.warn('Backend delete failed for treatment_chart item:', err);
+        }
+      } else if (arrayName === 'Rx') {
+        try {
+          await deleteDischargeIpdRx(activeDischargeId, index);
+        } catch (err) {
+          console.warn('Backend delete failed for Rx item:', err);
+        }
       }
     }
 
@@ -784,7 +836,9 @@ export const useDischargeForm = (ipdId, dischargeId, isEditMode) => {
       },
       handleCreateNewOpinion,
       handleCreateNewMedicine,
-      handleCreateNewDiagnosis
+      handleDeleteMedicineSuggestion,
+      handleCreateNewDiagnosis,
+      handleDeleteDiagnosisSuggestion
     }
   };
 };

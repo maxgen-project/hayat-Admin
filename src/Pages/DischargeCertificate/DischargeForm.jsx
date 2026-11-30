@@ -15,7 +15,7 @@ import AdditionalFieldsSection from './AdditionalFieldsSection';
 import InvestigationSection from './InvestigationSection';
 
 import { useDischargeForm } from './useDischargeForm';
-import { createDischargeIpd, getDischargeByIpdId, updateDischargeIpd } from '../../services/ipd.services';
+import { createDischargeIpd, getDischargeByIpdId, getDischargeByIpdRecordId, updateDischargeIpd } from '../../services/ipd.services';
 import { getBeds } from '../../services/bed.services';
 import { getDoctors } from '../../services/doctor.services';
 import { handleDischargePrint } from '../../utils/dischargePrint';
@@ -55,6 +55,7 @@ const DischargeForm = () => {
     setOpinions,
     diagnoses,
     medicines,
+    setMedicines,
     ipdLoading,
     handlers
   } = useDischargeForm(ipdId, dischargeId, !!dischargeId);
@@ -96,7 +97,27 @@ const DischargeForm = () => {
   const fetchDischargeData = async (id) => {
     try {
       setFetchLoading(true);
-      const response = await getDischargeByIpdId(id);
+      let response;
+      try {
+        response = await getDischargeByIpdId(id);
+        if (response && (response.status === "invalid data" || response === "Invalid" || response.status === "error" || response.detail === "Not found.")) {
+          response = null;
+        }
+      } catch {
+        response = null;
+      }
+
+      if (!response) {
+        const matched = await getDischargeByIpdRecordId(id);
+        if (matched && matched.id) {
+          try {
+            response = await getDischargeByIpdId(matched.id);
+          } catch {
+            response = matched;
+          }
+        }
+      }
+
       const data = response?.data?.data || response?.data || response;
       const formatDateForInput = (dateString) => {
         if (!dateString) return '';
@@ -109,6 +130,16 @@ const DischargeForm = () => {
         const min = String(d.getMinutes()).padStart(2, '0');
         return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
       };
+      const pickDischargeDate = (...candidates) => {
+        const list = candidates.filter(Boolean);
+        const withTime = list.find(c => {
+          const s = String(c).trim();
+          return s.includes(':') || /am|pm/i.test(s);
+        });
+        return withTime || list[0] || null;
+      };
+      const initialDischarge = formatDateForInput(pickDischargeDate(data.date, data.datetime_discharge, data.discharge_date)) || getCurrentDateTimeLocal();
+
       setFormData(prev => {
         const clearedState = {
           ...prev,
@@ -119,13 +150,15 @@ const DischargeForm = () => {
           adviced: [],
           Note: [],
           investigations: [],
-          next_visit: []
+          next_visit: [],
+          diet: []
         };
         return {
           ...clearedState,
           ...data,
           datetime_admission: formatDateForInput(data.datetime_admission) || getCurrentDateTimeLocal(),
-          date: formatDateForInput(data.date) || getCurrentDateTimeLocal(),
+          date: initialDischarge,
+          datetime_discharge: initialDischarge,
           sr_no: data.sr_no || '',
           bed_data: data.bed_data?.id || null,
           doctor_data: data.doctor_data?.id || null,
@@ -189,7 +222,11 @@ const DischargeForm = () => {
             quantity: r.quantity || 1
           })) || [],
           investigations: data.investigation ? data.investigation.split('\n').filter(Boolean).map(i => i.trim()) : [],
-          next_visit: data.next_visit ? data.next_visit.split('\n').filter(Boolean).map(i => i.trim()) : []
+          next_visit: data.next_visit ? data.next_visit.split('\n').filter(Boolean).map(i => i.trim()) : [],
+          diet: data.diet
+            ? (Array.isArray(data.diet) ? data.diet.map(d => d.name || d.diet_name || d).filter(Boolean) : String(data.diet).split(/[\n,]+/).map(s => s.trim()).filter(Boolean))
+            : (data.dd_note ? String(data.dd_note).split(/[\n,]+/).map(s => s.trim()).filter(Boolean) : []),
+          dd_note: data.dd_note || (Array.isArray(data.diet) ? data.diet.map(d => d.name || d.diet_name || d).join(', ') : '') || ''
         };
       });
 
@@ -216,6 +253,35 @@ const DischargeForm = () => {
           setOpinions(prev => {
             const existingIds = new Set(prev.map(p => Number(p.id)));
             const toAdd = extraOpinions.filter(eo => !existingIds.has(Number(eo.id)));
+            return toAdd.length > 0 ? [...prev, ...toAdd] : prev;
+          });
+        }
+      }
+
+      // Synchronize medicines
+      if (typeof setMedicines === 'function') {
+        const extraMedicines = [];
+        const seenMedIds = new Set();
+        [...(data.treatment_chart || []), ...(data.Rx || [])].forEach(item => {
+          const medObj = (item.medicine_data && typeof item.medicine_data === 'object') ? item.medicine_data : null;
+          const medId = medObj?.id || (typeof item.medicine_data === 'number' ? item.medicine_data : null);
+          const medName = medObj?.medicine_name || medObj?.name || item.medicine_name || item.name;
+          if (medId && medName && !seenMedIds.has(Number(medId))) {
+            seenMedIds.add(Number(medId));
+            extraMedicines.push({
+              id: Number(medId),
+              name: medName,
+              medicine_name: medName,
+              label: medName,
+              dosage: item.dosage || item.doses,
+              quantity: item.quantity
+            });
+          }
+        });
+        if (extraMedicines.length > 0) {
+          setMedicines(prev => {
+            const existingIds = new Set(prev.map(p => Number(p.id)));
+            const toAdd = extraMedicines.filter(em => !existingIds.has(Number(em.id)));
             return toAdd.length > 0 ? [...prev, ...toAdd] : prev;
           });
         }
@@ -283,6 +349,14 @@ const DischargeForm = () => {
     if (name === "mobile") {
       nextValue = String(value ?? "").replace(/\D/g, "").slice(0, 10);
     }
+    if (name === "date" || name === "datetime_discharge") {
+      setFormData(prev => ({
+        ...prev,
+        date: nextValue,
+        datetime_discharge: nextValue
+      }));
+      return;
+    }
     setFormData(prev => ({ ...prev, [name]: nextValue }));
   };
 
@@ -324,15 +398,19 @@ const DischargeForm = () => {
         return;
       }
 
+      const formattedDischarge = formatDateForAPI(formData.date || formData.datetime_discharge, true);
+
       const payload = {
         ...formData,
         ipd_data: ipdId ? parseInt(ipdId) : null,
         datetime_admission: formatDateForAPI(formData.datetime_admission, false),
-        date: formatDateForAPI(formData.date, true),
+        date: formattedDischarge,
+        datetime_discharge: formattedDischarge,
+        discharge_date: formattedDischarge,
         sr_no: formData.sr_no || '',
         investigation: formData.investigations.join('\n') || null,
         next_visit: formData.next_visit.join('\n') || null,
-        dd_note: formData.dd_note || null,
+        dd_note: (formData.diet && formData.diet.length > 0) ? formData.diet.join(', ') : (formData.dd_note || null),
         age: parseInt(formData.age),
         diagnosis: formData.diagnosis.map(d => ({
           diagnosis_data: typeof d.diagnosis_data === 'object' ? (d.diagnosis_data?.id || d.diagnosis_data) : Number(d.diagnosis_data)
@@ -395,6 +473,11 @@ const DischargeForm = () => {
           const printData = fullData.data || fullData;
           if (printData && Array.isArray(printData.treatment_chart)) {
             printData.treatment_chart = deduplicateTreatments(printData.treatment_chart);
+          }
+          if (formattedDischarge) {
+            printData.date = formattedDischarge;
+            printData.datetime_discharge = formattedDischarge;
+            printData.discharge_date = formattedDischarge;
           }
           handleDischargePrint(printData);
         }
@@ -534,9 +617,11 @@ const DischargeForm = () => {
                   className="w-full rounded-md border border-gray-300 px-2.5 py-1 text-xs focus:outline-none focus:border-gray-400 bg-white transition-colors"
                 >
                   <option value="">Select Bed</option>
-                  {beds.map(bed => (
-                    <option key={bed.id} value={bed.id}>{bed.name} - {bed.bed_number} ({bed.status})</option>
-                  ))}
+                  {beds
+                    .filter(b => String(b.status || "").toLowerCase().trim() !== "occupied" || b.id === Number(formData.bed_data))
+                    .map(bed => (
+                      <option key={bed.id} value={bed.id}>{bed.name} - {bed.bed_number} ({bed.status})</option>
+                    ))}
                 </select>
               </div>
               <div>
@@ -603,13 +688,42 @@ const DischargeForm = () => {
           {/* Form Sections */}
           <div className="space-y-1.5">
             <DischargeConditionSection formData={formData} setFormData={setFormData} />
-            <DiagnosisSection diagnosisInput={handlers.diagnosisInput} setDiagnosisInput={handlers.setDiagnosisInput} diagnoses={diagnoses} formData={formData} handleAddDiagnosis={handlers.handleAddDiagnosis} handleRemoveItem={handlers.handleRemoveItem} />
+            <DiagnosisSection
+              diagnosisInput={handlers.diagnosisInput}
+              setDiagnosisInput={handlers.setDiagnosisInput}
+              diagnoses={diagnoses}
+              formData={formData}
+              handleAddDiagnosis={handlers.handleAddDiagnosis}
+              handleRemoveItem={handlers.handleRemoveItem}
+              handleCreateNewDiagnosis={handlers.handleCreateNewDiagnosis}
+              handleDeleteDiagnosisSuggestion={handlers.handleDeleteDiagnosisSuggestion}
+            />
             <ClinicalNotesSection clinicalNoteInput={handlers.clinicalNoteInput} setClinicalNoteInput={handlers.setClinicalNoteInput} opinions={opinions} formData={formData} handleAddClinicalNote={handlers.handleAddClinicalNote} handleRemoveItem={handlers.handleRemoveItem} />
             <InvestigationSection investigationInput={handlers.investigationInput} setInvestigationInput={handlers.setInvestigationInput} opinions={opinions} formData={formData} handleAddInvestigation={handlers.handleAddInvestigation} handleRemoveItem={handlers.handleRemoveItem} />
-            <TreatmentChartSection treatmentForm={handlers.treatmentForm} handleTreatmentChange={handlers.handleTreatmentChange} medicines={medicines} formData={formData} handleAddTreatment={handlers.handleAddTreatment} handleRemoveItem={handlers.handleRemoveItem} handleCreateNewMedicine={handlers.handleCreateNewMedicine} />
-            <RxSection rxForm={handlers.rxForm} handleRxChange={handlers.handleRxChange} medicines={medicines} formData={formData} handleAddRx={handlers.handleAddRx} handleRemoveItem={handlers.handleRemoveItem} handleCreateNewMedicine={handlers.handleCreateNewMedicine} />
+            <TreatmentChartSection
+              treatmentForm={handlers.treatmentForm}
+              handleTreatmentChange={handlers.handleTreatmentChange}
+              medicines={medicines}
+              setMedicines={setMedicines}
+              formData={formData}
+              handleAddTreatment={handlers.handleAddTreatment}
+              handleRemoveItem={handlers.handleRemoveItem}
+              handleCreateNewMedicine={handlers.handleCreateNewMedicine}
+              handleDeleteMedicineSuggestion={handlers.handleDeleteMedicineSuggestion}
+            />
+            <RxSection
+              rxForm={handlers.rxForm}
+              handleRxChange={handlers.handleRxChange}
+              medicines={medicines}
+              setMedicines={setMedicines}
+              formData={formData}
+              handleAddRx={handlers.handleAddRx}
+              handleRemoveItem={handlers.handleRemoveItem}
+              handleCreateNewMedicine={handlers.handleCreateNewMedicine}
+              handleDeleteMedicineSuggestion={handlers.handleDeleteMedicineSuggestion}
+            />
             <AdviceSection adviceInput={handlers.adviceInput} setAdviceInput={handlers.setAdviceInput} opinions={opinions} formData={formData} handleAddAdvice={handlers.handleAddAdvice} handleRemoveItem={handlers.handleRemoveItem} />
-            <NotesSection noteInput={handlers.noteInput} setNoteInput={handlers.setNoteInput} opinions={opinions} formData={formData} handleAddNote={handlers.handleAddNote} handleRemoveItem={handlers.handleRemoveItem} />
+            {/* <NotesSection noteInput={handlers.noteInput} setNoteInput={handlers.setNoteInput} opinions={opinions} formData={formData} handleAddNote={handlers.handleAddNote} handleRemoveItem={handlers.handleRemoveItem} /> */}
             <AdditionalFieldsSection formData={formData} setFormData={setFormData} nextVisitInput={handlers.nextVisitInput} setNextVisitInput={handlers.setNextVisitInput} handleAddNextVisit={handlers.handleAddNextVisit} handleRemoveItem={handlers.handleRemoveItem} />
           </div>
 

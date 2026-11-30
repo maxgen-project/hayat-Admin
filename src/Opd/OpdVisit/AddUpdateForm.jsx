@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { Save, Printer } from 'lucide-react';
 
@@ -11,6 +11,7 @@ import MedicationsForm from './Medicine';
 import HistoryForm from './History';
 import AdviceForm from './AdviceNote';
 import DietForm from './DietNextVisit';
+import ServiceSection from './ServiceSection';
 
 /* =========================
    HELPERS
@@ -92,6 +93,8 @@ const OpdVisitForm = ({
 }) => {
   const dietRef = useRef(null);
   const adviceRef = useRef(null);
+  const [selectedServices, setSelectedServices] = useState([]);
+  const [paymentMode, setPaymentMode] = useState(initialData?.payment_mode || "Cash");
 
   const normalizedData = normalizeInitialData(initialData);
 
@@ -111,6 +114,21 @@ const OpdVisitForm = ({
   useEffect(() => {
     if (initialData) {
       reset(normalizeInitialData(initialData));
+      if (initialData.payment_mode) {
+        setPaymentMode(initialData.payment_mode);
+      }
+      if (initialData.service_id && Array.isArray(initialData.service_id)) {
+        setSelectedServices(
+          initialData.service_id
+            .filter((s) => typeof s === "object" && s !== null)
+            .map((s) => ({
+              id: s.id,
+              service_name: s.service_name || s.name || "",
+              service_price: parseFloat(s.service_price || s.price || 0),
+              total: parseFloat(s.total || s.service_price || s.price || 0),
+            }))
+        );
+      }
     }
   }, [initialData, reset]);
 
@@ -189,6 +207,13 @@ const OpdVisitForm = ({
       suggested_diet: (currentDiet || []).map(id => Number(id)).filter(Boolean),
 
       nextVisit: currentNextVisit,
+
+      payment_mode: paymentMode,
+      service_id: selectedServices.map((s) => Number(s.id)),
+      amount_paid:
+        selectedServices.reduce((acc, s) => acc + (s.total || s.service_price || 0), 0) || null,
+      total_amount:
+        selectedServices.reduce((acc, s) => acc + (s.total || s.service_price || 0), 0) || null,
     };
 
     onSubmit(payload);
@@ -224,6 +249,15 @@ const OpdVisitForm = ({
             <MedicationsForm control={control} watch={watch} setValue={setValue} />
             <AdviceForm ref={adviceRef} control={control} watch={watch} setValue={setValue} />
             <DietForm ref={dietRef} control={control} watch={watch} setValue={setValue} />
+
+            {/* SERVICES */}
+            <ServiceSection
+              selectedServices={selectedServices}
+              onChange={setSelectedServices}
+              initialData={initialData}
+              paymentMode={paymentMode}
+              onPaymentModeChange={setPaymentMode}
+            />
 
             {/* ERRORS */}
             {Object.keys(errors).length > 0 && (

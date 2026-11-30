@@ -531,17 +531,54 @@ let dischargePDFHtml = (d) => {
       .join(" ")
     : "N/A";
 
-  const advicedStr = (d.adviced || [])
-    .map(a => (a.opinion_details_data?.opinion_name || a.opinion_name || "").toUpperCase())
+  const getOpinionItemName = (item) => {
+    if (!item) return "";
+    if (typeof item === "string") return item;
+    return (
+      item.opinion_details_data?.opinion_name ||
+      item.opinion_details_data?.name ||
+      item.opinion_name ||
+      item.name ||
+      (typeof item.opinion_details_data === "string" ? item.opinion_details_data : "")
+    );
+  };
+
+  const rawAdviced = Array.isArray(d.adviced) && d.adviced.length > 0
+    ? d.adviced
+    : (Array.isArray(d.advice) && d.advice.length > 0
+        ? d.advice
+        : (d.adviced ? [d.adviced] : (d.advice ? [d.advice] : [])));
+
+  const advicedStr = rawAdviced
+    .map(getOpinionItemName)
     .filter(Boolean)
+    .map(s => String(s).toUpperCase())
     .join(", ");
 
-  const noteStr = (d.Note || [])
-    .map(n => (n.opinion_details_data?.opinion_name || n.opinion_name || "").toUpperCase())
+  const rawNotes = Array.isArray(d.Note) && d.Note.length > 0
+    ? d.Note
+    : (Array.isArray(d.note) && d.note.length > 0
+        ? d.note
+        : (Array.isArray(d.notes) && d.notes.length > 0
+            ? d.notes
+            : (d.Note ? [d.Note] : (d.note ? [d.note] : []))));
+
+  const noteStr = rawNotes
+    .map(getOpinionItemName)
     .filter(Boolean)
+    .map(s => String(s).toUpperCase())
     .join(", ");
 
-  const nextVisitFormatted = formatNextVisit(d.next_visit, d.datetime_discharge);
+  const pickDischargeDate = (...candidates) => {
+    const list = candidates.filter(Boolean);
+    const withTime = list.find(c => {
+      const s = String(c).trim();
+      return s.includes(':') || /am|pm/i.test(s);
+    });
+    return withTime || list[0] || null;
+  };
+  const dischargeDateTime = pickDischargeDate(d.date, d.datetime_discharge, d.discharge_date);
+  const nextVisitFormatted = formatNextVisit(d.next_visit, dischargeDateTime);
 
   return (
     <div className="font-sans text-black bg-white">
@@ -550,12 +587,16 @@ let dischargePDFHtml = (d) => {
         .dc-page {
           padding: 15mm;
           width: 210mm;
+          max-width: 210mm;
           box-sizing: border-box;
           background: #fff;
           font-family: Arial, Helvetica, sans-serif;
           font-size: 11pt;
           color: #000;
           line-height: 1.4;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
+          word-break: break-word;
         }
         .dc-first-page { padding-top: 35mm; }
         .dc-main-table {
@@ -574,7 +615,15 @@ let dischargePDFHtml = (d) => {
         }
         .dc-text-center { text-align: center; }
         .dc-text-bold { font-weight: 700; }
-        .dc-text-uppercase { text-transform: uppercase; }
+        .dc-text-uppercase { 
+          text-transform: uppercase; 
+          word-wrap: break-word !important;
+          overflow-wrap: break-word !important;
+          word-break: break-word !important;
+          white-space: pre-wrap !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+        }
         .dc-label-cell { font-weight: 400; }
         .dc-value-cell { font-weight: 700; }
         .dc-title-cell {
@@ -623,7 +672,7 @@ let dischargePDFHtml = (d) => {
             </tr>
             <tr>
               <td className="dc-label-cell">DOA: <span className="dc-text-bold">{onlyDate(d.datetime_admission)}</span><br />TOA: <span className="dc-text-bold">{onlyTime(d.datetime_admission)}</span></td>
-              <td className="dc-label-cell">DOD: <span className="dc-text-bold">{onlyDate(d.datetime_discharge)}</span><br />TOD: <span className="dc-text-bold">{onlyTime(d.datetime_discharge)}</span></td>
+              <td className="dc-label-cell">DOD: <span className="dc-text-bold">{onlyDate(dischargeDateTime)}</span><br />TOD: <span className="dc-text-bold">{onlyTime(dischargeDateTime)}</span></td>
               <td className="dc-label-cell">BED NO: <span className="dc-text-bold">{d.bed_data?.name?.toUpperCase() || ""} {d.bed_data?.bed_number || ""}</span></td>
             </tr>
             <tr className="dc-bg-highlight">
@@ -662,7 +711,7 @@ let dischargePDFHtml = (d) => {
             {d.address?.toUpperCase()} / {d.mobile}
           </div>
           <div style={{ textAlign: "right" }}>
-            {onlyDate(d.datetime_discharge)} {onlyTime(d.datetime_discharge)}<br />
+            {onlyDate(dischargeDateTime)} {onlyTime(dischargeDateTime)}<br />
             UHID : {d.uhid?.toUpperCase() || "P" + (d.id || "")}
           </div>
         </div>
@@ -702,7 +751,20 @@ let dischargePDFHtml = (d) => {
         {advicedStr && (
           <>
             <div className="dc-section-title">ADVICE:</div>
-            <div className="dc-text-uppercase" style={{ paddingLeft: "5px" }}>{advicedStr}</div>
+            <div
+              className="dc-text-uppercase"
+              style={{
+                paddingLeft: "5px",
+                wordWrap: "break-word",
+                overflowWrap: "break-word",
+                wordBreak: "break-word",
+                whiteSpace: "pre-wrap",
+                maxWidth: "100%",
+                boxSizing: "border-box"
+              }}
+            >
+              {advicedStr}
+            </div>
           </>
         )}
 
@@ -715,7 +777,20 @@ let dischargePDFHtml = (d) => {
         {noteStr && (
           <>
             <div className="dc-section-title">NOTE:</div>
-            <div className="dc-text-uppercase" style={{ paddingLeft: "5px" }}>{noteStr}</div>
+            <div
+              className="dc-text-uppercase"
+              style={{
+                paddingLeft: "5px",
+                wordWrap: "break-word",
+                overflowWrap: "break-word",
+                wordBreak: "break-word",
+                whiteSpace: "pre-wrap",
+                maxWidth: "100%",
+                boxSizing: "border-box"
+              }}
+            >
+              {noteStr}
+            </div>
           </>
         )}
       </div>
@@ -1576,7 +1651,7 @@ export default function Reports() {
     const s = `${yyyy}-${mm}-${dd}`;
     setFromDate(s);
     setToDate(s);
-    toast.info(`Date range set to today: ${s}`);
+    toast.info(`Date range set to today: ${formatDateUtil(s)}`);
   };
 
   const clearDates = () => {
@@ -1699,7 +1774,7 @@ export default function Reports() {
     const doc = showDoctor && selectedDoctorName ? ` | Doctor: ${selectedDoctorName}` : "";
     const range = isAllData
       ? "All Historical Records (No Date Limit)"
-      : (fromDate && toDate ? `${fromDate} to ${toDate}` : (fromDate ? `From ${fromDate}` : (toDate ? `Until ${toDate}` : "Select Date Range")));
+      : (fromDate && toDate ? `${formatDateUtil(fromDate)} to ${formatDateUtil(toDate)}` : (fromDate ? `From ${formatDateUtil(fromDate)}` : (toDate ? `Until ${formatDateUtil(toDate)}` : "Select Date Range")));
 
     return `${typeLabel} Report${doc} | Range: ${range}`;
   }, [type, fromDate, toDate, showDoctor, selectedDoctorName, isAllData]);
@@ -1822,7 +1897,9 @@ export default function Reports() {
               <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center justify-between">
                 <span>From Date</span>
                 {fromDate && (
-                  <span className="text-xs text-indigo-600 font-normal">Active</span>
+                  <span className="text-xs text-indigo-600 font-semibold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                    {formatDateUtil(fromDate)}
+                  </span>
                 )}
               </label>
               <input
@@ -1835,13 +1912,21 @@ export default function Reports() {
                 disabled={loading || downloading || !type}
                 className="w-full border rounded-lg px-4 py-2 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors disabled:opacity-50"
               />
+              {fromDate && (
+                <div className="mt-1 text-xs text-indigo-600 font-medium flex items-center justify-between">
+                  <span>Selected (DD/MM/YYYY):</span>
+                  <span className="font-bold">{formatDateUtil(fromDate)}</span>
+                </div>
+              )}
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center justify-between">
                 <span>To Date</span>
                 {toDate && (
-                  <span className="text-xs text-indigo-600 font-normal">Active</span>
+                  <span className="text-xs text-indigo-600 font-semibold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                    {formatDateUtil(toDate)}
+                  </span>
                 )}
               </label>
               <input
@@ -1854,6 +1939,12 @@ export default function Reports() {
                 disabled={loading || downloading || !type}
                 className="w-full border rounded-lg px-4 py-2 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors disabled:opacity-50"
               />
+              {toDate && (
+                <div className="mt-1 text-xs text-indigo-600 font-medium flex items-center justify-between">
+                  <span>Selected (DD/MM/YYYY):</span>
+                  <span className="font-bold">{formatDateUtil(toDate)}</span>
+                </div>
+              )}
             </div>
           </div>
 

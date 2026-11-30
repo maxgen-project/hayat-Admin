@@ -143,11 +143,11 @@ const AutocompleteInput = ({
                   onClick={() => handleSelectSuggestion(item)}
                   className="px-4 py-1 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0"
                 >
-                  <div className="font-medium text-gray-800">
+                  <div className="font-medium text-gray-800 whitespace-normal break-words leading-tight">
                     {item.name || item.medicine_name}
                   </div>
                   {item.description && (
-                    <div className="text-sm text-gray-500 truncate">
+                    <div className="text-sm text-gray-500 whitespace-normal break-words leading-tight mt-0.5">
                       {item.description}
                     </div>
                   )}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { getDischargeByIpdId } from "../../services/ipd.services";
+import { getDischargeByIpdId, getDischargeByIpdRecordId } from "../../services/ipd.services";
 import { formatDateTime, todayFormatted } from "../../utils/dateUtils";
 import {
   Printer,
@@ -20,6 +20,7 @@ import {
   AlertCircle,
   FlaskConical,
   StickyNote,
+  Utensils,
 } from "lucide-react";
 import { handleDischargePrint } from "../../utils/dischargePrint";
 
@@ -202,11 +203,38 @@ const DischargeDetail = () => {
     if (id) fetchDischargeDetails(id);
   }, [id]);
 
-  const fetchDischargeDetails = async (dischargeId) => {
+  const fetchDischargeDetails = async (paramId) => {
     try {
       setLoading(true);
-      const res = await getDischargeByIpdId(dischargeId);
-      const raw = res.data || res;
+      let raw = null;
+      try {
+        const res = await getDischargeByIpdId(paramId);
+        raw = res?.data || res;
+        if (raw && (raw.status === "invalid data" || raw === "Invalid" || raw.status === "error" || raw.detail === "Not found.")) {
+          raw = null;
+        }
+      } catch (err) {
+        raw = null;
+      }
+
+      // If paramId was an IPD ID rather than a discharge_ipd ID, find by ipd_data
+      if (!raw || !raw.id) {
+        const matched = await getDischargeByIpdRecordId(paramId);
+        if (matched && matched.id) {
+          try {
+            const res2 = await getDischargeByIpdId(matched.id);
+            raw = res2?.data || res2 || matched;
+          } catch {
+            raw = matched;
+          }
+        }
+      }
+
+      if (!raw || !raw.id) {
+        setData(null);
+        return;
+      }
+
       if (raw && Array.isArray(raw.treatment_chart)) {
         const seen = new Set();
         raw.treatment_chart = raw.treatment_chart.filter((item) => {
@@ -269,7 +297,8 @@ const DischargeDetail = () => {
       </div>
     );
 
-  const stay = stayDuration(data.datetime_admission, data.datetime_discharge);
+  const dischargeDateTime = data.date || data.datetime_discharge || data.discharge_date;
+  const stay = stayDuration(data.datetime_admission, dischargeDateTime);
   const conditionEntries = data.discharge_condition
     ? Object.entries(data.discharge_condition).filter(
         ([k]) => k !== "date_time",
@@ -324,7 +353,7 @@ const DischargeDetail = () => {
             />
             <InfoRow
               label="Discharged"
-              value={formatDate(data.datetime_discharge)}
+              value={formatDate(dischargeDateTime)}
             />
             <InfoRow label="Duration" value={stay} />
             <InfoRow label="Type" value={data.type_of_discharge} />
@@ -462,6 +491,21 @@ const DischargeDetail = () => {
             )}
           </div>
         )}
+
+        {/* ── Suggested Diet ────────────────────────────────────────────────── */}
+        {(() => {
+          const diets = Array.isArray(data.diet) && data.diet.length > 0
+            ? data.diet.map((d) => d.name || d.diet_name || d).filter(Boolean)
+            : (data.dd_note
+                ? String(data.dd_note).split(/[\n,]+/).map((s) => s.trim()).filter(Boolean)
+                : []);
+          if (diets.length === 0) return null;
+          return (
+            <Section icon={Utensils} title="Suggested Diet" color="green" badge={`${diets.length}`}>
+              <TagList items={diets} />
+            </Section>
+          );
+        })()}
 
         {/* ── Investigation ────────────────────────────────────────────────── */}
         {data.investigation && (

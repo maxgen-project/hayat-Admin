@@ -26,11 +26,20 @@ const OpdPatientInfo = ({ opdId, data = null }) => {
   const fetchOpd = async () => {
     try {
       const res = await getOpdById(opdId);
-      setOpd(res.data)
+      const fetched = Array.isArray(res.data) ? res.data[0] : (res.data || res);
+      setOpd(fetched);
     } catch (err) {
-      console.log(err)
+      console.log(err);
     }
-  }
+  };
+
+  useEffect(() => {
+    const handleUpdated = () => {
+      if (opdId) fetchOpd();
+    };
+    window.addEventListener("opd_info_updated", handleUpdated);
+    return () => window.removeEventListener("opd_info_updated", handleUpdated);
+  }, [opdId]);
 
   if (!opd) return <p className="text-gray-500">Loading...</p>;
 
@@ -66,6 +75,16 @@ const OpdPatientInfo = ({ opdId, data = null }) => {
           <span className="text-gray-400 font-bold text-[10px] uppercase">Doctor</span>
           <span className="text-blue-600 font-bold">{opd.doctor_data?.doctor_name}</span>
         </div>
+        <div className="flex items-center gap-1 border-l pl-4 border-gray-200">
+          <span className="text-gray-400 font-bold text-[10px] uppercase">Total Amount</span>
+          <span className="text-green-700 font-bold">₹{parseFloat(opd.total_amount || 0).toFixed(2)}</span>
+        </div>
+        {opd.payment_mode && (
+          <div className="flex items-center gap-1 border-l pl-4 border-gray-200">
+            <span className="text-gray-400 font-bold text-[10px] uppercase">Payment</span>
+            <span className="text-gray-700 font-semibold uppercase text-xs">{opd.payment_mode}</span>
+          </div>
+        )}
       </div>
     </div>
   );

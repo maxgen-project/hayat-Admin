@@ -332,6 +332,11 @@ export const updateBirth = async (id, payload) => {
   return response.data;
 };
 
+export const getBirthById = async (id) => {
+  const response = await api.get(`birth/${id}/`);
+  return response.data;
+};
+
 export const getDeath = async (page = 1, search = "") => {
   const params = { page };
   if (search) params.search = search;
@@ -367,6 +372,11 @@ export const createDeath = async (payload) => {
 
 export const updateDeath = async (id, payload) => {
   const response = await api.patch(`death/${id}/`, payload);
+  return response.data;
+};
+
+export const getDeathById = async (id) => {
+  const response = await api.get(`death/${id}/`);
   return response.data;
 };
 
@@ -408,6 +418,11 @@ export const updateExpenditure = async (id, payload) => {
   return response.data;
 };
 
+export const getExpenditureById = async (id) => {
+  const response = await api.get(`expenditure/${id}/`);
+  return response.data;
+};
+
 export const getRefer = async (page = 1, search = "") => {
   const params = { page };
   if (search) params.search = search;
@@ -446,6 +461,11 @@ export const updateRefer = async (id, payload) => {
   return response.data;
 };
 
+export const getReferById = async (id) => {
+  const response = await api.get(`refer/${id}/`);
+  return response.data;
+};
+
 export const getMedical = async () => {
   let allResults = [];
   let page = 1;
@@ -472,6 +492,11 @@ export const createMedical = async (payload) => {
 
 export const updateMedical = async (id, payload) => {
   const response = await api.patch(`medical_certificate/${id}/`, payload);
+  return response.data;
+};
+
+export const getMedicalById = async (id) => {
+  const response = await api.get(`medical_certificate/${id}/`);
   return response.data;
 };
 
@@ -536,6 +561,16 @@ export const updateDischarge = async (id, payload) => {
 
 export const createDischarge = async (payload) => {
   const response = await api.post(`discharge_ipd/`, payload);
+  return response.data;
+};
+
+export const deleteDischargeIpdTreatment = async (dischargeId, index) => {
+  const response = await api.delete(`/discharge_ipd_update/${dischargeId}/treatment_chart/${index}/`);
+  return response.data;
+};
+
+export const deleteDischargeIpdRx = async (dischargeId, index) => {
+  const response = await api.delete(`/discharge_ipd_update/${dischargeId}/Rx/${index}/`);
   return response.data;
 };
 
