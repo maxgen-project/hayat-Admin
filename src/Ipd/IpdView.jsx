@@ -4,7 +4,7 @@ import { getIpdById } from "../services/ipd.services";
 import { ArrowLeft, Printer } from "lucide-react";
 import { formatDate, formatDateTime } from "../utils/dateUtils";
 
-export default function ViewIpd() {
+export default function ViewIpd({ embedded = false } = {}) {
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -62,9 +62,9 @@ export default function ViewIpd() {
 
   /* ---------------- UI ---------------- */
   return (
-    <div className="min-h-screen bg-gray-50/50">
+    <div className={embedded ? "bg-gray-50/50" : "min-h-screen bg-gray-50/50"}>
       {/* CONSOLIDATED HEADER - Single Bar Design */}
-      <div className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+      <div className={`${embedded ? "relative" : "sticky top-0 z-50"} bg-white border-b border-gray-200 shadow-sm`}>
         <div className="max-w-6xl mx-auto flex items-center p-3 justify-between gap-4">
           
           {/* 1. Left: Patient Details Block */}
@@ -115,19 +115,23 @@ export default function ViewIpd() {
                 <Printer size={13} />
                 Print
               </button>
-              <button
-                onClick={() => navigate(`/ipd-update/${ipd.id || ipd._id}`)}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-lg font-bold text-[11px] transition-all uppercase shadow-sm active:scale-95"
-              >
-                Edit
-              </button>
-              <button
-                onClick={() => navigate("/ipd")}
-                className="bg-white hover:bg-gray-50 border border-gray-300 px-4 py-1.5 rounded-lg text-gray-600 font-bold text-[11px] transition-all uppercase shadow-sm active:scale-95 flex items-center gap-1.5"
-              >
-                <ArrowLeft size={13} />
-                Back
-              </button>
+              {!embedded && (
+                <>
+                  <button
+                    onClick={() => navigate(`/ipd-update/${ipd.id || ipd._id}`)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-lg font-bold text-[11px] transition-all uppercase shadow-sm active:scale-95"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => navigate("/ipd")}
+                    className="bg-white hover:bg-gray-50 border border-gray-300 px-4 py-1.5 rounded-lg text-gray-600 font-bold text-[11px] transition-all uppercase shadow-sm active:scale-95 flex items-center gap-1.5"
+                  >
+                    <ArrowLeft size={13} />
+                    Back
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

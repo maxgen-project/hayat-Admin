@@ -3,39 +3,35 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   Activity,
   ArrowLeft,
-  Bed,
   CreditCard,
   Eye,
   FileCheck,
-  FileText,
   Pencil,
   Receipt,
   Stethoscope,
   TrendingUp,
 } from "lucide-react";
 import { checkDischargeExists, getIpdById } from "../services/ipd.services";
+import ViewIpd from "./IpdView";
 import IpdUpdate from "./IpdUpdate";
+import BPSugarChartTable from "./IpdSugarChart";
 import InvestigationChartTable from "./IpdInvestigation";
-import BedSwitchSection from "./IpdSwitchBed";
 import TreatmentChartTable from "./IpdTreatmentChart";
 import DailyRoundManagement from "./IpdDailyRound/DailyRound";
-import BPSugarChartTable from "./IpdSugarChart";
-import HospitalServiceBilling from "./IpdBill/HospitalServiceBilling";
 import PaymentManagement from "./IpdPayment/PaymentManagement";
+import HospitalServiceBilling from "./IpdBill/HospitalServiceBilling";
 import DischargeForm from "../Pages/DischargeCertificate/DischargeForm";
-import DischargePatient from "./IpdDischarge";
 
 const SECTIONS = [
+  { id: "section-view-details", label: "View Details", icon: Eye },
   { id: "section-update", label: "Update", icon: Pencil },
+  { id: "section-bp-sugar", label: "BP / Sugar", icon: TrendingUp },
   { id: "section-investigation", label: "Investigation", icon: Activity },
-  { id: "section-switch-bed", label: "Switch Bed", icon: Bed },
   { id: "section-treatment", label: "Treatment", icon: Stethoscope },
-  { id: "section-daily-round", label: "Daily Round", icon: Activity },
-  { id: "section-bp-sugar", label: "BP / Sugar Chart", icon: TrendingUp },
-  { id: "section-bill", label: "Bill", icon: Receipt },
+  { id: "section-round", label: "Round", icon: Activity },
   { id: "section-payment", label: "Payment", icon: CreditCard },
-  { id: "section-d-certificate", label: "D Certificate", icon: FileCheck },
-  { id: "section-discharge", label: "Discharge", icon: FileText },
+  { id: "section-bill", label: "Bill", icon: Receipt },
+  { id: "section-discharge-certificate", label: "Discharge Certificate", icon: FileCheck },
 ];
 
 export default function IpdAllForms() {
@@ -125,14 +121,6 @@ export default function IpdAllForms() {
                 </div>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => navigate(`/view-ipd/${id}`)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors shrink-0"
-            >
-              <Eye size={14} /> View Summary
-            </button>
           </div>
 
           {/* Quick-Jump Chips */}
@@ -155,9 +143,23 @@ export default function IpdAllForms() {
         </div>
       </div>
 
-      {/* Vertically Stacked IPD Form Sections */}
+      {/* Vertically Stacked Sections in Exact Order */}
       <div className="max-w-7xl mx-auto px-2 sm:px-4 pt-4 space-y-6">
-        {/* 1. IPD Update */}
+        {/* 1. View Details */}
+        <section
+          id="section-view-details"
+          className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
+        >
+          <div className="bg-gradient-to-r from-blue-700 to-indigo-700 px-4 py-2.5 text-white flex items-center gap-2">
+            <Eye size={16} />
+            <h2 className="text-sm font-bold uppercase tracking-wide">
+              1. View Details
+            </h2>
+          </div>
+          <ViewIpd embedded />
+        </section>
+
+        {/* 2. Update */}
         <section
           id="section-update"
           className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
@@ -165,77 +167,13 @@ export default function IpdAllForms() {
           <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-white flex items-center gap-2">
             <Pencil size={16} />
             <h2 className="text-sm font-bold uppercase tracking-wide">
-              1. Update IPD Record
+              2. Update
             </h2>
           </div>
           <IpdUpdate embedded />
         </section>
 
-        {/* 2. Investigation */}
-        <section
-          id="section-investigation"
-          className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
-        >
-          <div className="bg-gradient-to-r from-indigo-700 to-purple-700 px-4 py-2.5 text-white flex items-center gap-2">
-            <Activity size={16} />
-            <h2 className="text-sm font-bold uppercase tracking-wide">
-              2. Investigation Chart
-            </h2>
-          </div>
-          <InvestigationChartTable embedded />
-        </section>
-
-        {/* 3. Switch Bed */}
-        <section
-          id="section-switch-bed"
-          className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
-        >
-          <div className="bg-gradient-to-r from-blue-500 to-cyan-600 px-4 py-2.5 text-white flex items-center gap-2">
-            <Bed size={16} />
-            <h2 className="text-sm font-bold uppercase tracking-wide">
-              3. Switch Bed
-            </h2>
-          </div>
-          {isDischarged ? (
-            <div className="p-6 text-sm text-amber-800 bg-amber-50/70">
-              This patient has already been discharged. Bed switching is not available.
-            </div>
-          ) : (
-            <BedSwitchSection embedded />
-          )}
-        </section>
-
-        {/* 4. Treatment Chart */}
-        <section
-          id="section-treatment"
-          className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
-        >
-          <div className="bg-gradient-to-r from-green-700 to-emerald-600 px-4 py-2.5 text-white flex items-center gap-2">
-            <Stethoscope size={16} />
-            <h2 className="text-sm font-bold uppercase tracking-wide">
-              4. Treatment Chart
-            </h2>
-          </div>
-          <TreatmentChartTable embedded />
-        </section>
-
-        {/* 5. Daily Round */}
-        <section
-          id="section-daily-round"
-          className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
-        >
-          <div className="bg-gradient-to-r from-cyan-600 to-teal-600 px-4 py-2.5 text-white flex items-center gap-2">
-            <Activity size={16} />
-            <h2 className="text-sm font-bold uppercase tracking-wide">
-              5. Daily Rounds
-            </h2>
-          </div>
-          <div className="p-3 sm:p-4">
-            <DailyRoundManagement embedded />
-          </div>
-        </section>
-
-        {/* 6. BP / Sugar Chart */}
+        {/* 3. BP / Sugar */}
         <section
           id="section-bp-sugar"
           className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
@@ -243,27 +181,57 @@ export default function IpdAllForms() {
           <div className="bg-gradient-to-r from-lime-600 to-emerald-600 px-4 py-2.5 text-white flex items-center gap-2">
             <TrendingUp size={16} />
             <h2 className="text-sm font-bold uppercase tracking-wide">
-              6. BP / Sugar Chart
+              3. BP / Sugar Chart
             </h2>
           </div>
           <BPSugarChartTable embedded />
         </section>
 
-        {/* 7. Hospital Service Billing (Bill) */}
+        {/* 4. Investigation */}
         <section
-          id="section-bill"
+          id="section-investigation"
           className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
         >
-          <div className="bg-gradient-to-r from-yellow-600 to-amber-600 px-4 py-2.5 text-white flex items-center gap-2">
-            <Receipt size={16} />
+          <div className="bg-gradient-to-r from-indigo-700 to-purple-700 px-4 py-2.5 text-white flex items-center gap-2">
+            <Activity size={16} />
             <h2 className="text-sm font-bold uppercase tracking-wide">
-              7. Hospital Service Billing (Bill)
+              4. Investigation
             </h2>
           </div>
-          <HospitalServiceBilling embedded />
+          <InvestigationChartTable embedded />
         </section>
 
-        {/* 8. Payment Management */}
+        {/* 5. Treatment */}
+        <section
+          id="section-treatment"
+          className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
+        >
+          <div className="bg-gradient-to-r from-green-700 to-emerald-600 px-4 py-2.5 text-white flex items-center gap-2">
+            <Stethoscope size={16} />
+            <h2 className="text-sm font-bold uppercase tracking-wide">
+              5. Treatment
+            </h2>
+          </div>
+          <TreatmentChartTable embedded />
+        </section>
+
+        {/* 6. Round */}
+        <section
+          id="section-round"
+          className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
+        >
+          <div className="bg-gradient-to-r from-cyan-600 to-teal-600 px-4 py-2.5 text-white flex items-center gap-2">
+            <Activity size={16} />
+            <h2 className="text-sm font-bold uppercase tracking-wide">
+              6. Round
+            </h2>
+          </div>
+          <div className="p-3 sm:p-4">
+            <DailyRoundManagement embedded />
+          </div>
+        </section>
+
+        {/* 7. Payment */}
         <section
           id="section-payment"
           className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
@@ -271,7 +239,7 @@ export default function IpdAllForms() {
           <div className="bg-gradient-to-r from-orange-700 to-amber-700 px-4 py-2.5 text-white flex items-center gap-2">
             <CreditCard size={16} />
             <h2 className="text-sm font-bold uppercase tracking-wide">
-              8. Payment Management
+              7. Payment
             </h2>
           </div>
           {isPaymentRestricted ? (
@@ -283,9 +251,23 @@ export default function IpdAllForms() {
           )}
         </section>
 
-        {/* 9. Discharge Certificate (D Certificate) */}
+        {/* 8. Bill */}
         <section
-          id="section-d-certificate"
+          id="section-bill"
+          className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
+        >
+          <div className="bg-gradient-to-r from-yellow-600 to-amber-600 px-4 py-2.5 text-white flex items-center gap-2">
+            <Receipt size={16} />
+            <h2 className="text-sm font-bold uppercase tracking-wide">
+              8. Bill
+            </h2>
+          </div>
+          <HospitalServiceBilling embedded />
+        </section>
+
+        {/* 9. Discharge Certificate */}
+        <section
+          id="section-discharge-certificate"
           className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
         >
           <div className="bg-gradient-to-r from-rose-600 to-pink-600 px-4 py-2.5 text-white flex items-center gap-2">
@@ -310,20 +292,6 @@ export default function IpdAllForms() {
               Checking existing discharge certificate...
             </div>
           )}
-        </section>
-
-        {/* 10. Discharge Patient */}
-        <section
-          id="section-discharge"
-          className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
-        >
-          <div className="bg-gradient-to-r from-orange-600 to-rose-600 px-4 py-2.5 text-white flex items-center gap-2">
-            <FileText size={16} />
-            <h2 className="text-sm font-bold uppercase tracking-wide">
-              10. Patient Discharge
-            </h2>
-          </div>
-          <DischargePatient embedded onDischarged={fetchHeaderInfo} />
         </section>
       </div>
     </div>
