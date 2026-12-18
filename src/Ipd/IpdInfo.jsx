@@ -6,7 +6,7 @@ import { getBeds, updateBed } from "../services/bed.services";
 import { getServices, createService } from "../services/service.services";
 import { getDoctors } from "../services/doctor.services";
 
-export default function IpdInfoUpdate({ id, navigate }) {
+export default function IpdInfoUpdate({ id, navigate, embedded = false }) {
   const [ipd, setIpd] = useState({
     bed_data: {},
     service_id: [],
@@ -411,7 +411,7 @@ export default function IpdInfoUpdate({ id, navigate }) {
   };
 
   return (
-    <div className={`sticky top-0 z-50 bg-white border border-gray-200 rounded-lg shadow-xs px-3 py-1.5 ${editMode ? 'block' : 'flex flex-col md:flex-row items-center justify-between gap-2'}`}>
+    <div className={`${embedded ? 'relative' : 'sticky top-0 z-50'} bg-white border border-gray-200 rounded-lg shadow-xs px-3 py-1.5 ${editMode ? 'block' : 'flex flex-col md:flex-row items-center justify-between gap-2'}`}>
       {!editMode ? (
         /* SLIM STICKY HEADER - Fully Responsive */
         <>
@@ -466,12 +466,14 @@ export default function IpdInfoUpdate({ id, navigate }) {
               <Edit2 size={12} />
               Edit
             </button>
-            <button
-              onClick={() => navigate && navigate(-1)}
-              className="bg-white hover:bg-gray-50 border border-gray-300 px-3 py-1 rounded text-gray-700 font-semibold text-xs transition-all shadow-xs"
-            >
-              Back
-            </button>
+            {!embedded && (
+              <button
+                onClick={() => navigate && navigate(-1)}
+                className="bg-white hover:bg-gray-50 border border-gray-300 px-3 py-1 rounded text-gray-700 font-semibold text-xs transition-all shadow-xs"
+              >
+                Back
+              </button>
+            )}
           </div>
         </>
       ) : (

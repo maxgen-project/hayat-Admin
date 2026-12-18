@@ -18,7 +18,7 @@ import {
 } from '../services/ipd.services';
 import IpdPatientInfo from './IpdCommonInfo';
 
-const BPSugarChartTable = () => {
+const BPSugarChartTable = ({ embedded = false } = {}) => {
   const { id } = useParams();
   let navigate = useNavigate()
   const [records, setRecords] = useState([]);
@@ -350,7 +350,7 @@ const BPSugarChartTable = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-5">
+    <div className={embedded ? "bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-4" : "min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-5"}>
       <div className="max-w-7xl mx-auto space-y-3">
         {/* Header */}
         <div className="flex justify-between items-center bg-white px-4 py-2.5 rounded-xl border border-gray-200/80 shadow-xs">
@@ -363,15 +363,17 @@ const BPSugarChartTable = () => {
               <p className="text-[11px] text-gray-500">Record and monitor patient vital signs (BP, Pulse, SPO2, Sugar)</p>
             </div>
           </div>
-          <button
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 hover:text-indigo-600 border border-gray-200 rounded-lg transition shadow-2xs"
-            onClick={() => navigate(-1)}
-          >
-            <ArrowLeft size={13} /> Back
-          </button>
+          {!embedded && (
+            <button
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 hover:text-indigo-600 border border-gray-200 rounded-lg transition shadow-2xs"
+              onClick={() => navigate(-1)}
+            >
+              <ArrowLeft size={13} /> Back
+            </button>
+          )}
         </div>
 
-        <IpdPatientInfo ipdId={id} />
+        {!embedded && <IpdPatientInfo ipdId={id} />}
         
         {/* Add New Entry Form */}
         <div className="bg-white rounded-xl p-3.5 shadow-xs border border-gray-200/80">

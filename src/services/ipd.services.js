@@ -840,3 +840,59 @@ export const getDischargeByIpdRecordId = async (ipdId, patientName = "") => {
 export const checkDischargeExists = async (ipdId, patientName = "") => {
   return await getDischargeByIpdRecordId(ipdId, patientName);
 };
+
+const formatApiErrorMessage = (data, fallback = "Bulk delete request failed") => {
+  if (!data || typeof data !== "object") return fallback;
+  if (typeof data.message === "string" && data.message.trim()) return data.message;
+  if (typeof data.detail === "string" && data.detail.trim()) return data.detail;
+  if (data.errors) {
+    if (typeof data.errors === "string") return data.errors;
+    if (typeof data.errors === "object") {
+      const parts = Object.entries(data.errors).map(([k, v]) => {
+        const val = Array.isArray(v) ? v.join(", ") : (typeof v === "object" ? JSON.stringify(v) : String(v));
+        return `${k}: ${val}`;
+      });
+      if (parts.length > 0) return parts.join(" | ");
+    }
+  }
+  if (data.status && data.status !== "success") {
+    return String(data.status);
+  }
+  return fallback;
+};
+
+const assertBulkDeleteSuccess = (data) => {
+  if (!data || typeof data !== "object") {
+    const err = new Error("Unexpected response from server");
+    err.apiData = data;
+    throw err;
+  }
+  if (data.status !== "success") {
+    const err = new Error(formatApiErrorMessage(data));
+    err.apiStatus = data.status;
+    err.apiData = data;
+    throw err;
+  }
+  return data;
+};
+
+export const previewBulkDeleteIpd = async (startDate, endDate, options = {}) => {
+  const axiosConfig = options?.signal ? { signal: options.signal } : {};
+  const response = await api.get(`${IPD_BASE}/bulk_delete/`, {
+    params: {
+      start_date: startDate,
+      end_date: endDate,
+    },
+    ...axiosConfig,
+  });
+  return assertBulkDeleteSuccess(response.data);
+};
+
+export const executeBulkDeleteIpd = async (startDate, endDate, confirmCount) => {
+  const response = await api.post(`${IPD_BASE}/bulk_delete/`, {
+    start_date: startDate,
+    end_date: endDate,
+    confirm_count: confirmCount,
+  });
+  return assertBulkDeleteSuccess(response.data);
+};

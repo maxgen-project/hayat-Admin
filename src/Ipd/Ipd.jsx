@@ -515,7 +515,18 @@ const handleTabChange = (tab) => {
                         {ipd.sr_no || ((currentPage - 1) * itemsPerPage) + index + 1}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-800 font-medium">
-                        {ipd.patient_name || "-"}
+                        {ipd.patient_name ? (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/ipd-forms/${extractId(ipd)}`)}
+                            className="text-indigo-700 hover:text-indigo-900 hover:underline font-semibold text-left cursor-pointer transition-colors"
+                            title="Open all IPD forms for this patient"
+                          >
+                            {ipd.patient_name}
+                          </button>
+                        ) : (
+                          "-"
+                        )}
                       </td>
                       <td className="px-6 min-w-[100px]  text-sm text-gray-600">
                         {ipd?.bed_data?.name + ' ' + ipd?.bed_data?.bed_number || "-"}

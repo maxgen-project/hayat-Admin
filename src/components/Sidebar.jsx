@@ -9,7 +9,8 @@ import {
   Settings,
   User,
   ShieldCheck,
-  Code2
+  Code2,
+  Database
 } from "lucide-react";
 import { clearAuth, getAuth } from "../services/auth.services";
 
@@ -36,6 +37,7 @@ const ALL_MENUS = [
   { name: "Medicines", path: "/medicine", icon: Users, roles: ["superadmin"] },
   { name: "Complaints", path: "/complaint", icon: Users, roles: ["superadmin"] },
   { name: "Reports", path: "/reports", icon: Users, roles: ["superadmin"] },
+  { name: "Manage IPD", path: "/manage-ipd", icon: Database, roles: ["superadmin"] },
 
   { name: "Lab", path: "/lab", icon: FlaskConical, roles: ["superadmin", "subadmin", "lab", "accountant"] },
 

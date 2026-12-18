@@ -22,8 +22,10 @@ import { handleDischargePrint } from '../../utils/dischargePrint';
 import DateTime12Picker, { format12Hour } from './DateTime12Picker';
 import { parseDate } from '../../utils/dateUtils';
 
-const DischargeForm = () => {
-  const { ipdId, dischargeId } = useParams();
+const DischargeForm = ({ ipdId: propIpdId, dischargeId: propDischargeId, embedded = false, onSaved } = {}) => {
+  const params = useParams();
+  const ipdId = propIpdId ?? params.ipdId;
+  const dischargeId = propDischargeId ?? params.dischargeId;
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -31,22 +33,22 @@ const DischargeForm = () => {
   const [fetchLoading, setFetchLoading] = useState(false);
   const [beds, setBeds] = useState([]);
   const [doctors, setDoctors] = useState([]);
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [isIpdMode, setIsIpdMode] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(Boolean(dischargeId));
+  const [isIpdMode, setIsIpdMode] = useState(Boolean(ipdId && !dischargeId));
 
   useEffect(() => {
     const path = location.pathname;
-    if (path.includes('/edit/')) {
+    if (dischargeId || path.includes('/edit/')) {
       setIsEditMode(true);
       setIsIpdMode(false);
-    } else if (path.includes('/ipd/')) {
+    } else if (ipdId || path.includes('/ipd/')) {
       setIsIpdMode(true);
       setIsEditMode(false);
     } else {
       setIsIpdMode(false);
       setIsEditMode(false);
     }
-  }, [location]);
+  }, [location, dischargeId, ipdId]);
 
   const {
     formData,
@@ -486,7 +488,11 @@ const DischargeForm = () => {
         toast.error('Saved successfully, but failed to trigger print dialog');
       }
 
-      setTimeout(() => navigate('/discharge-ipd'), 1500);
+      if (embedded) {
+        if (onSaved) onSaved(res.data?.id || res.id || dischargeId);
+      } else {
+        setTimeout(() => navigate('/discharge-ipd'), 1500);
+      }
     } catch (error) {
       console.error('Error saving discharge:', error);
       toast.error(error.response?.data?.message || 'Failed to save discharge');
@@ -499,7 +505,7 @@ const DischargeForm = () => {
 
   if (fetchLoading || ipdLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className={embedded ? "bg-gray-50 flex items-center justify-center py-12" : "min-h-screen bg-gray-50 flex items-center justify-center"}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
           <p className="mt-3 text-xs text-gray-600">
@@ -511,7 +517,7 @@ const DischargeForm = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50/50 py-3 px-2 sm:px-4">
+    <div className={embedded ? "bg-gray-50/50 py-2 px-2 sm:px-3" : "min-h-screen bg-gray-50/50 py-3 px-2 sm:px-4"}>
       <div className="bg-white rounded-lg shadow-sm border border-gray-300 max-w-5xl mx-auto p-2.5 sm:p-3.5">
         {/* Header */}
         <div className="flex justify-between items-center mb-3 pb-2 border-b border-gray-200">
@@ -523,14 +529,16 @@ const DischargeForm = () => {
               <p className="text-xs text-green-600 mt-0.5">✨ Patient data auto-filled from IPD record</p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={handleCancel}
-            className="px-2.5 py-1 text-xs text-gray-600 hover:text-gray-900 border border-gray-300 rounded-md bg-white hover:bg-gray-50 flex items-center gap-1 transition-all"
-          >
-            <ArrowLeft size={14} />
-            Back
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="px-2.5 py-1 text-xs text-gray-600 hover:text-gray-900 border border-gray-300 rounded-md bg-white hover:bg-gray-50 flex items-center gap-1 transition-all"
+            >
+              <ArrowLeft size={14} />
+              Back
+            </button>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="space-y-1.5">
@@ -729,14 +737,16 @@ const DischargeForm = () => {
 
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-3 mt-3 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 text-xs font-medium transition-colors"
-              disabled={loading}
-            >
-              Cancel
-            </button>
+            {!embedded && (
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 text-xs font-medium transition-colors"
+                disabled={loading}
+              >
+                Cancel
+              </button>
+            )}
             <button
               type="submit"
               disabled={loading}

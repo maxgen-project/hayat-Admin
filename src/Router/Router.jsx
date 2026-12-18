@@ -36,6 +36,7 @@ const Complaints = lazy(() => import("../Pages/Complaints"));
 /* ===================== CERTIFICATES / REPORTS ===================== */
 const Home = lazy(() => import("../Pages/Home"));
 const Reports = lazy(() => import("../Pages/Reports"));
+const ManageIpd = lazy(() => import("../Pages/ManageIpd"));
 const Certificates = lazy(() => import("../Pages/Certificates"));
 
 /* ===================== LAB ===================== */
@@ -55,6 +56,7 @@ const Ipd = lazy(() => import("../Ipd/Ipd.jsx"));
 const AddIpd = lazy(() => import("../Ipd/IpdAdd.jsx"));
 const ViewIpd = lazy(() => import("../Ipd/IpdView"));
 const IpdUpdate = lazy(() => import("../Ipd/IpdUpdate"));
+const IpdAllForms = lazy(() => import("../Ipd/IpdAllForms"));
 const InvestigationChartTable = lazy(() => import("../Ipd/IpdInvestigation.jsx"));
 const BPSugarChartTable = lazy(() => import("../Ipd/IpdSugarChart.jsx"));
 const BedSwitchSection = lazy(() => import("../Ipd/IpdSwitchBed.jsx"));
@@ -147,6 +149,7 @@ const roleAccess = {
       '/add-ipd',
       '/view-ipd/:id',
       '/ipd-update/:id',
+      '/ipd-forms/:id',
       '/investigation/:id',
       '/ipd-bp-chart/:id',
       '/ipd-bed-switch/:id',
@@ -183,6 +186,7 @@ const roleAccess = {
       '/add-ipd',
       '/view-ipd/:id',
       '/ipd-update/:id',
+      '/ipd-forms/:id',
       '/ipd-payment/:id',
       '/ipd-bill/:id',
       '/ipd-daily-round/:id',
@@ -213,6 +217,7 @@ const roleAccess = {
       '/add-ipd',
       '/view-ipd/:id',
       '/ipd-update/:id',
+      '/ipd-forms/:id',
       '/investigation/:id',
       '/ipd-bp-chart/:id',
       '/ipd-bed-switch/:id',
@@ -472,6 +477,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "manage-ipd",
+        element: withSuspense(
+          <RoleRoute allow={["superadmin"]}>
+            <ManageIpd />
+          </RoleRoute>
+        ),
+      },
+      {
         path: "scalp",
         element: withSuspense(
           <RoleRoute allow={["superadmin", "subadmin", "accountant"]}>
@@ -706,6 +719,14 @@ const router = createBrowserRouter([
         element: withSuspense(
           <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
             <IpdUpdate />
+          </RoleRoute>
+        ),
+      },
+      {
+        path: "ipd-forms/:id",
+        element: withSuspense(
+          <RoleRoute allow={["accountant", "subadmin", "superadmin"]}>
+            <IpdAllForms />
           </RoleRoute>
         ),
       },

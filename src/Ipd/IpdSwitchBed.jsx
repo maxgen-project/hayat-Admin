@@ -3,7 +3,7 @@ import { useParams,useNavigate } from 'react-router-dom';
 import { getBeds, updateBed } from '../services/bed.services';
 import { getIpdById, updateIpd } from '../services/ipd.services';
 
-const BedSwitchSection = () => {
+const BedSwitchSection = ({ embedded = false } = {}) => {
   const { id } = useParams();
   const [beds, setBeds] = useState([]);
   const [patientData, setPatientData] = useState(null);
@@ -218,7 +218,7 @@ const BedSwitchSection = () => {
       {/* Header */}
       <div className="mb-8 text-center flex justify-between">
        <h2 className="text-3xl font-bold text-slate-800 mb-2">Switch Patient Bed</h2>
-       <button className='border rounded-3xl px-4' onClick={()=>navigate(-1)}>Back</button>
+       {!embedded && <button className='border rounded-3xl px-4' onClick={()=>navigate(-1)}>Back</button>}
       </div>
       
       {/* Main Card */}

@@ -14,7 +14,7 @@ import PaymentHistory from './PaymentHistory';
 import UpdateAmountModal from './UpdateAmountModal';
 import AddPaymentModal from './AddPaymentModal.jsx';
 
-const PaymentManagement = () => {
+const PaymentManagement = ({ embedded = false } = {}) => {
   const { id } = useParams();
   const navigate = useNavigate();
   
@@ -313,19 +313,21 @@ const handleDeletePayment = async (paymentIndex) => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen">
+    <div className={embedded ? "max-w-7xl mx-auto p-4 bg-slate-50" : "max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen"}>
       {/* Header */}
       <div className="mb-8 text-center flex justify-between items-center">
         <h2 className="text-3xl font-bold text-slate-800">Payment Management</h2>
-        <button 
-          className="border rounded-3xl px-4 py-1 hover:bg-slate-100 transition"
-          onClick={() => navigate(-1)}
-        >
-          Back
-        </button>
+        {!embedded && (
+          <button 
+            className="border rounded-3xl px-4 py-1 hover:bg-slate-100 transition"
+            onClick={() => navigate(-1)}
+          >
+            Back
+          </button>
+        )}
       </div>
       
-      <IpdPatientInfo ipdId={id} />
+      {!embedded && <IpdPatientInfo ipdId={id} />}
 
       {/* Initial Setup Message if no payment_details */}
       {!hasPaymentDetails() && (

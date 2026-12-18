@@ -11,7 +11,7 @@ import IpdProvisionalDiagnosisUpdate from "./IpdProvisionalDiagnosis";
 import IpdTreatmentUpdate from "./IpdTreatment";
 import IpdFooterSummary from "./IpdFooterSummary";
 
-export default function IpdUpdate() {
+export default function IpdUpdate({ embedded = false } = {}) {
 
 
   useEffect(()=>{
@@ -29,10 +29,10 @@ console.log("IpdUpdate mounted");
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/50 pb-16 pt-1 px-2 sm:px-3">
+    <div className={embedded ? "bg-gray-50/50 py-2 px-2 sm:px-3" : "min-h-screen bg-gray-50/50 pb-16 pt-1 px-2 sm:px-3"}>
       {/* Patient Information Sticky / Header */}
       <div className="max-w-5xl mx-auto mb-2">
-        <IpdInfoUpdate id={id} navigate={navigate} />
+        <IpdInfoUpdate id={id} navigate={navigate} embedded={embedded} />
       </div>
 
       {/* Main Examination & History Card */}
@@ -78,9 +78,9 @@ console.log("IpdUpdate mounted");
         <IpdFooterSummary id={id} />
       </div>
 
-      {/* ── STICKY BOTTOM ACTION BAR (always visible, matches OPD) ── */}
-      <div className="fixed bottom-0 left-0 right-0 z-[9999] py-1.5 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-md md:ml-40">
-        <div className="max-w-5xl mx-auto flex justify-end gap-2 px-2">
+      {/* ── ACTION BAR (inline when embedded, fixed bottom bar when standalone) ── */}
+      <div className={embedded ? "max-w-5xl mx-auto py-2 px-2 bg-white border border-gray-200 rounded-lg shadow-xs flex justify-end gap-2" : "fixed bottom-0 left-0 right-0 z-[9999] py-1.5 px-4 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-md md:ml-40"}>
+        <div className={embedded ? "flex justify-end gap-2 w-full" : "max-w-5xl mx-auto flex justify-end gap-2 px-2"}>
           {/* Print Prescription — save first, then print */}
           <button
             onClick={handleSaveAndPrint}
@@ -91,12 +91,14 @@ console.log("IpdUpdate mounted");
           </button>
 
           {/* Cancel */}
-          <button
-            onClick={() => navigate("/ipd")}
-            className="px-4 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs transition-all flex items-center gap-1.5"
-          >
-            <X size={14} /> Cancel
-          </button>
+          {!embedded && (
+            <button
+              onClick={() => navigate("/ipd")}
+              className="px-4 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs transition-all flex items-center gap-1.5"
+            >
+              <X size={14} /> Cancel
+            </button>
+          )}
 
           {/* Save Changes */}
           <button

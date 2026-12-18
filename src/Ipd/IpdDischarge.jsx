@@ -4,7 +4,7 @@ import { getIpdById, updateIpd } from '../services/ipd.services';
 import { updateBed } from '../services/bed.services';
 import { formatDateTime } from '../utils/dateUtils';
 
-const DischargePatient = () => {
+const DischargePatient = ({ embedded = false, onDischarged } = {}) => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [patientData, setPatientData] = useState(null);
@@ -229,9 +229,13 @@ const DischargePatient = () => {
       alert('Patient discharged successfully!');
 
       // Optional: Navigate back or to patient list after delay
-      setTimeout(() => {
-        navigate('/ipd', { state: { activeTab: 'discharged' } }); // Adjust the route as needed
-      }, 2000);
+      if (embedded) {
+        if (onDischarged) onDischarged(dischargeData);
+      } else {
+        setTimeout(() => {
+          navigate('/ipd', { state: { activeTab: 'discharged' } }); // Adjust the route as needed
+        }, 2000);
+      }
 
     } catch (error) {
       console.error('Error discharging patient:', error);
@@ -302,7 +306,7 @@ const DischargePatient = () => {
       {/* Header */}
       <div className="mb-8 text-center flex justify-between">
         <h2 className="text-3xl font-bold text-slate-800 mb-2">Patient Discharge</h2>
-        <button className='border rounded-3xl px-4' onClick={() => navigate(-1)}>Back</button>
+        {!embedded && <button className='border rounded-3xl px-4' onClick={() => navigate(-1)}>Back</button>}
       </div>
 
       {/* Main Card */}
@@ -410,13 +414,15 @@ const DischargePatient = () => {
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 justify-end">
-          <button
-            onClick={() => navigate(-1)}
-            disabled={loading}
-            className="px-5 py-1 text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg transition-colors"
-          >
-            Cancel
-          </button>
+          {!embedded && (
+            <button
+              onClick={() => navigate(-1)}
+              disabled={loading}
+              className="px-5 py-1 text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+          )}
 
           {!isAlreadyDischarged && (
             <button

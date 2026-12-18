@@ -11,7 +11,7 @@ import {
 import { formatDate } from '../utils/dateUtils';
 import IpdPatientInfo from './IpdCommonInfo';
 
-const TreatmentChartTable = () => {
+const TreatmentChartTable = ({ embedded = false } = {}) => {
   const { id } = useParams();
   let navigate = useNavigate();
   const [treatments, setTreatments] = useState([]);
@@ -601,14 +601,14 @@ const TreatmentChartTable = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen">
+    <div className={embedded ? "max-w-7xl mx-auto p-4 bg-slate-50" : "max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen"}>
       {/* Header */}
       <div className="mb-8 text-center flex justify-between">
         <h2 className="text-3xl font-bold text-slate-800 mb-2">Treatment Chart</h2>
-        <button className='border rounded-3xl px-4' onClick={() => navigate(-1)}>Back</button>
+        {!embedded && <button className='border rounded-3xl px-4' onClick={() => navigate(-1)}>Back</button>}
       </div>
       
-      <IpdPatientInfo ipdId={id} />
+      {!embedded && <IpdPatientInfo ipdId={id} />}
 
       {/* Add New Entry Form */}
       <div className="bg-white rounded-xl p-6 mb-6 shadow-sm border border-slate-200">
