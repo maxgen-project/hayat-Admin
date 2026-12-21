@@ -1,21 +1,21 @@
 import React from 'react';
 
-const PDFGenerator = ({ 
-  billingData = {}, 
-  patientInfo = {}, 
-  ipdId = '',
-  services = [] 
-}) => {
-  
-  const printBill = () => {
-    if (!billingData) {
-      alert('No billing data available to print');
-      return;
-    }
+export const printBillDocument = ({
+  billingData = {},
+  patientInfo = {},
+  services = [],
+} = {}) => {
+  if (!billingData) {
+    alert('No billing data available to print');
+    return;
+  }
 
-    // Create a printable HTML page
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    alert('Please allow popups to print the bill');
+    return;
+  }
+  printWindow.document.write(`
       <!DOCTYPE html>
       <html>
       <head>
@@ -177,7 +177,15 @@ const PDFGenerator = ({
       </html>
     `);
     printWindow.document.close();
-  };
+};
+
+const PDFGenerator = ({ 
+  billingData = {}, 
+  patientInfo = {}, 
+  ipdId = '',
+  services = [] 
+}) => {
+  const printBill = () => printBillDocument({ billingData, patientInfo, services });
 
   return (
     <button

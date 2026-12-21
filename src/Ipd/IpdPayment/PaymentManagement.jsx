@@ -8,13 +8,19 @@ import {
   deletePayment
 } from '../../services/ipd.services';
 import {getStaff} from "../../services/staff.services"
+import { Plus } from 'lucide-react';
+import { formatCurrency, remarksOptions, paymentModeOptions } from './paymentUtils';
 import IpdPatientInfo from '../IpdCommonInfo';
 import PaymentSummary from './PaymentSummary';
 import PaymentHistory from './PaymentHistory';
 import UpdateAmountModal from './UpdateAmountModal';
 import AddPaymentModal from './AddPaymentModal.jsx';
 
-const PaymentManagement = ({ embedded = false } = {}) => {
+const PaymentManagement = ({
+  embedded = false,
+  showAddForm = false,
+  onToggleAddForm,
+} = {}) => {
   const { id } = useParams();
   const navigate = useNavigate();
   
@@ -26,6 +32,13 @@ const PaymentManagement = ({ embedded = false } = {}) => {
   const [showAddPaymentModal, setShowAddPaymentModal] = useState(false);
   const [updatingPaymentIndex, setUpdatingPaymentIndex] = useState(null);
   const [deletingPaymentIndex, setDeletingPaymentIndex] = useState(null);
+  const [inlinePaymentForm, setInlinePaymentForm] = useState({
+    staff_data: '',
+    amount: '',
+    payment_mode: 'cash',
+    remarks: 'Initial Payment',
+    payment_date_time: ''
+  });
   
   
   const [amountUpdateForm, setAmountUpdateForm] = useState({
@@ -201,6 +214,16 @@ const PaymentManagement = ({ embedded = false } = {}) => {
       setPaymentDetails(updatedPaymentDetails);
       
       setShowAddPaymentModal(false);
+      if (embedded) {
+        setInlinePaymentForm({
+          staff_data: '',
+          amount: '',
+          payment_mode: 'cash',
+          remarks: 'Initial Payment',
+          payment_date_time: ''
+        });
+        if (onToggleAddForm) onToggleAddForm(false);
+      }
       alert('Payment added successfully!');
       
     } catch (error) {
@@ -305,43 +328,44 @@ const handleDeletePayment = async (paymentIndex) => {
 
   if (fetchLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-slate-500">
-        <div className="w-10 h-10 border-4 border-slate-200 border-t-blue-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-lg">Loading payment data...</p>
+      <div className={embedded ? "flex flex-col items-center justify-center py-10 text-slate-500" : "flex flex-col items-center justify-center min-h-[400px] text-slate-500"}>
+        <div className={embedded ? "w-7 h-7 border-3 border-slate-200 border-t-indigo-600 rounded-full animate-spin mb-2" : "w-10 h-10 border-4 border-slate-200 border-t-blue-500 rounded-full animate-spin mb-4"}></div>
+        <p className={embedded ? "text-xs" : "text-lg"}>Loading payment data...</p>
       </div>
     );
   }
 
   return (
-    <div className={embedded ? "max-w-7xl mx-auto p-4 bg-slate-50" : "max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen"}>
+    <div className={embedded ? "bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-4" : "max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen"}>
+      <div className={embedded ? "max-w-7xl mx-auto space-y-3" : ""}>
       {/* Header */}
-      <div className="mb-8 text-center flex justify-between items-center">
-        <h2 className="text-3xl font-bold text-slate-800">Payment Management</h2>
-        {!embedded && (
+      {!embedded && (
+        <div className="mb-8 text-center flex justify-between items-center">
+          <h2 className="text-3xl font-bold text-slate-800">Payment Management</h2>
           <button 
             className="border rounded-3xl px-4 py-1 hover:bg-slate-100 transition"
             onClick={() => navigate(-1)}
           >
             Back
           </button>
-        )}
-      </div>
+        </div>
+      )}
       
       {!embedded && <IpdPatientInfo ipdId={id} />}
 
       {/* Initial Setup Message if no payment_details */}
       {!hasPaymentDetails() && (
-        <div className="mb-6 bg-yellow-50 border border-yellow-200 rounded-xl p-6">
-          <div className="flex items-start gap-3">
-            <div className="text-yellow-600 text-2xl">⚠️</div>
+        <div className={embedded ? "bg-amber-50 border border-amber-200 rounded-xl p-3.5" : "mb-6 bg-yellow-50 border border-yellow-200 rounded-xl p-6"}>
+          <div className="flex items-start gap-2.5">
+            <div className={embedded ? "text-amber-600 text-lg" : "text-yellow-600 text-2xl"}>⚠️</div>
             <div>
-              <h3 className="text-lg font-semibold text-yellow-800 mb-2">Payment Setup Required</h3>
-              <p className="text-yellow-700 mb-3">
+              <h3 className={embedded ? "text-xs font-bold text-amber-900 uppercase tracking-wide mb-1" : "text-lg font-semibold text-yellow-800 mb-2"}>Payment Setup Required</h3>
+              <p className={embedded ? "text-xs text-amber-800 mb-2.5" : "text-yellow-700 mb-3"}>
                 No payment details have been set up yet. Please set the total bill amount first.
               </p>
               <button
                 onClick={() => setShowUpdateAmountModal(true)}
-                className="px-4 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors text-sm font-medium"
+                className={embedded ? "px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors text-xs font-semibold" : "px-4 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors text-sm font-medium"}
               >
                 Set Up Payment Details
               </button>
@@ -350,13 +374,143 @@ const handleDeletePayment = async (paymentIndex) => {
         </div>
       )}
 
-      {/* Payment Summary Card */}
-      {hasPaymentDetails() && (
+      {/* Payment Summary Card (standalone only — removed in combined mode) */}
+      {!embedded && hasPaymentDetails() && (
         <PaymentSummary
           paymentDetails={paymentDetails}
           onUpdateAmount={() => setShowUpdateAmountModal(true)}
           onAddPayment={() => setShowAddPaymentModal(true)}
         />
+      )}
+
+      {/* Inline Add Payment Form (combined mode only, toggleable via header button) */}
+      {embedded && showAddForm && hasPaymentDetails() && (
+        <div className="bg-white rounded-xl p-3.5 shadow-xs border border-gray-200/80">
+          <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-gray-100">
+            <h3 className="text-xs font-bold text-gray-800 flex items-center gap-1.5 uppercase tracking-wide">
+              <Plus size={14} className="text-indigo-600" /> Add New Payment
+            </h3>
+            <span className="text-[11px] font-semibold text-gray-500">
+              Remaining Unpaid: <strong className="text-rose-600">{formatCurrency(paymentDetails?.total_unpaid || 0)}</strong>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 mb-3">
+            <div className="flex flex-col gap-0.5">
+              <label className="text-[11px] font-semibold text-gray-600">
+                Staff <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="staff_data"
+                value={inlinePaymentForm.staff_data}
+                onChange={(e) => setInlinePaymentForm((p) => ({ ...p, staff_data: e.target.value }))}
+                className="w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs"
+              >
+                <option value="">Select Staff Member</option>
+                {staffList.map((staff) => (
+                  <option key={staff.id} value={staff.id}>
+                    {staff.staff_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <label className="text-[11px] font-semibold text-gray-600">
+                Amount (₹) <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                name="amount"
+                min="1"
+                step="1"
+                placeholder="Enter amount"
+                value={inlinePaymentForm.amount}
+                onChange={(e) => setInlinePaymentForm((p) => ({ ...p, amount: e.target.value }))}
+                className="w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs"
+              />
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <label className="text-[11px] font-semibold text-gray-600">Payment Mode</label>
+              <select
+                name="payment_mode"
+                value={inlinePaymentForm.payment_mode}
+                onChange={(e) => setInlinePaymentForm((p) => ({ ...p, payment_mode: e.target.value }))}
+                className="w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs"
+              >
+                {paymentModeOptions.map((mode) => (
+                  <option key={mode.value} value={mode.value}>
+                    {mode.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <label className="text-[11px] font-semibold text-gray-600">Remarks</label>
+              <select
+                name="remarks"
+                value={inlinePaymentForm.remarks}
+                onChange={(e) => setInlinePaymentForm((p) => ({ ...p, remarks: e.target.value }))}
+                className="w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs"
+              >
+                {remarksOptions.map((remark) => (
+                  <option key={remark} value={remark}>
+                    {remark}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <label className="text-[11px] font-semibold text-gray-600">Date & Time (Optional)</label>
+              <input
+                type="datetime-local"
+                name="payment_date_time"
+                value={inlinePaymentForm.payment_date_time}
+                onChange={(e) => setInlinePaymentForm((p) => ({ ...p, payment_date_time: e.target.value }))}
+                className="w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={loading || !inlinePaymentForm.amount || parseFloat(inlinePaymentForm.amount) <= 0 || !inlinePaymentForm.staff_data}
+              onClick={() => {
+                if (!inlinePaymentForm.amount || parseFloat(inlinePaymentForm.amount) <= 0) {
+                  alert('Payment amount must be greater than 0');
+                  return;
+                }
+                if (!inlinePaymentForm.staff_data) {
+                  alert('Please select a staff member');
+                  return;
+                }
+                handleAddPayment(inlinePaymentForm);
+              }}
+              className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all duration-200 inline-flex items-center gap-1.5 ${
+                loading || !inlinePaymentForm.amount || parseFloat(inlinePaymentForm.amount) <= 0 || !inlinePaymentForm.staff_data
+                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                  : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white cursor-pointer shadow-sm hover:shadow'
+              }`}
+            >
+              <Plus size={14} />
+              {loading ? 'Processing...' : 'Add Payment'}
+            </button>
+            {onToggleAddForm && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => onToggleAddForm(false)}
+                className="px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Payment History */}
@@ -368,6 +522,7 @@ const handleDeletePayment = async (paymentIndex) => {
             onDeletePayment={handleDeletePayment}
             loading={loading}
             currentUpdatingIndex={updatingPaymentIndex}
+            embedded={embedded}
         />
       )}
 
@@ -381,15 +536,18 @@ const handleDeletePayment = async (paymentIndex) => {
         isFirstTime={!hasPaymentDetails()}
       />
 
-      <AddPaymentModal
-        isOpen={showAddPaymentModal}
-        onClose={() => setShowAddPaymentModal(false)}
-        onSubmit={handleAddPayment}
-        loading={loading}
-        staffList={staffList}
-        unpaidAmount={paymentDetails?.total_unpaid || 0}
-        hasPaymentDetails={hasPaymentDetails()}
-      />
+      {!embedded && (
+        <AddPaymentModal
+          isOpen={showAddPaymentModal}
+          onClose={() => setShowAddPaymentModal(false)}
+          onSubmit={handleAddPayment}
+          loading={loading}
+          staffList={staffList}
+          unpaidAmount={paymentDetails?.total_unpaid || 0}
+          hasPaymentDetails={hasPaymentDetails()}
+        />
+      )}
+      </div>
     </div>
   );
 };

@@ -8,12 +8,14 @@ import {
   medicine,
   createMedicine
 } from '../services/ipd.services';
+import { Plus, Pencil, Trash2, Stethoscope } from 'lucide-react';
 import { formatDate } from '../utils/dateUtils';
 import IpdPatientInfo from './IpdCommonInfo';
 
-const TreatmentChartTable = ({ embedded = false } = {}) => {
+const TreatmentChartTable = ({ embedded = false, showAddForm } = {}) => {
   const { id } = useParams();
   let navigate = useNavigate();
+  const isAddFormVisible = showAddForm !== undefined ? showAddForm : true;
   const [treatments, setTreatments] = useState([]);
   const [originalTreatments, setOriginalTreatments] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -67,6 +69,9 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
     // Group treatments by medicine name when treatments change
     if (treatments.length > 0) {
       groupTreatmentsByMedicine();
+    } else {
+      setGroupedTreatments({});
+      setUniqueDates([]);
     }
   }, [treatments]);
 
@@ -601,23 +606,27 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
   }
 
   return (
-    <div className={embedded ? "max-w-7xl mx-auto p-4 bg-slate-50" : "max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen"}>
+    <div className={embedded ? "bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-4" : "max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen"}>
+      <div className={embedded ? "max-w-7xl mx-auto space-y-3" : ""}>
       {/* Header */}
-      <div className="mb-8 text-center flex justify-between">
-        <h2 className="text-3xl font-bold text-slate-800 mb-2">Treatment Chart</h2>
-        {!embedded && <button className='border rounded-3xl px-4' onClick={() => navigate(-1)}>Back</button>}
-      </div>
+      {!embedded && (
+        <div className="mb-8 text-center flex justify-between">
+          <h2 className="text-3xl font-bold text-slate-800 mb-2">Treatment Chart</h2>
+          <button className='border rounded-3xl px-4' onClick={() => navigate(-1)}>Back</button>
+        </div>
+      )}
       
       {!embedded && <IpdPatientInfo ipdId={id} />}
 
       {/* Add New Entry Form */}
-      <div className="bg-white rounded-xl p-6 mb-6 shadow-sm border border-slate-200">
-        <h3 className="text-xl font-semibold text-slate-800 mb-5 flex items-center gap-2">
-          <span className="text-2xl">➕</span> Add New Treatment
+      {isAddFormVisible && (
+      <div className={embedded ? "bg-white rounded-xl p-3.5 shadow-xs border border-gray-200/80" : "bg-white rounded-xl p-6 mb-6 shadow-sm border border-slate-200"}>
+        <h3 className={embedded ? "text-xs font-bold text-gray-800 flex items-center gap-1.5 uppercase tracking-wide pb-2 mb-2.5 border-b border-gray-100" : "text-xl font-semibold text-slate-800 mb-5 flex items-center gap-2"}>
+          {embedded ? <Plus size={14} className="text-indigo-600" /> : <span className="text-2xl">➕</span>} Add New Treatment
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-slate-700">
+        <div className={embedded ? "grid grid-cols-1 md:grid-cols-3 gap-2 mb-3" : "grid grid-cols-1 md:grid-cols-3 gap-4 mb-5"}>
+          <div className={embedded ? "flex flex-col gap-0.5" : "flex flex-col gap-1.5"}>
+            <label className={embedded ? "text-[11px] font-semibold text-gray-600" : "text-sm font-medium text-slate-700"}>
               Date <span className="text-red-500">*</span>
             </label>
             <input
@@ -626,12 +635,12 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
               value={newEntry.date_time}
               onChange={handleNewEntryChange}
               required
-              className="px-3 py-1 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+              className={embedded ? "w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs" : "px-3 py-1 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"}
             />
           </div>
           
-          <div className="flex flex-col gap-1.5 relative" ref={searchRef}>
-            <label className="text-sm font-medium text-slate-700">
+          <div className={embedded ? "flex flex-col gap-0.5 relative" : "flex flex-col gap-1.5 relative"} ref={searchRef}>
+            <label className={embedded ? "text-[11px] font-semibold text-gray-600" : "text-sm font-medium text-slate-700"}>
               Medicine <span className="text-red-500">*</span>
             </label>
             <input
@@ -642,28 +651,28 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
               onFocus={() => setShowSuggestions(true)}
               placeholder="Type medicine name..."
               required
-              className="px-3 py-1 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+              className={embedded ? "w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs" : "px-3 py-1 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"}
               autoComplete="off"
             />
             
             {medicineLoading && (
-              <div className="absolute right-3 top-10">
-                <div className="w-4 h-4 border-2 border-slate-300 border-t-blue-500 rounded-full animate-spin"></div>
+              <div className={embedded ? "absolute right-2.5 top-6" : "absolute right-3 top-10"}>
+                <div className="w-3.5 h-3.5 border-2 border-slate-300 border-t-blue-500 rounded-full animate-spin"></div>
               </div>
             )}
             
             {showSuggestions && (filteredMedicines.length > 0 || isCreatingNewMedicine) && (
-              <div className="absolute z-10 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-slate-300 rounded-lg shadow-2xl max-h-60 overflow-y-auto top-full">
+              <div className="absolute z-30 w-full min-w-[320px] md:min-w-[500px] max-w-[95vw] left-0 mt-1 bg-white border border-slate-300 rounded-lg shadow-2xl max-h-60 overflow-y-auto top-full">
                 {filteredMedicines.map((med) => (
                   <div
                     key={med.id}
-                    className="px-4 py-1 hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-b-0"
+                    className={embedded ? "px-3 py-1.5 hover:bg-indigo-50 cursor-pointer border-b border-slate-100 last:border-b-0 text-xs" : "px-4 py-1 hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-b-0"}
                     onClick={() => handleMedicineSelect(med)}
                   >
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-start gap-2">
                       <div className="font-medium text-slate-800">{med.medicine_name}</div>
                       {med.dosage && (
-                        <span className="text-xs text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                        <span className="text-[11px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded shrink-0">
                           {med.dosage}
                         </span>
                       )}
@@ -674,13 +683,13 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
             )}
           </div>
           
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-slate-700">Dosage (Morning-Afternoon-Night)</label>
+          <div className={embedded ? "flex flex-col gap-0.5" : "flex flex-col gap-1.5"}>
+            <label className={embedded ? "text-[11px] font-semibold text-gray-600" : "text-sm font-medium text-slate-700"}>Dosage (Morning-Afternoon-Night)</label>
             <select
               name="dosage"
               value={newEntry.dosage}
               onChange={handleNewEntryChange}
-              className="px-3 py-1 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+              className={embedded ? "w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs" : "px-3 py-1 text-sm border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"}
             >
               <option value="">Select Dosage</option>
               {dosageOptions.map((dosage) => (
@@ -694,69 +703,100 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
         <button
           onClick={handleAddEntry}
           disabled={loading || !newEntry.date_time || !newEntry.medicine_name}
-          className={`px-5 py-1 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-2 ${
-            loading || !newEntry.date_time || !newEntry.medicine_name
-              ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-              : 'bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer shadow-sm hover:shadow-md'
-          }`}
+          className={
+            embedded
+              ? `px-4 py-1.5 text-xs font-semibold rounded-lg transition-all duration-200 inline-flex items-center gap-1.5 ${
+                  loading || !newEntry.date_time || !newEntry.medicine_name
+                    ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                    : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white cursor-pointer shadow-sm hover:shadow'
+                }`
+              : `px-5 py-1 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-2 ${
+                  loading || !newEntry.date_time || !newEntry.medicine_name
+                    ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                    : 'bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer shadow-sm hover:shadow-md'
+                }`
+          }
         >
-          {loading ? '⏳ Adding...' : '✓ Add Treatment'}
+          {embedded ? (
+            <>
+              <Plus size={14} />
+              {loading ? 'Adding...' : 'Add Treatment'}
+            </>
+          ) : (
+            loading ? '⏳ Adding...' : '✓ Add Treatment'
+          )}
         </button>
       </div>
+      )}
 
-      {/* Treatment Table - New Layout Matching Image */}
+      {/* Treatment Table */}
       {Object.keys(groupedTreatments).length === 0 ? (
-        <div className="bg-white rounded-xl p-16 text-center border-2 border-dashed border-slate-300">
-          <div className="text-6xl mb-4 opacity-50">💊</div>
-          <h3 className="text-xl font-semibold text-slate-800 mb-2">No Treatment Records</h3>
-          <p className="text-slate-600">Add your first treatment entry using the form above</p>
+        <div className={embedded ? "bg-white rounded-xl p-8 text-center border-2 border-dashed border-gray-200" : "bg-white rounded-xl p-16 text-center border-2 border-dashed border-slate-300"}>
+          <div className={embedded ? "text-4xl mb-2 opacity-40" : "text-6xl mb-4 opacity-50"}>💊</div>
+          <h3 className={embedded ? "text-sm font-bold text-gray-700 mb-1" : "text-xl font-semibold text-slate-800 mb-2"}>No Treatment Records</h3>
+          <p className={embedded ? "text-xs text-gray-500" : "text-slate-600"}>
+            {embedded && !isAddFormVisible
+              ? 'Click "+ Add Treatment" in the header to add a treatment entry'
+              : 'Add your first treatment entry using the form above'}
+          </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200">
-          <div className="px-6 py-5 border-b border-slate-200 bg-slate-50">
-            <h3 className="text-lg font-semibold text-slate-800">
-              Treatment Records ({treatments.length})
-            </h3>
+        <div className={embedded ? "bg-white rounded-xl overflow-hidden shadow-xs border border-gray-200/80" : "bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200"}>
+          <div className={embedded ? "px-4 py-2.5 bg-gradient-to-r from-indigo-50/70 via-purple-50/40 to-white border-b border-gray-200 flex items-center justify-between" : "px-6 py-5 border-b border-slate-200 bg-slate-50"}>
+            {embedded ? (
+              <div className="flex items-center gap-2">
+                <Stethoscope size={15} className="text-indigo-600" />
+                <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
+                  Treatment Records
+                </h3>
+                <span className="px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-700 rounded-full">
+                  {treatments.length}
+                </span>
+              </div>
+            ) : (
+              <h3 className="text-lg font-semibold text-slate-800">
+                Treatment Records ({treatments.length})
+              </h3>
+            )}
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
+            <table className={embedded ? "w-full text-xs" : "w-full text-sm border-collapse"}>
               <thead>
-                <tr className="bg-slate-100">
-                  <th className="border border-slate-300 px-4 py-3 text-left font-semibold text-slate-700">
+                <tr className={embedded ? "bg-gradient-to-r from-gray-50 to-indigo-50/30 border-b border-gray-200" : "bg-slate-100"}>
+                  <th className={embedded ? "px-3 py-2 text-left font-bold text-gray-600 uppercase tracking-wider text-[11px] whitespace-nowrap" : "border border-slate-300 px-4 py-3 text-left font-semibold text-slate-700"}>
                     Sr No.
                   </th>
-                  <th className="border border-slate-300 px-4 py-3 text-left font-semibold text-slate-700">
+                  <th className={embedded ? "px-3 py-2 text-left font-bold text-gray-600 uppercase tracking-wider text-[11px] whitespace-nowrap" : "border border-slate-300 px-4 py-3 text-left font-semibold text-slate-700"}>
                     Medicine
                   </th>
                   {uniqueDates.map((date, idx) => (
-                    <th key={idx} className="border border-slate-300 px-4 py-3 text-left font-semibold text-slate-700">
+                    <th key={idx} className={embedded ? "px-3 py-2 text-left font-bold text-gray-600 uppercase tracking-wider text-[11px] whitespace-nowrap" : "border border-slate-300 px-4 py-3 text-left font-semibold text-slate-700"}>
                       {date}
                     </th>
                   ))}
-                  <th className="border border-slate-300 px-4 py-3 text-left font-semibold text-slate-700">
+                  <th className={embedded ? "px-3 py-2 text-center font-bold text-gray-600 uppercase tracking-wider text-[11px] whitespace-nowrap min-w-[120px]" : "border border-slate-300 px-4 py-3 text-left font-semibold text-slate-700"}>
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className={embedded ? "divide-y divide-gray-100" : "divide-y divide-slate-200"}>
                 {Object.values(groupedTreatments).map((medicine, medIndex) => (
-                  <tr key={medIndex} className="hover:bg-slate-50 transition-colors">
-                    <td className="border border-slate-300 px-4 py-3 text-slate-800 font-medium">
+                  <tr key={medIndex} className={embedded ? "hover:bg-indigo-50/20 transition-colors" : "hover:bg-slate-50 transition-colors"}>
+                    <td className={embedded ? "px-3 py-1.5 text-gray-800 font-medium whitespace-nowrap" : "border border-slate-300 px-4 py-3 text-slate-800 font-medium"}>
                       {medIndex + 1}
                     </td>
-                    <td className="border border-slate-300 px-4 py-3 text-slate-700 font-medium">
+                    <td className={embedded ? "px-3 py-1.5 text-xs font-semibold text-gray-800 whitespace-nowrap" : "border border-slate-300 px-4 py-3 text-slate-700 font-medium"}>
                       {medicine.medicine_name}
                     </td>
                     {uniqueDates.map((date, dateIdx) => (
-                      <td key={dateIdx} className="border border-slate-300 px-4 py-3 text-slate-600">
-                        {medicine.dosages[date] || '-'}
+                      <td key={dateIdx} className={embedded ? "px-3 py-1.5 text-xs text-gray-700 whitespace-nowrap" : "border border-slate-300 px-4 py-3 text-slate-600"}>
+                        {medicine.dosages[date] || (embedded ? <span className="text-gray-300">-</span> : '-')}
                       </td>
                     ))}
-                    <td className="border border-slate-300 px-4 py-3">
-                      <div className="flex gap-2">
+                    <td className={embedded ? "px-3 py-1.5 whitespace-nowrap" : "border border-slate-300 px-4 py-3"}>
+                      <div className={embedded ? "flex gap-1.5 justify-center whitespace-nowrap" : "flex gap-2"}>
                         <button
                           onClick={() => {
-                            // Find the first treatment with this medicine name to edit
                             const treatmentIndex = treatments.findIndex(
                               t => (t.medicine_name || getMedicineNameById(t.medicine_data)) === medicine.medicine_name
                             );
@@ -764,25 +804,33 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
                               startEditing(treatmentIndex);
                             }
                           }}
-                          className="px-2 py-1 text-xs font-medium bg-amber-500 hover:bg-amber-600 text-white rounded-md transition-colors"
+                          className={
+                            embedded
+                              ? "inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/80 rounded transition shadow-2xs"
+                              : "px-2 py-1 text-xs font-medium bg-amber-500 hover:bg-amber-600 text-white rounded-md transition-colors"
+                          }
                         >
+                          {embedded && <Pencil size={11} />}
                           Edit
                         </button>
                         <button
                           onClick={() => {
-                            // Find all treatments with this medicine name to delete
                             const treatmentIndices = treatments
                               .map((t, idx) => ({ ...t, idx }))
                               .filter(t => (t.medicine_name || getMedicineNameById(t.medicine_data)) === medicine.medicine_name)
                               .map(t => t.idx);
                             
-                            // Delete the first one (or implement batch delete)
                             if (treatmentIndices.length > 0) {
                               handleDeleteEntry(treatmentIndices[0]);
                             }
                           }}
-                          className="px-2 py-1 text-xs font-medium bg-red-500 hover:bg-red-600 text-white rounded-md transition-colors"
+                          className={
+                            embedded
+                              ? "inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/80 rounded transition shadow-2xs"
+                              : "px-2 py-1 text-xs font-medium bg-red-500 hover:bg-red-600 text-white rounded-md transition-colors"
+                          }
                         >
+                          {embedded && <Trash2 size={11} />}
                           Delete
                         </button>
                       </div>
@@ -795,12 +843,12 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
         </div>
       )}
 
-      {/* Edit Modal for better UX */}
+      {/* Edit Modal */}
       {editingIndex !== null && (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-5">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-5">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="font-semibold text-lg">Edit Treatment</h3>
+              <h3 className={embedded ? "font-bold text-sm text-gray-800 uppercase tracking-wide" : "font-semibold text-lg"}>Edit Treatment</h3>
               <button onClick={cancelEditing} className="text-gray-500 hover:text-gray-700">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -810,18 +858,18 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
             
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-gray-700 mb-1 block">Date</label>
+                <label className={embedded ? "text-[11px] font-semibold text-gray-600 mb-1 block" : "text-xs font-medium text-gray-700 mb-1 block"}>Date</label>
                 <input
                   type="date"
                   name="date_time"
                   value={treatments[editingIndex]?.date_time || ''}
                   onChange={(e) => handleEditChange(e, editingIndex)}
-                  className="w-full px-3 py-1 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className={embedded ? "w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" : "w-full px-3 py-1 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"}
                 />
               </div>
               
-              <div ref={el => editSearchRefs.current[editingIndex] = el}>
-                <label className="text-xs font-medium text-gray-700 mb-1 block">Medicine</label>
+              <div className="relative" ref={el => editSearchRefs.current[editingIndex] = el}>
+                <label className={embedded ? "text-[11px] font-semibold text-gray-600 mb-1 block" : "text-xs font-medium text-gray-700 mb-1 block"}>Medicine</label>
                 <input
                   type="text"
                   name="medicine_name"
@@ -829,22 +877,22 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
                   onChange={(e) => handleEditChange(e, editingIndex)}
                   onFocus={() => setShowEditSuggestions(prev => ({...prev, [editingIndex]: true}))}
                   placeholder="Type medicine name..."
-                  className="w-full px-3 py-1 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className={embedded ? "w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" : "w-full px-3 py-1 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"}
                   autoComplete="off"
                 />
                 
                 {showEditSuggestions[editingIndex] && 
                   (editFilteredMedicines[editingIndex]?.length > 0 || isCreatingEditMedicine[editingIndex]) && (
-                    <div className="absolute z-10 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-slate-300 rounded-lg shadow-2xl max-h-60 overflow-y-auto">
+                    <div className="absolute z-20 w-full left-0 mt-1 bg-white border border-slate-300 rounded-lg shadow-2xl max-h-60 overflow-y-auto">
                       {editFilteredMedicines[editingIndex]?.map((med) => (
                         <div
                           key={med.id}
-                          className="px-3 py-1 hover:bg-blue-50 cursor-pointer border-b border-slate-100"
+                          className="px-3 py-1.5 hover:bg-indigo-50 cursor-pointer border-b border-slate-100"
                           onClick={() => handleEditMedicineSelect(editingIndex, med)}
                         >
-                          <div className="font-medium text-slate-800 text-sm">{med.medicine_name}</div>
+                          <div className={embedded ? "font-medium text-slate-800 text-xs" : "font-medium text-slate-800 text-sm"}>{med.medicine_name}</div>
                           {med.dosage && (
-                            <span className="text-xs text-blue-600">{med.dosage}</span>
+                            <span className="text-[11px] text-blue-600">{med.dosage}</span>
                           )}
                         </div>
                       ))}
@@ -853,12 +901,12 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
               </div>
               
               <div>
-                <label className="text-xs font-medium text-gray-700 mb-1 block">Dosage</label>
+                <label className={embedded ? "text-[11px] font-semibold text-gray-600 mb-1 block" : "text-xs font-medium text-gray-700 mb-1 block"}>Dosage</label>
                 <select
                   name="dosage"
                   value={treatments[editingIndex]?.dosage || ''}
                   onChange={(e) => handleEditChange(e, editingIndex)}
-                  className="w-full px-3 py-1 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className={embedded ? "w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" : "w-full px-3 py-1 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"}
                 >
                   <option value="">Select Dosage</option>
                   {dosageOptions.map((dosage) => (
@@ -871,14 +919,14 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
             <div className="flex justify-end gap-2 mt-5">
               <button
                 onClick={cancelEditing}
-                className="px-4 py-1 border border-slate-300 rounded-lg text-sm hover:bg-slate-50"
+                className={embedded ? "px-3 py-1 border border-gray-300 rounded-lg text-xs hover:bg-gray-50" : "px-4 py-1 border border-slate-300 rounded-lg text-sm hover:bg-slate-50"}
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleUpdateEntry(editingIndex)}
                 disabled={loading}
-                className="px-4 py-1 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+                className={embedded ? "px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50" : "px-4 py-1 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"}
               >
                 {loading ? 'Saving...' : 'Save Changes'}
               </button>
@@ -886,6 +934,7 @@ const TreatmentChartTable = ({ embedded = false } = {}) => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

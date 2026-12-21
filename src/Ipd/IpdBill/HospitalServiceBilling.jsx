@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import { 
   updateIpd,
   getIpdById,
@@ -10,10 +11,15 @@ import IpdPatientInfo from '../IpdCommonInfo';
 import ServiceList from './ServiceList';
 import AddServiceModal from './AddServiceModal';
 import BillingSummary from './BillingSummary';
-import PDFGenerator from './BillPdfGenerate';
-import { calculateTotals } from './serviceUtils';
+import PDFGenerator, { printBillDocument } from './BillPdfGenerate';
+import { calculateTotals, calculateServiceTotal, formatCurrency } from './serviceUtils';
 
-const HospitalServiceBilling = ({ embedded = false } = {}) => {
+const HospitalServiceBilling = ({
+  embedded = false,
+  showAddForm = false,
+  onToggleAddForm,
+  printTrigger = 0,
+} = {}) => {
   const { id } = useParams();
   const navigate = useNavigate();
   
@@ -25,6 +31,13 @@ const HospitalServiceBilling = ({ embedded = false } = {}) => {
   const [showAddServiceModal, setShowAddServiceModal] = useState(false);
   const [editServiceIndex, setEditServiceIndex] = useState(null);
   const [editServiceData, setEditServiceData] = useState(null);
+  const [inlineServiceForm, setInlineServiceForm] = useState({
+    hospital_service_data: '',
+    service_name: '',
+    fees: '',
+    quantity: '1'
+  });
+  const [showInlineServiceDropdown, setShowInlineServiceDropdown] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -32,6 +45,16 @@ const HospitalServiceBilling = ({ embedded = false } = {}) => {
       fetchHospitalServices();
     }
   }, [id]);
+
+  useEffect(() => {
+    if (embedded && printTrigger > 0) {
+      printBillDocument({
+        billingData,
+        patientInfo: patientData,
+        services: billingData?.services || [],
+      });
+    }
+  }, [printTrigger]);
 
   useEffect(()=>{
     console.log("Billing Data Updated:", billingData);
@@ -227,6 +250,16 @@ const handleAddService = async (serviceData) => {
     setShowAddServiceModal(false);
     setEditServiceIndex(null);
     setEditServiceData(null);
+    if (embedded) {
+      setInlineServiceForm({
+        hospital_service_data: '',
+        service_name: '',
+        fees: '',
+        quantity: '1'
+      });
+      setShowInlineServiceDropdown(false);
+      if (onToggleAddForm) onToggleAddForm(false);
+    }
 
     alert(editServiceIndex !== null ? 'Service updated successfully!' : 'Service added successfully!');
 
@@ -288,65 +321,245 @@ const handleAddService = async (serviceData) => {
     }
   };
 
+  const filteredInlineServices = inlineServiceForm.service_name
+    ? (() => {
+        const matched = hospitalServicesList.filter((s) =>
+          s.name?.toLowerCase().includes(inlineServiceForm.service_name.toLowerCase())
+        );
+        const seen = new Set();
+        return matched.filter((s) => {
+          const key = s.name.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      })()
+    : [];
+
+  const handleInlineServiceSubmit = () => {
+    if (!inlineServiceForm.service_name) {
+      alert('Service name is required');
+      return;
+    }
+    if (!inlineServiceForm.fees || parseFloat(inlineServiceForm.fees) <= 0) {
+      alert('Valid fees amount is required');
+      return;
+    }
+    if (!inlineServiceForm.quantity || parseFloat(inlineServiceForm.quantity) <= 0) {
+      alert('Valid quantity is required');
+      return;
+    }
+    const total = calculateServiceTotal(inlineServiceForm.fees, inlineServiceForm.quantity);
+    const serviceData = {
+      fees: parseFloat(inlineServiceForm.fees),
+      quantity: inlineServiceForm.quantity.toString(),
+      total,
+    };
+    if (inlineServiceForm.hospital_service_data) {
+      serviceData.hospital_service_data = {
+        id: inlineServiceForm.hospital_service_data,
+        name: inlineServiceForm.service_name,
+      };
+    } else {
+      serviceData.service_name = inlineServiceForm.service_name;
+    }
+    handleAddService(serviceData);
+  };
+
   if (fetchLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-slate-500">
-        <div className="w-10 h-10 border-4 border-slate-200 border-t-blue-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-lg">Loading billing data...</p>
+      <div className={embedded ? "flex flex-col items-center justify-center py-10 text-slate-500" : "flex flex-col items-center justify-center min-h-[400px] text-slate-500"}>
+        <div className={embedded ? "w-7 h-7 border-3 border-slate-200 border-t-indigo-600 rounded-full animate-spin mb-2" : "w-10 h-10 border-4 border-slate-200 border-t-blue-500 rounded-full animate-spin mb-4"}></div>
+        <p className={embedded ? "text-xs" : "text-lg"}>Loading billing data...</p>
       </div>
     );
   }
 
   return (
-    <div className={embedded ? "max-w-7xl mx-auto p-4 bg-slate-50" : "max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen"}>
-      {/* Header with PDF Generator */}
-      <div className="mb-8 text-center flex justify-between items-center">
-        <h2 className="text-3xl font-bold text-slate-800">Hospital Service Billing</h2>
-        <div className="flex gap-3">
-          {billingData && (
-            <PDFGenerator
-              billingData={billingData}
-              patientInfo={patientData}
-              ipdId={id}
-              services={billingData?.services || []}
-            />
-          )}
-          {!embedded && (
-            <button 
-              className="border rounded-3xl px-4 py-1 hover:bg-slate-100 transition"
-              onClick={() => navigate(-1)}
+    <div className={embedded ? "bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-4" : "max-w-7xl mx-auto p-5 bg-slate-50 min-h-screen"}>
+      <div className={embedded ? "max-w-7xl mx-auto space-y-3" : ""}>
+      {/* Standalone Header with PDF Generator */}
+      {!embedded && (
+        <>
+          <div className="mb-8 text-center flex justify-between items-center">
+            <h2 className="text-3xl font-bold text-slate-800">Hospital Service Billing</h2>
+            <div className="flex gap-3">
+              {billingData && (
+                <PDFGenerator
+                  billingData={billingData}
+                  patientInfo={patientData}
+                  ipdId={id}
+                  services={billingData?.services || []}
+                />
+              )}
+              <button 
+                className="border rounded-3xl px-4 py-1 hover:bg-slate-100 transition"
+                onClick={() => navigate(-1)}
+              >
+                Back
+              </button>
+            </div>
+          </div>
+          
+          <IpdPatientInfo ipdId={id} />
+        </>
+      )}
+
+      {/* Embedded Inline Add Service Form (toggleable from header) */}
+      {embedded && showAddForm && (
+        <div className="bg-white rounded-xl p-3.5 shadow-xs border border-gray-200/80">
+          <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-gray-100">
+            <h3 className="text-xs font-bold text-gray-800 flex items-center gap-1.5 uppercase tracking-wide">
+              <Plus size={14} className="text-indigo-600" /> Add New Service
+            </h3>
+            {inlineServiceForm.fees && inlineServiceForm.quantity && (
+              <span className="text-[11px] font-semibold text-gray-500">
+                Total:{" "}
+                <strong className="text-indigo-700">
+                  {formatCurrency(
+                    calculateServiceTotal(inlineServiceForm.fees, inlineServiceForm.quantity)
+                  )}
+                </strong>
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+            <div className="flex flex-col gap-0.5 sm:col-span-2 relative">
+              <label className="text-[11px] font-semibold text-gray-600">
+                Service Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={inlineServiceForm.service_name}
+                onChange={(e) => {
+                  setInlineServiceForm((p) => ({
+                    ...p,
+                    service_name: e.target.value,
+                    hospital_service_data: '',
+                  }));
+                  setShowInlineServiceDropdown(true);
+                }}
+                onFocus={() => setShowInlineServiceDropdown(true)}
+                onBlur={() => setTimeout(() => setShowInlineServiceDropdown(false), 180)}
+                placeholder="Type service name or select..."
+                autoComplete="off"
+                className="w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs"
+              />
+              {showInlineServiceDropdown && filteredInlineServices.length > 0 && (
+                <div className="absolute z-30 top-full left-0 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-44 overflow-y-auto">
+                  {filteredInlineServices.map((service) => (
+                    <div
+                      key={service.id}
+                      onMouseDown={() => {
+                        setInlineServiceForm((p) => ({
+                          ...p,
+                          hospital_service_data: service.id,
+                          service_name: service.name,
+                        }));
+                        setShowInlineServiceDropdown(false);
+                      }}
+                      className="px-3 py-1.5 text-xs hover:bg-indigo-50 cursor-pointer border-b border-gray-100 last:border-b-0 font-medium text-gray-800"
+                    >
+                      {service.name}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <label className="text-[11px] font-semibold text-gray-600">
+                Fees (₹) <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={inlineServiceForm.fees}
+                onChange={(e) => setInlineServiceForm((p) => ({ ...p, fees: e.target.value }))}
+                placeholder="Enter fees"
+                className="w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs"
+              />
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <label className="text-[11px] font-semibold text-gray-600">
+                Quantity <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={inlineServiceForm.quantity}
+                onChange={(e) => setInlineServiceForm((p) => ({ ...p, quantity: e.target.value }))}
+                placeholder="Qty"
+                className="w-full px-2 py-1 text-xs h-7 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition shadow-2xs"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={loading || !inlineServiceForm.service_name || !inlineServiceForm.fees || parseFloat(inlineServiceForm.fees) <= 0}
+              onClick={handleInlineServiceSubmit}
+              className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all duration-200 inline-flex items-center gap-1.5 ${
+                loading || !inlineServiceForm.service_name || !inlineServiceForm.fees || parseFloat(inlineServiceForm.fees) <= 0
+                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                  : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white cursor-pointer shadow-sm hover:shadow'
+              }`}
             >
-              Back
+              <Plus size={14} />
+              {loading ? 'Adding...' : 'Add Service'}
             </button>
-          )}
+            {onToggleAddForm && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => onToggleAddForm(false)}
+                className="px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
         </div>
-      </div>
-      
-      {!embedded && <IpdPatientInfo ipdId={id} />}
+      )}
 
       {/* Service Management */}
-      <div className="bg-white rounded-xl p-6 mb-6 shadow-sm border border-slate-200">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-semibold text-slate-800">Service Management</h3>
-          <button
-            onClick={() => {
-              setEditServiceIndex(null);
-              setEditServiceData(null);
-              setShowAddServiceModal(true);
-            }}
-            className="px-4 py-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors text-sm font-medium"
-          >
-            + Add Service
-          </button>
+      {!embedded ? (
+        <div className="bg-white rounded-xl p-6 mb-6 shadow-sm border border-slate-200">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-xl font-semibold text-slate-800">Service Management</h3>
+            <button
+              onClick={() => {
+                setEditServiceIndex(null);
+                setEditServiceData(null);
+                setShowAddServiceModal(true);
+              }}
+              className="px-4 py-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors text-sm font-medium"
+            >
+              + Add Service
+            </button>
+          </div>
+          
+          <ServiceList
+            services={billingData?.services || []}
+            onEditService={handleEditService}
+            onDeleteService={handleDeleteService}
+            loading={loading}
+          />
         </div>
-        
+      ) : (
         <ServiceList
           services={billingData?.services || []}
           onEditService={handleEditService}
           onDeleteService={handleDeleteService}
           loading={loading}
+          embedded
         />
-      </div>
+      )}
             
       {/* Billing Summary */}
       {billingData && (
@@ -354,24 +567,28 @@ const handleAddService = async (serviceData) => {
           billingData={billingData}
           onUpdate={updateBillingData}
           loading={loading}
+          embedded={embedded}
         />
       )}
 
-      {/* Add/Edit Service Modal */}
-      <AddServiceModal
-        isOpen={showAddServiceModal}
-        onClose={() => {
-          setShowAddServiceModal(false);
-          setEditServiceIndex(null);
-          setEditServiceData(null);
-        }}
-        onSubmit={handleAddService}
-        loading={loading}
-        hospitalServices={hospitalServicesList}
-        editMode={editServiceIndex !== null}
-        editData={editServiceData}
-        onCreateNewService={createNewService}
-      />
+      {/* Add/Edit Service Modal (standalone only) */}
+      {!embedded && (
+        <AddServiceModal
+          isOpen={showAddServiceModal}
+          onClose={() => {
+            setShowAddServiceModal(false);
+            setEditServiceIndex(null);
+            setEditServiceData(null);
+          }}
+          onSubmit={handleAddService}
+          loading={loading}
+          hospitalServices={hospitalServicesList}
+          editMode={editServiceIndex !== null}
+          editData={editServiceData}
+          onCreateNewService={createNewService}
+        />
+      )}
+      </div>
     </div>
   );
 };

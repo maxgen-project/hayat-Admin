@@ -18,9 +18,10 @@ import {
 } from '../services/ipd.services';
 import IpdPatientInfo from './IpdCommonInfo';
 
-const BPSugarChartTable = ({ embedded = false } = {}) => {
+const BPSugarChartTable = ({ embedded = false, showAddForm } = {}) => {
   const { id } = useParams();
   let navigate = useNavigate()
+  const isAddFormVisible = showAddForm !== undefined ? showAddForm : true;
   const [records, setRecords] = useState([]);
   const [originalRecords, setOriginalRecords] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -353,29 +354,30 @@ const BPSugarChartTable = ({ embedded = false } = {}) => {
     <div className={embedded ? "bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-4" : "min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-5"}>
       <div className="max-w-7xl mx-auto space-y-3">
         {/* Header */}
-        <div className="flex justify-between items-center bg-white px-4 py-2.5 rounded-xl border border-gray-200/80 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-gradient-to-br from-rose-500 to-indigo-600 text-white rounded-lg shadow-xs">
-              <HeartPulse size={18} />
+        {!embedded && (
+          <div className="flex justify-between items-center bg-white px-4 py-2.5 rounded-xl border border-gray-200/80 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-gradient-to-br from-rose-500 to-indigo-600 text-white rounded-lg shadow-xs">
+                <HeartPulse size={18} />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-gray-800 leading-tight">Blood Pressure and Sugar Chart</h2>
+                <p className="text-[11px] text-gray-500">Record and monitor patient vital signs (BP, Pulse, SPO2, Sugar)</p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-gray-800 leading-tight">Blood Pressure and Sugar Chart</h2>
-              <p className="text-[11px] text-gray-500">Record and monitor patient vital signs (BP, Pulse, SPO2, Sugar)</p>
-            </div>
-          </div>
-          {!embedded && (
             <button
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 hover:text-indigo-600 border border-gray-200 rounded-lg transition shadow-2xs"
               onClick={() => navigate(-1)}
             >
               <ArrowLeft size={13} /> Back
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {!embedded && <IpdPatientInfo ipdId={id} />}
         
         {/* Add New Entry Form */}
+        {isAddFormVisible && (
         <div className="bg-white rounded-xl p-3.5 shadow-xs border border-gray-200/80">
           <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-gray-100">
             <h3 className="text-xs font-bold text-gray-800 flex items-center gap-1.5 uppercase tracking-wide">
@@ -469,13 +471,18 @@ const BPSugarChartTable = ({ embedded = false } = {}) => {
             </button>
           </div>
         </div>
+        )}
 
         {/* Records Table */}
         {records.length === 0 ? (
           <div className="bg-white rounded-xl p-8 text-center border-2 border-dashed border-gray-200">
             <div className="text-4xl mb-2 opacity-40">📊</div>
             <h3 className="text-sm font-bold text-gray-700 mb-1">No BP/Sugar Records</h3>
-            <p className="text-xs text-gray-500">Add your first vital signs record using the form above</p>
+            <p className="text-xs text-gray-500">
+              {embedded && !isAddFormVisible
+                ? 'Click "+ Add Vital Record" in the header to add a record'
+                : 'Add your first vital signs record using the form above'}
+            </p>
           </div>
         ) : (
           <div className="bg-white rounded-xl overflow-hidden shadow-xs border border-gray-200/80">

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { medicine, createMedicine } from "../../services/ipd.services";
 import { Plus, Trash2 } from "lucide-react";
 
-const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment }) => {
+const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment, embedded = false }) => {
   const [medicineList, setMedicineList] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -139,15 +139,15 @@ const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment }) =>
   };
 
   return (
-  <div className="bg-gray-50 p-6 rounded-lg">
-    <div className="flex items-start gap-4 mb-3">
-      <h3 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Rx</h3>
+  <div className={embedded ? "bg-slate-50/70 p-2.5 rounded-lg border border-gray-200/80" : "bg-gray-50 p-6 rounded-lg"}>
+    <div className={embedded ? "space-y-2" : "flex items-start gap-4 mb-3"}>
+      <h3 className={embedded ? "text-xs font-bold text-gray-800 uppercase tracking-wide" : "text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]"}>Rx</h3>
       <div className="flex-1">
-        {/* Add Treatment Card - Matches Daily Chief layout */}
-        <div className="bg-white border border-gray-200 rounded-lg p-4 mb-6 shadow-sm">
+        {/* Add Treatment Card */}
+        <div className={embedded ? "bg-white border border-gray-200/80 rounded-lg p-2.5 mb-2 shadow-2xs" : "bg-white border border-gray-200 rounded-lg p-4 mb-6 shadow-sm"}>
           <div className="flex items-start gap-4">
             <div className="flex-1">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className={embedded ? "grid grid-cols-1 md:grid-cols-3 gap-2" : "grid grid-cols-1 md:grid-cols-3 gap-3"}>
         {/* Medicine Search Input */}
         <div className="relative">
           <input
@@ -162,17 +162,17 @@ const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment }) =>
               handleMedicineSearch(newTreatment.medicine_name)
             }
             onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-            className="border border-gray-300 rounded-lg px-3 py-1 w-full text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className={embedded ? "border border-gray-300 rounded-lg px-2 py-1 w-full text-xs h-7 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs" : "border border-gray-300 rounded-lg px-3 py-1 w-full text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"}
           />
           
           {showDropdown && searchResults.length > 0 && (
-            <div className="absolute z-20 w-full min-w-[600px] md:min-w-[750px] max-w-[95vw] left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-2xl max-h-60 overflow-auto">
+            <div className="absolute z-20 w-full min-w-[320px] md:min-w-[500px] max-w-[95vw] left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-2xl max-h-60 overflow-auto">
               {searchResults.map((m, index) => (
                 <div
                   key={m.id}
                   onMouseDown={() => selectMedicine(m)}
                   onMouseEnter={() => setMedicineHighlightIndex(index)}
-                  className={`px-4 py-1 cursor-pointer border-b border-gray-200 last:border-b-0 text-sm ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                  className={`px-3 py-1.5 cursor-pointer border-b border-gray-200 last:border-b-0 ${embedded ? 'text-xs' : 'text-sm'} ${medicineHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                 >
                   {m.medicine_name || m.name}
                 </div>
@@ -194,7 +194,7 @@ const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment }) =>
               addButtonRef.current?.click();
             }
           }}
-          className="border border-gray-300 rounded-lg px-3 py-1 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+          className={embedded ? "border border-gray-300 rounded-lg px-2 py-1 text-xs h-7 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white shadow-2xs" : "border border-gray-300 rounded-lg px-3 py-1 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"}
         >
           <option value="">Select Dosage</option>
           {dosageOptions.map((d) => (
@@ -208,9 +208,9 @@ const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment }) =>
                 <button
                   ref={addButtonRef}
                   onClick={handleAddTreatment}
-                  className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-1 text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+                  className={embedded ? "bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 h-7 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors" : "bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-1 text-sm font-medium flex items-center justify-center gap-2 transition-colors"}
                 >
-                  <Plus size={16} />
+                  <Plus size={embedded ? 14 : 16} />
                   Add Treatment
                 </button>
               </div>
@@ -218,8 +218,8 @@ const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment }) =>
           </div>
         </div>
 
-        {/* List of Added Treatments - Shown as cards below */}
-        <div className="space-y-3">
+        {/* List of Added Treatments */}
+        <div className={embedded ? "space-y-1.5" : "space-y-3"}>
           {dailyGivenTreatment.map((treatmentGroup, index) => {
             const treatment = treatmentGroup?.given_treatment?.[0] || {};
             const medicineName = treatment.medicine_name || treatmentGroup.medicine_name || "Medicine";
@@ -229,14 +229,14 @@ const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment }) =>
             return (
               <div
                 key={index}
-                className="bg-white border border-gray-200 rounded-lg p-4 flex justify-between items-center hover:bg-gray-50 transition-colors shadow-sm"
+                className={embedded ? "bg-white border border-gray-200 rounded-lg px-3 py-1.5 flex justify-between items-center hover:bg-gray-50 transition-colors shadow-2xs" : "bg-white border border-gray-200 rounded-lg p-4 flex justify-between items-center hover:bg-gray-50 transition-colors shadow-sm"}
               >
-                <div className="flex items-center gap-3">
-                  <div className="font-medium text-gray-800">
+                <div className="flex items-center gap-2">
+                  <div className={embedded ? "font-semibold text-xs text-gray-800" : "font-medium text-gray-800"}>
                     {medicineName}
                   </div>
                   {treatment.dosage && (
-                    <span className="px-3 py-1 text-xs font-semibold bg-blue-100 text-blue-700 rounded-full">
+                    <span className={embedded ? "px-2 py-0.5 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100 rounded-full" : "px-3 py-1 text-xs font-semibold bg-blue-100 text-blue-700 rounded-full"}>
                       {treatment.dosage}
                     </span>
                   )}
@@ -244,10 +244,10 @@ const DailyGivenTreatment = ({ dailyGivenTreatment, setDailyGivenTreatment }) =>
 
                 <button
                   onClick={() => handleRemoveTreatment(index)}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded-lg transition-colors"
+                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded-lg transition-colors"
                   title="Remove treatment"
                 >
-                  <Trash2 size={18} />
+                  <Trash2 size={embedded ? 14 : 18} />
                 </button>
               </div>
             );

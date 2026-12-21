@@ -20,9 +20,10 @@ import IpdPatientInfo from './IpdCommonInfo';
 import AccessRestrictedModal from '../components/AccessRestrictedModal';
 import { formatDate } from '../utils/dateUtils';
 
-const InvestigationChartTable = ({ embedded = false } = {}) => {
+const InvestigationChartTable = ({ embedded = false, showAddForm } = {}) => {
   const { id } = useParams();
   let navigate = useNavigate()
+  const isAddFormVisible = showAddForm !== undefined ? showAddForm : true;
   const [investigations, setInvestigations] = useState([]);
   const [originalInvestigations, setOriginalInvestigations] = useState([]); // Store original data
   const [loading, setLoading] = useState(false);
@@ -367,29 +368,30 @@ const InvestigationChartTable = ({ embedded = false } = {}) => {
     <div className={embedded ? "bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-4" : "min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-5"}>
       <div className="max-w-7xl mx-auto space-y-3">
         {/* Header */}
-        <div className="flex justify-between items-center bg-white px-4 py-2.5 rounded-xl border border-gray-200/80 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-lg shadow-xs">
-              <FlaskConical size={18} />
+        {!embedded && (
+          <div className="flex justify-between items-center bg-white px-4 py-2.5 rounded-xl border border-gray-200/80 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-lg shadow-xs">
+                <FlaskConical size={18} />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-gray-800 leading-tight">Investigation Chart</h2>
+                <p className="text-[11px] text-gray-500">Record and monitor patient investigation results</p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-gray-800 leading-tight">Investigation Chart</h2>
-              <p className="text-[11px] text-gray-500">Record and monitor patient investigation results</p>
-            </div>
-          </div>
-          {!embedded && (
             <button
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 hover:text-indigo-600 border border-gray-200 rounded-lg transition shadow-2xs"
               onClick={() => navigate(-1)}
             >
               <ArrowLeft size={13} /> Back
             </button>
-          )}
-        </div>
+          </div>
+        )}
         
         {!embedded && <IpdPatientInfo ipdId={id} />}
 
         {/* Add New Entry Form */}
+        {isAddFormVisible && (
         <div className="bg-white rounded-xl p-3.5 shadow-xs border border-gray-200/80">
           <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-gray-100">
             <h3 className="text-xs font-bold text-gray-800 flex items-center gap-1.5 uppercase tracking-wide">
@@ -582,13 +584,18 @@ const InvestigationChartTable = ({ embedded = false } = {}) => {
             </button>
           </div>
         </div>
+        )}
 
         {/* Investigation Table */}
         {investigations.length === 0 ? (
           <div className="bg-white rounded-xl p-8 text-center border-2 border-dashed border-gray-200">
             <div className="text-4xl mb-2 opacity-40">📋</div>
             <h3 className="text-sm font-bold text-gray-700 mb-1">No Investigation Records</h3>
-            <p className="text-xs text-gray-500">Add your first investigation entry using the form above</p>
+            <p className="text-xs text-gray-500">
+              {embedded && !isAddFormVisible
+                ? 'Click "+ Add Investigation" in the header to add a record'
+                : 'Add your first investigation entry using the form above'}
+            </p>
           </div>
         ) : (
           <div className="bg-white rounded-xl overflow-hidden shadow-xs border border-gray-200/80">

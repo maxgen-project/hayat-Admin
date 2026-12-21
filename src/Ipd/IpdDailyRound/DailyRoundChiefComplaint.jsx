@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { complaint, createComplaint, deleteMasterComplaint } from '../../services/ipd.services';
 import { Plus, Trash2 } from 'lucide-react';
 
-const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints }) => {
+const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints, embedded = false }) => {
   const [complaintList, setComplaintList] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -280,16 +280,16 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
   };
 
   return (
-    <div className="bg-gray-50 p-6 rounded-lg shadow-sm">
-      <div className="flex items-start gap-4 mb-3">
-        <h3 className="text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]">Chief Complaints</h3>
+    <div className={embedded ? "bg-slate-50/70 p-2.5 rounded-lg border border-gray-200/80" : "bg-gray-50 p-6 rounded-lg shadow-sm"}>
+      <div className={embedded ? "space-y-2" : "flex items-start gap-4 mb-3"}>
+        <h3 className={embedded ? "text-xs font-bold text-gray-800 uppercase tracking-wide" : "text-base font-semibold text-gray-800 whitespace-nowrap pt-2 min-w-[140px]"}>Chief Complaints</h3>
         <div className="flex-1">
           {/* Add Complaint Form */}
-          <div className="mb-6 p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
+          <div className={embedded ? "mb-2 p-2.5 bg-white rounded-lg border border-gray-200/80 shadow-2xs" : "mb-6 p-4 bg-white rounded-lg border border-gray-200 shadow-sm"}>
             <div className="flex items-start gap-4">
               <div className="flex-1">
                 {/* 4 fields: Complaint | Duration | Status | Button */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div className={embedded ? "grid grid-cols-1 md:grid-cols-4 gap-2" : "grid grid-cols-1 md:grid-cols-4 gap-3"}>
                   {/* Complaint Input */}
                   <div className="relative">
                     <input
@@ -303,7 +303,7 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
                         newComplaint.complaint_name && handleSearchInput(newComplaint.complaint_name)
                       }
                       onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                      className="border border-gray-300 rounded-lg px-3 py-1 w-full text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                      className={embedded ? "border border-gray-300 rounded-lg px-2 py-1 w-full text-xs h-7 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-2xs" : "border border-gray-300 rounded-lg px-3 py-1 w-full text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"}
                     />
 
                     {showDropdown && searchResults.length > 0 && (
@@ -315,7 +315,7 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
                             onMouseEnter={() => setComplaintHighlightIndex(index)}
                             className={`px-3 py-1.5 cursor-pointer border-b border-gray-200 last:border-b-0 flex items-center justify-between group ${complaintHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                           >
-                            <div className="font-medium text-sm truncate flex-1">{c.name}</div>
+                            <div className={embedded ? "font-medium text-xs truncate flex-1" : "font-medium text-sm truncate flex-1"}>{c.name}</div>
                             <button
                               type="button"
                               title="Delete suggestion"
@@ -335,7 +335,7 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
                           onMouseEnter={() => setComplaintHighlightIndex(searchResults.length)}
                           className={`px-4 py-1 cursor-pointer border-t border-gray-200 ${complaintHighlightIndex === searchResults.length ? 'bg-emerald-100' : 'hover:bg-emerald-50 bg-gray-50'}`}
                         >
-                          <div className="font-medium text-sm text-emerald-600">
+                          <div className={embedded ? "font-medium text-xs text-emerald-600" : "font-medium text-sm text-emerald-600"}>
                             Or create new: "{newComplaint.complaint_name}"
                           </div>
                         </div>
@@ -353,7 +353,7 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
                       onKeyDown={handleDurationKeyDown}
                       onFocus={() => newComplaint.durationNumber && handleDurationInput(newComplaint.durationNumber)}
                       onBlur={() => setTimeout(() => setShowDurationDropdown(false), 200)}
-                      className="border border-gray-300 rounded-lg px-3 py-1 w-full text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                      className={embedded ? "border border-gray-300 rounded-lg px-2 py-1 w-full text-xs h-7 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-2xs" : "border border-gray-300 rounded-lg px-3 py-1 w-full text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"}
                     />
                     
                     {/* Duration Suggestions Dropdown */}
@@ -364,9 +364,9 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
                             key={index}
                             onMouseDown={() => selectDuration(suggestion)}
                             onMouseEnter={() => setDurationHighlightIndex(index)}
-                            className={`px-4 py-1 cursor-pointer border-b border-gray-200 last:border-b-0 ${durationHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
+                            className={`px-3 py-1 cursor-pointer border-b border-gray-200 last:border-b-0 ${durationHighlightIndex === index ? 'bg-blue-100' : 'hover:bg-blue-50'}`}
                           >
-                            <div className="font-medium text-sm">{suggestion.display}</div>
+                            <div className={embedded ? "font-medium text-xs" : "font-medium text-sm"}>{suggestion.display}</div>
                           </div>
                         ))}
                       </div>
@@ -387,7 +387,7 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
                           addButtonRef.current?.click();
                         }
                       }}
-                      className="border border-gray-300 rounded-lg px-3 py-1 w-full text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                      className={embedded ? "border border-gray-300 rounded-lg px-2 py-1 w-full text-xs h-7 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition shadow-2xs" : "border border-gray-300 rounded-lg px-3 py-1 w-full text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"}
                     />
                   </div>
 
@@ -395,16 +395,16 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
                   <button
                     ref={addButtonRef}
                     onClick={handleAddComplaint}
-                    className="bg-blue-600 text-white rounded-lg px-4 py-1 hover:bg-blue-700 transition-colors text-sm font-medium flex items-center justify-center gap-2"
+                    className={embedded ? "bg-indigo-600 text-white rounded-lg px-3 h-7 hover:bg-indigo-700 transition-colors text-xs font-semibold flex items-center justify-center gap-1.5" : "bg-blue-600 text-white rounded-lg px-4 py-1 hover:bg-blue-700 transition-colors text-sm font-medium flex items-center justify-center gap-2"}
                   >
-                    <Plus size={16} />
+                    <Plus size={embedded ? 14 : 16} />
                     Add complaint
                   </button>
                 </div>
 
                 {/* Display selected duration */}
                 {newComplaint.duration && (
-                  <div className="mt-2 text-sm text-gray-600">
+                  <div className={embedded ? "mt-1.5 text-[11px] text-gray-600" : "mt-2 text-sm text-gray-600"}>
                     Selected duration: <span className="font-medium">{newComplaint.duration}</span>
                   </div>
                 )}
@@ -413,7 +413,7 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
           </div>
 
           {/* Complaints List */}
-          <div className="space-y-3">
+          <div className={embedded ? "space-y-1.5" : "space-y-3"}>
             {dailyChiefComplaints.map((c, index) => {
               const complaintName =
                 complaintList.find((x) => x.id === c.complaints_data)?.name ||
@@ -421,24 +421,24 @@ const DailyChiefComplaints = ({ dailyChiefComplaints, setDailyChiefComplaints })
                 'Unknown Complaint';
 
               return (
-                <div key={index} className="border border-gray-200 rounded-lg p-4 bg-white shadow-sm">
+                <div key={index} className={embedded ? "border border-gray-200 rounded-lg px-3 py-1.5 bg-white shadow-2xs" : "border border-gray-200 rounded-lg p-4 bg-white shadow-sm"}>
                   <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-4">
-                      <div className="font-medium text-gray-900">{complaintName}</div>
-                      <span className="text-xs bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full">
+                    <div className={embedded ? "flex items-center gap-2 flex-wrap" : "flex items-center gap-4"}>
+                      <div className={embedded ? "font-semibold text-xs text-gray-800" : "font-medium text-gray-900"}>{complaintName}</div>
+                      <span className={embedded ? "text-[11px] bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-full font-medium" : "text-xs bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full"}>
                         Duration: {c.duration}
                       </span>
-                      <span className="text-xs bg-green-100 text-green-800 px-2.5 py-1 rounded-full">
+                      <span className={embedded ? "text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-full font-medium" : "text-xs bg-green-100 text-green-800 px-2.5 py-1 rounded-full"}>
                         Status: {c.status}
                       </span>
                     </div>
 
                     <button
                       onClick={() => handleRemoveComplaint(index)}
-                      className="text-red-500 hover:text-red-700 p-1.5 hover:bg-red-50 rounded-lg transition-colors"
+                      className="text-red-500 hover:text-red-700 p-1 hover:bg-red-50 rounded-lg transition-colors"
                       title="Remove complaint"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={embedded ? 13 : 16} />
                     </button>
                   </div>
                 </div>

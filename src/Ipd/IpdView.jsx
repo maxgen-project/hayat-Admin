@@ -52,13 +52,136 @@ export default function ViewIpd({ embedded = false } = {}) {
 
   /* ---------------- UI States ---------------- */
   if (loading)
-    return <div className="p-6 text-center text-sm">Loading...</div>;
+    return <div className={embedded ? "p-6 text-center text-xs text-gray-500" : "p-6 text-center text-sm"}>Loading...</div>;
 
   if (error)
-    return <div className="p-6 text-center text-red-600 text-sm">{error}</div>;
+    return <div className={embedded ? "p-6 text-center text-red-600 text-xs" : "p-6 text-center text-red-600 text-sm"}>{error}</div>;
 
   if (!ipd)
-    return <div className="p-6 text-center text-sm">IPD Not Found</div>;
+    return <div className={embedded ? "p-6 text-center text-xs text-gray-500" : "p-6 text-center text-sm"}>IPD Not Found</div>;
+
+  if (embedded) {
+    const hasClinicalDetails =
+      ipd.daily_chief_complaints?.length > 0 ||
+      ipd.general_examination?.length > 0 ||
+      ipd.past_historys?.length > 0 ||
+      ipd.daily_given_treatment?.length > 0;
+
+    return (
+      <div className="bg-gradient-to-br from-slate-50 via-purple-50/20 to-indigo-50/30 p-3 md:p-4">
+        <div className="max-w-7xl mx-auto">
+          <div className="bg-white rounded-xl overflow-hidden shadow-xs border border-gray-200/80">
+            {/* Compact Meta Bar */}
+            <div className="px-4 py-2 bg-gradient-to-r from-indigo-50/70 via-purple-50/40 to-white border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-700">
+                <span>
+                  <strong className="text-[11px] uppercase text-gray-500">DOA:</strong>{" "}
+                  <span className="font-semibold text-gray-800">
+                    {formatDate(ipd.date)} {formatDateTime(ipd.datetime_admission)}
+                  </span>
+                </span>
+                <span>
+                  <strong className="text-[11px] uppercase text-gray-500">Doctor:</strong>{" "}
+                  <span className="font-semibold text-indigo-700">
+                    {ipd.doctor_data?.doctor_name
+                      ? ipd.doctor_data.doctor_name.toLowerCase().startsWith("dr")
+                        ? ipd.doctor_data.doctor_name
+                        : `Dr ${ipd.doctor_data.doctor_name}`
+                      : "N/A"}
+                  </span>
+                </span>
+                <span>
+                  <strong className="text-[11px] uppercase text-gray-500">Mobile:</strong>{" "}
+                  <span className="font-semibold text-gray-800">{ipd.mobile || "-"}</span>
+                </span>
+                {(ipd.admitted_by || ipd.referred_by) && (
+                  <span>
+                    <strong className="text-[11px] uppercase text-gray-500">Referred By:</strong>{" "}
+                    <span className="font-semibold text-gray-800">
+                      {ipd.admitted_by || ipd.referred_by}
+                    </span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {!hasClinicalDetails ? (
+              <div className="p-6 text-center text-xs text-gray-500">
+                No chief complaints, vitals, past history, or treatment recorded yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100 px-4">
+                {ipd.daily_chief_complaints?.length > 0 && (
+                  <CompactHorizontalRow label="Chief Complaints">
+                    <div className="flex flex-col items-start gap-1 w-full">
+                      {ipd.daily_chief_complaints.map((c, i) => (
+                        <CompactDataPill
+                          key={i}
+                          value={`${c.complaints_data?.name}${c.duration ? ` - ${c.duration}` : ""}`}
+                        />
+                      ))}
+                    </div>
+                  </CompactHorizontalRow>
+                )}
+
+                {ipd.general_examination?.length > 0 && (
+                  <CompactHorizontalRow label="Vitals">
+                    {ipd.general_examination.map((c, i) => (
+                      <div key={i} className="flex flex-wrap gap-1.5">
+                        {c.BP && <CompactDataPill label="BP" value={c.BP} />}
+                        {c.RR && <CompactDataPill label="RR" value={c.RR} />}
+                        {c.SPO2 && <CompactDataPill label="SpO2" value={c.SPO2} />}
+                        {c.pulse && <CompactDataPill label="PR" value={c.pulse} />}
+                        {c.sugar && <CompactDataPill label="Sugar" value={c.sugar} />}
+                        {c.temperature && <CompactDataPill label="Temp" value={c.temperature} />}
+                      </div>
+                    ))}
+                  </CompactHorizontalRow>
+                )}
+
+                {ipd.past_historys?.length > 0 && (
+                  <CompactHorizontalRow label="Past History">
+                    {ipd.past_historys.map((h, i) => (
+                      <CompactDataPill
+                        key={i}
+                        value={`${h.past_history_data?.name}${h.duration ? ` (${h.duration})` : ""}`}
+                      />
+                    ))}
+                  </CompactHorizontalRow>
+                )}
+
+                {ipd.daily_given_treatment?.length > 0 && (
+                  <CompactHorizontalRow label="Treatment">
+                    <div className="flex flex-col gap-1.5 w-full">
+                      {ipd.daily_given_treatment.map((d, i) => (
+                        <div
+                          key={i}
+                          className="flex flex-col gap-1 p-2 bg-slate-50/80 rounded-lg border border-gray-200/80"
+                        >
+                          <span className="text-[11px] font-bold text-gray-500">
+                            {formatDateTime(d.datetime)}
+                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            {d.given_treatment.map((m, idx) => (
+                              <CompactDataPill
+                                key={idx}
+                                label={m.medicine_data?.medicine_name}
+                                value={m.dosage}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CompactHorizontalRow>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   /* ---------------- UI ---------------- */
   return (
@@ -215,5 +338,21 @@ const DataPill = ({ label, value }) => (
   <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-full shadow-sm text-sm">
     {label && <span className="font-bold text-gray-500">{label}</span>}
     {value && <span className="font-bold text-blue-600">{value}</span>}
+  </div>
+);
+
+const CompactHorizontalRow = ({ label, children }) => (
+  <div className="flex flex-col md:flex-row items-start py-2.5 gap-2">
+    <div className="w-36 flex-shrink-0 pt-0.5">
+      <h3 className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">{label}</h3>
+    </div>
+    <div className="flex-1 flex flex-wrap gap-1.5">{children}</div>
+  </div>
+);
+
+const CompactDataPill = ({ label, value }) => (
+  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-indigo-50/50 border border-indigo-200/70 rounded text-xs">
+    {label && <span className="font-semibold text-gray-600">{label}:</span>}
+    {value && <span className="font-semibold text-indigo-800">{value}</span>}
   </div>
 );
