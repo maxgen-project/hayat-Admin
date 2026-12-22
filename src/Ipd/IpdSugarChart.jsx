@@ -205,37 +205,55 @@ const BPSugarChartTable = ({ embedded = false, showAddForm } = {}) => {
     setEditingIndex(null);
   };
 
+  // Parse DD/MM/YYYY [HH:MM AM/PM], DD-MM-YYYY [HH:MM AM/PM], or YYYY-MM-DD[T ]HH:MM into a Date
+  const parseDateTimeValue = (dateString) => {
+    if (!dateString || typeof dateString !== 'string') return null;
+    const trimmed = dateString.trim();
+
+    // Match YYYY-MM-DD[T ]HH:MM[:SS] [AM/PM]
+    const isoMatch = trimmed.match(
+      /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*(AM|PM))?)?$/i
+    );
+    if (isoMatch) {
+      const [, yearStr, monthStr, dayStr, hourStr = '0', minuteStr = '0', period] = isoMatch;
+      let hour = parseInt(hourStr, 10);
+      if (period) {
+        const upper = period.toUpperCase();
+        if (upper === 'PM' && hour < 12) hour += 12;
+        if (upper === 'AM' && hour === 12) hour = 0;
+      }
+      return new Date(parseInt(yearStr, 10), parseInt(monthStr, 10) - 1, parseInt(dayStr, 10), hour, parseInt(minuteStr, 10));
+    }
+
+    // Match DD/MM/YYYY or DD-MM-YYYY with optional ", " or " " and HH:MM[:SS] [AM/PM]
+    const dmyMatch = trimmed.match(
+      /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*(AM|PM))?)?$/i
+    );
+    if (dmyMatch) {
+      const [, dayStr, monthStr, yearStr, hourStr = '0', minuteStr = '0', period] = dmyMatch;
+      let hour = parseInt(hourStr, 10);
+      if (period) {
+        const upper = period.toUpperCase();
+        if (upper === 'PM' && hour < 12) hour += 12;
+        if (upper === 'AM' && hour === 12) hour = 0;
+      }
+      return new Date(parseInt(yearStr, 10), parseInt(monthStr, 10) - 1, parseInt(dayStr, 10), hour, parseInt(minuteStr, 10));
+    }
+
+    return null;
+  };
+
   // Format datetime for display (shows as "DD/MM/YYYY, HH:MM AM/PM")
   const formatDateTimeForDisplay = (dateString) => {
     if (!dateString) return '-';
-    
     try {
-      // Check if it's already in input format (YYYY-MM-DDTHH:MM)
-      if (dateString.includes('T')) {
-        const [datePart, timePart] = dateString.split('T');
-        const [year, month, day] = datePart.split('-');
-        const [hour, minute] = timePart.split(':');
-        
-        const date = new Date(year, month - 1, day, hour, minute);
-        return formatDateToDisplay(date);
+      const parsed = parseDateTimeValue(dateString);
+      if (parsed && !isNaN(parsed.getTime())) {
+        return formatDateToDisplay(parsed);
       }
-      
-      // Parse DD/MM/YYYY HH:MM format
-      const [datePart, timePart] = dateString.split(' ');
-      const [day, month, year] = datePart.split('/');
-      const [hourStr, minute] = timePart.split(':');
-      const period = timePart.includes('PM') ? 'PM' : 'AM';
-      
-      let hour = parseInt(hourStr);
-      if (period === 'PM' && hour < 12) hour += 12;
-      if (period === 'AM' && hour === 12) hour = 0;
-      
-      const date = new Date(year, month - 1, day, hour, minute);
-      return formatDateToDisplay(date);
     } catch (error) {
       console.error('Error formatting date for display:', error);
     }
-    
     return dateString;
   };
 
@@ -258,86 +276,41 @@ const BPSugarChartTable = ({ embedded = false, showAddForm } = {}) => {
   // Format datetime for input field (convert to YYYY-MM-DDTHH:MM for datetime-local input)
   const formatDateTimeForInput = (dateString) => {
     if (!dateString) return '';
-    
     try {
-      // If it's already in input format, return as is
-      if (dateString.includes('T')) {
-        return dateString;
+      const parsed = parseDateTimeValue(dateString);
+      if (parsed && !isNaN(parsed.getTime())) {
+        const year = parsed.getFullYear();
+        const month = (parsed.getMonth() + 1).toString().padStart(2, '0');
+        const day = parsed.getDate().toString().padStart(2, '0');
+        const hour = parsed.getHours().toString().padStart(2, '0');
+        const minute = parsed.getMinutes().toString().padStart(2, '0');
+        return `${year}-${month}-${day}T${hour}:${minute}`;
       }
-      
-      // Parse DD/MM/YYYY HH:MM AM/PM format
-      const [datePart, timePartWithPeriod] = dateString.split(' ');
-      const [day, month, year] = datePart.split('/');
-      
-      // Extract time and period
-      const timeMatch = timePartWithPeriod.match(/(\d+):(\d+)\s*(AM|PM)?/i);
-      if (!timeMatch) return '';
-      
-      let [_, hourStr, minuteStr, period] = timeMatch;
-      let hour = parseInt(hourStr);
-      const minute = minuteStr;
-      
-      // Convert 12-hour format to 24-hour format
-      if (period && period.toUpperCase() === 'PM' && hour < 12) {
-        hour += 12;
-      }
-      if (period && period.toUpperCase() === 'AM' && hour === 12) {
-        hour = 0;
-      }
-      
-      const formattedHour = hour.toString().padStart(2, '0');
-      const formattedMinute = minute.padStart(2, '0');
-      
-      return `${year}-${month}-${day}T${formattedHour}:${formattedMinute}`;
     } catch (error) {
       console.error('Error formatting date for input:', error);
     }
-    
     return '';
   };
 
-  // Format datetime for API (convert YYYY-MM-DDTHH:MM to DD/MM/YYYY HH:MM AM/PM)
+  // Format datetime for API (convert YYYY-MM-DDTHH:MM or existing string to DD/MM/YYYY HH:MM AM/PM)
   const formatDateTimeForAPI = (dateString) => {
     if (!dateString) return '';
-    
     try {
-      // If it's already in API format (DD/MM/YYYY), return as is
-      if (dateString.includes('/')) {
-        // But might be missing period, so check and format properly
-        const [datePart, timePart] = dateString.split(' ');
-        if (datePart && timePart && !timePart.includes('AM') && !timePart.includes('PM')) {
-          // Add period if missing
-          const [hourStr, minuteStr] = timePart.split(':');
-          let hour = parseInt(hourStr);
-          const minute = minuteStr;
-          const period = hour >= 12 ? 'PM' : 'AM';
-          
-          hour = hour % 12 || 12;
-          const formattedHour = hour.toString().padStart(2, '0');
-          
-          return `${datePart} ${formattedHour}:${minute} ${period}`;
-        }
-        return dateString;
+      const parsed = parseDateTimeValue(dateString);
+      if (parsed && !isNaN(parsed.getTime())) {
+        const day = parsed.getDate().toString().padStart(2, '0');
+        const month = (parsed.getMonth() + 1).toString().padStart(2, '0');
+        const year = parsed.getFullYear();
+        let hour = parsed.getHours();
+        const minute = parsed.getMinutes().toString().padStart(2, '0');
+        const period = hour >= 12 ? 'PM' : 'AM';
+        hour = hour % 12 || 12;
+        const formattedHour = hour.toString().padStart(2, '0');
+        return `${day}/${month}/${year} ${formattedHour}:${minute} ${period}`;
       }
-      
-      // Format from input format (YYYY-MM-DDTHH:MM)
-      const [datePart, timePart] = dateString.split('T');
-      const [year, month, day] = datePart.split('-');
-      
-      const [hourStr, minuteStr] = timePart.split(':');
-      let hour = parseInt(hourStr);
-      const minute = minuteStr;
-      
-      // Convert to 12-hour format with AM/PM
-      const period = hour >= 12 ? 'PM' : 'AM';
-      hour = hour % 12 || 12;
-      const formattedHour = hour.toString().padStart(2, '0');
-      
-      return `${day}/${month}/${year} ${formattedHour}:${minute} ${period}`;
     } catch (error) {
       console.error('Error formatting date for API:', error);
     }
-    
     return dateString;
   };
 
